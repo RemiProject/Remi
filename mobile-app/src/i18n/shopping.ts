@@ -7,7 +7,8 @@ export const shoppingMessages = {
     nameError: 'Enter a name from 1 to 100 characters.', quantityError: 'Enter a positive number using digits 0–9 and a dot, such as 0.5, or leave blank.', unitError: 'Keep the unit within 24 characters.', categoryError: 'Choose a listed category or no category.',
     produce: 'Produce', dairy: 'Dairy', protein: 'Meat & fish', bakery: 'Bakery', pantry: 'Pantry', frozen: 'Frozen', other: 'Other',
     save: 'Save item', saving: 'Saving…', cancel: 'Cancel', clear: 'Clear purchased', confirmClear: 'Clear all purchased items?', confirmDelete: 'Delete this item?', irreversible: 'This removes the selected items from your saved shopping list. This cannot be undone.', confirm: 'Confirm removal',
-    added: 'Item added.', updated: 'Item updated.', removed: 'Item removed.', cleared: 'Purchased items cleared.', changed: 'Purchase status updated.', mark: 'Mark purchased', unmark: 'Mark to buy', local: 'Saved on this device. Not synchronized with Kitchen or Meal Planner.',
+    added: 'Item added.', updated: 'Item updated.', removed: 'Item removed.', cleared: 'Purchased items cleared.', changed: 'Purchase status updated.', mark: 'Mark purchased', unmark: 'Mark to buy', local: 'Saved on this device. Updates from Meal Planner only when you add this week\'s meals.',
+    generate: 'Add this week\'s meals', generated: 'Ingredients from this week\'s meals added. Items already on the list or in Kitchen were skipped.', noMeals: 'No meals planned this week. Plan meals first.',
   },
   ar: {
     title: 'قائمة التسوق', back: 'رجوع', add: 'إضافة عنصر', edit: 'تعديل العنصر', remove: 'حذف العنصر', all: 'الكل', toBuy: 'للشراء', purchased: 'تم الشراء', search: 'ابحث في قائمة التسوق',
@@ -17,6 +18,7 @@ export const shoppingMessages = {
     nameError: 'أدخل اسماً من 1 إلى 100 حرف.', quantityError: 'أدخل رقماً موجباً بالأرقام 0–9 والنقطة مثل 0.5، أو اتركه فارغاً.', unitError: 'يجب ألا تتجاوز الوحدة 24 حرفاً.', categoryError: 'اختر فئة من القائمة أو بدون فئة.',
     produce: 'خضراوات وفاكهة', dairy: 'ألبان', protein: 'لحوم وأسماك', bakery: 'مخبوزات', pantry: 'مواد جافة', frozen: 'مجمدات', other: 'أخرى',
     save: 'حفظ العنصر', saving: 'جارٍ الحفظ…', cancel: 'إلغاء', clear: 'مسح المشتريات', confirmClear: 'هل تريد مسح كل العناصر المشتراة؟', confirmDelete: 'هل تريد حذف هذا العنصر؟', irreversible: 'ستُحذف العناصر المحددة من قائمة التسوق المحفوظة. لا يمكن التراجع عن ذلك.', confirm: 'تأكيد الحذف',
-    added: 'أُضيف العنصر.', updated: 'عُدّل العنصر.', removed: 'حُذف العنصر.', cleared: 'مُسحت العناصر المشتراة.', changed: 'حُدثت حالة الشراء.', mark: 'تحديد كمشترى', unmark: 'تحديد للشراء', local: 'تُحفظ على هذا الجهاز. لا توجد مزامنة مع المطبخ أو مخطط الوجبات.',
+    added: 'أُضيف العنصر.', updated: 'عُدّل العنصر.', removed: 'حُذف العنصر.', cleared: 'مُسحت العناصر المشتراة.', changed: 'حُدثت حالة الشراء.', mark: 'تحديد كمشترى', unmark: 'تحديد للشراء', local: 'تُحفظ على هذا الجهاز. تُحدَّث من مخطط الوجبات فقط عند إضافة وجبات هذا الأسبوع.',
+    generate: 'إضافة وجبات هذا الأسبوع', generated: 'أُضيفت مكونات وجبات هذا الأسبوع. تم تخطي ما هو موجود في القائمة أو في المطبخ.', noMeals: 'لا توجد وجبات مخططة هذا الأسبوع. خطط الوجبات أولاً.',
   },
 } as const;

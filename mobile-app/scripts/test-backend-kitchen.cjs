@@ -281,7 +281,7 @@ test('backend Home reuses the original screen, supplies display-only names, and 
   assert(tree.props.backend.deviceNotice);
 });
 
-function homeLayoutHarness(backend, source = fs.readFileSync('src/screens/home-screen.tsx', 'utf8')) {
+function homeLayoutHarness(backend, source = fs.readFileSync('src/screens/home-screen.tsx', 'utf8'), harness = { meals: [], shopping: [] }) {
   const slots = [], routes = [];
   let cursor = 0;
   const content = require('../src/data/home-content.ts');
@@ -300,6 +300,8 @@ function homeLayoutHarness(backend, source = fs.readFileSync('src/screens/home-s
     if (id === '@/components/ui/icon') return { Icon: 'Icon' };
     if (id === '@/components/food-image') return { FoodImage: 'FoodImage' };
     if (id === '@/providers/inventory-provider') return { useInventory: () => ({ items: [{ ...item, name: 'Local food', quantity: 2, unitId: 'kg' }], status: 'ready', error: null, retryRead: () => {} }), useToday: () => '2026-06-02' };
+    if (id === '@/providers/planner-provider') return { usePlanner: () => ({ status: 'ready', meals: harness.meals }) };
+    if (id === '@/providers/shopping-provider') return { useShopping: () => ({ status: 'ready', items: harness.shopping }) };
     if (id === '@/providers/language-provider') return { useLanguage: () => ({ language: 'en' }) };
     if (id === '@/theme/provider') return { useRemyTheme: () => ({ colors: {} }) };
     if (id === '@/theme/tokens') return { radii: {}, spacing: {} };
@@ -443,4 +445,13 @@ test('flag off routes preserve original components; flag on also guards direct a
     assert.equal(exported.default().type, 'LocalScreen', file);
     enabled = true; assert.equal(exported.default().type, backend, file);
   }
+});
+
+test('Home sections use the device date for planned meals, so backend Home without a household date does not crash', () => {
+  const backend = { items: [], status: 'loading', today: '', retry: async () => {}, notice: null, deviceNotice: null, saved: '', empty: '', emptyBody: '', writesSoon: '', readOnly: '', quantityLabel: () => '', foodName: () => '' };
+  const harness = { meals: [{ id: 'm1', date: '2026-06-02', period: 'dinner', recipeId: 'bowl' }, { id: 'm2', date: '2026-06-03', period: 'breakfast', recipeId: 'breakfast' }], shopping: [{ name: 'Baby spinach', purchased: false }] };
+  const h = homeLayoutHarness(backend, undefined, harness), tree = h.render(), texts = h.nodes(tree, 'AppText').map(node => node.props.children);
+  assert.ok(texts.includes(homeMessages.en.upcoming)); assert.ok(texts.includes(homeMessages.en.onYourList));
+  assert.ok(h.nodes(tree, 'Pressable').some(node => node.props.accessibilityLabel?.includes(homeMessages.en.mealTomorrow)));
+  assert.ok(texts.includes('1 of 2 ingredients on your list'));
 });

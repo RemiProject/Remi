@@ -1,16 +1,21 @@
 import { recipeMessages } from '@/i18n/recipes';
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, useState, type ReactNode } from 'react';
 import { router } from 'expo-router';
 import { Modal, Pressable, ScrollView, View, type TextProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button, Card, Chip, Screen, SearchField } from '@/components/ui/core';
 import { Icon } from '@/components/ui/icon';
 import { FoodImage } from '@/components/food-image';
-import { demoNutrition } from '@/data/kitchen-demo';
+import { demoNutrition, demoRecipes } from '@/data/kitchen-demo';
 import { kitchenPhoto, recipePhotos, recipeTitle, recipeDescription, searchHome } from '@/data/home-content';
 import { expirationStatus, storageOptions, useFirstItems, type InventoryItem } from '@/domain/inventory';
 import { useInventory, useToday } from '@/providers/inventory-provider';
-import { homeMessages, homeUnitLabels } from '@/i18n/home';
+import { usePlanner } from '@/providers/planner-provider';
+import { useShopping } from '@/providers/shopping-provider';
+import { homeSections, recipesOnList, upcomingMeals, type HomeSection } from '@/domain/home';
+import { shiftDate } from '@/domain/planner';
+import { plannerMessages } from '@/i18n/planner';
+import { homeMessages, homeUnitLabels, type HomeMessageKey } from '@/i18n/home';
 import { useLanguage } from '@/providers/language-provider';
 import { useRemyTheme } from '@/theme/provider';
 import { radii, spacing } from '@/theme/tokens';
@@ -83,6 +88,50 @@ export default function HomeScreen({ backend }: { backend?: BackendHomeData } = 
       <H variant="caption" muted>{recipeDescription(recipe.id, language)}</H></View>
   </Pressable>;
   const selectedRecipe = matches.recipes.find((recipe) => recipe.id === previewId);
+  const planner = usePlanner();
+  const shopping = useShopping();
+  const upcoming = planner.status === 'ready' ? upcomingMeals(planner.meals, localToday) : []; // planner dates are device-local, even in backend mode
+  const listRecipes = shopping.status === 'ready' ? recipesOnList(demoRecipes, shopping.items, (id) => [homeMessages.en[id as HomeMessageKey], homeMessages.ar[id as HomeMessageKey]]) : [];
+  const sections = homeSections({ inventoryReady: status === 'ready', hasUpcoming: upcoming.length > 0, hasListRecipes: listRecipes.length > 0 });
+  const openFeature = (feature: 'planner' | 'shopping') => router.push({ pathname: '/feature', params: { feature } });
+  const dayLabel = (date: string) => date === localToday ? t.mealToday : date === shiftDate(localToday, 1) ? t.mealTomorrow : new Intl.DateTimeFormat(language, { calendar: 'gregory', weekday: 'long' }).format(new Date(`${date}T12:00:00`));
+  const recipeRow = (key: string, recipeId: string, caption: string, onPress: () => void) => <Pressable key={key} accessibilityRole="button" accessibilityLabel={`${recipeTitle(recipeId, language) ?? recipeId}. ${caption}`} onPress={onPress}
+    style={({ pressed }) => [row, { padding: spacing.sm, borderRadius: radii.lg, backgroundColor: pressed ? colors.pressedSurface : colors.surface }]}>
+    <View style={{ width: 64, borderRadius: radii.md, overflow: 'hidden' }}><FoodImage uri={recipePhotos[recipeId]} height={64} label={t.photo} /></View>
+    <View style={{ flex: 1, gap: spacing.xs }}><H variant="label">{recipeTitle(recipeId, language) ?? recipeId}</H><H variant="caption" muted>{caption}</H></View>
+    <Icon name="chevron" size={16} color={colors.textSubtle} rtl={rtl} />
+  </Pressable>;
+  const section: Record<HomeSection, () => ReactNode> = {
+    upcomingMeals: () => planner.status === 'ready' && (upcoming.length ? <View style={{ gap: spacing.md }}>{heading(t.upcoming, <Button label={t.openPlanner} variant="text" onPress={() => openFeature('planner')} />)}
+      {upcoming.map((meal) => recipeRow(meal.id, meal.recipeId, `${dayLabel(meal.date)} · ${plannerMessages[language][meal.period]}`, () => openFeature('planner')))}</View>
+      : <Card>{heading(t.planWeek)}<H muted>{t.planWeekBody}</H><Button label={t.plan} icon="calendar" onPress={() => openFeature('planner')} /></Card>),
+    kitchenOverview: () => <Card style={{ padding: 0, overflow: 'hidden' }}>
+        <FoodImage uri={kitchenPhoto} height={110} label={t.photo} />
+        <View style={{ padding: spacing.lg, gap: spacing.md }}>{heading(t.overview)}<H muted>{number(items.length)} {t.saved}</H>
+          <View style={[row, { flexWrap: 'wrap' }]}>{storageOptions.map((storage) => <View key={storage.id} style={{ flex: 1, minWidth: 80 }}>
+            <H variant="heading">{number(items.filter((item) => item.storageId === storage.id).length)}</H><H variant="caption" muted>{t[storage.id]}</H>
+          </View>)}</View>
+          <Button label={backend || items.length ? t.openKitchen : t.add} icon={backend || items.length ? 'kitchen' : 'add'} onPress={() => router.navigate(backend || items.length ? '/kitchen' : '/food/manual')} />
+          {backend && <Button label={t.add} icon="add" onPress={() => router.push('/food/manual')} />}
+        </View>
+      </Card>,
+    useFirst: () => <View style={{ gap: spacing.md }}>{heading(t.useFirst, <Button label={t.viewAll} variant="text" onPress={() => router.navigate('/kitchen')} />)}
+        {priority.length ? <ScrollView horizontal style={{ direction: rtl ? 'rtl' : 'ltr' }} contentContainerStyle={{ gap: spacing.md }}>{priority.map(foodTile)}</ScrollView> :
+          <View style={{ gap: spacing.sm }}><H variant="label">{items.length ? t.noPriority : t.empty}</H><H variant="caption" muted>{items.length ? t.dateNote : t.emptyBody}</H></View>}
+        {priority.length > 0 && <H variant="caption" muted>{t.dateNote}</H>}
+      </View>,
+    inYourShoppingList: () => <View style={{ gap: spacing.md }}>{heading(t.onYourList, <Button label={t.viewList} variant="text" onPress={() => openFeature('shopping')} />)}
+      {listRecipes.map(({ recipeId, onList, total }) => recipeRow(recipeId, recipeId, t.onListCount.replace('{n}', number(onList)).replace('{total}', number(total)), () => openFeature('shopping')))}</View>,
+    recipeIdeas: () => <View style={{ gap: spacing.md }}>{heading(t.ideas, <Button label={recipeMessages[language].viewAll} variant="text" onPress={() => router.push({ pathname: '/feature', params: { feature: 'recipes' } })} />)}<H variant="caption" muted>{t.sample}</H>
+        <ScrollView horizontal style={{ direction: rtl ? 'rtl' : 'ltr' }} contentContainerStyle={{ gap: spacing.md }}>{matches.recipes.map(recipeTile)}</ScrollView>
+      </View>,
+    nutrition: () => <Card>{heading(t.nutrition)}<H variant="caption" muted>{t.lunch}</H>
+        <View style={[row, { flexWrap: 'wrap' }]}>{[[demoNutrition.calories, t.kcal], [demoNutrition.proteinGrams, t.protein], [demoNutrition.fiberGrams, t.fiber]].map(([value, label]) =>
+          <View key={label} style={{ flex: 1, minWidth: 75 }}><H variant="heading">{number(value as number)}</H><H variant="caption" muted>{label}</H></View>)}</View><H variant="caption" muted>{t.nutritionNote}</H>
+      </Card>,
+    shortcuts: () => <View style={{ gap: spacing.md }}>{heading(t.shortcuts)}<Button label={t.plan} icon="calendar" variant="secondary" onPress={() => openFeature('planner')} />
+        <Button label={t.shop} icon="shopping" variant="secondary" onPress={() => openFeature('shopping')} /></View>,
+  };
   return <HomeDirectionContext.Provider value={rtl}><Screen><View style={{ gap: spacing.xl, direction: rtl ? 'rtl' : 'ltr' }}>
     <View style={row}><H variant="title" style={{ flex: 1 }}>{t.greeting}</H>
       <Pressable accessibilityRole="button" accessibilityLabel={t.notifications} onPress={() => router.push({ pathname: '/feature', params: { feature: 'notifications' } })}
@@ -98,30 +147,7 @@ export default function HomeScreen({ backend }: { backend?: BackendHomeData } = 
       {matches.foods.length > 0 && <>{heading(t.foods)}<ScrollView horizontal style={{ direction: rtl ? 'rtl' : 'ltr' }} contentContainerStyle={{ gap: spacing.md }}>{matches.foods.map(foodTile)}</ScrollView></>}
       {matches.recipes.length > 0 && <><H variant="caption" muted>{t.sample}</H><ScrollView horizontal style={{ direction: rtl ? 'rtl' : 'ltr' }} contentContainerStyle={{ gap: spacing.md }}>{matches.recipes.map(recipeTile)}</ScrollView></>}
     </View> : <>
-      {status === 'ready' && <Card style={{ padding: 0, overflow: 'hidden' }}>
-        <FoodImage uri={kitchenPhoto} height={110} label={t.photo} />
-        <View style={{ padding: spacing.lg, gap: spacing.md }}>{heading(t.overview)}<H muted>{number(items.length)} {t.saved}</H>
-          <View style={[row, { flexWrap: 'wrap' }]}>{storageOptions.map((storage) => <View key={storage.id} style={{ flex: 1, minWidth: 80 }}>
-            <H variant="heading">{number(items.filter((item) => item.storageId === storage.id).length)}</H><H variant="caption" muted>{t[storage.id]}</H>
-          </View>)}</View>
-          <Button label={backend || items.length ? t.openKitchen : t.add} icon={backend || items.length ? 'kitchen' : 'add'} onPress={() => router.navigate(backend || items.length ? '/kitchen' : '/food/manual')} />
-          {backend && <Button label={t.add} icon="add" onPress={() => router.push('/food/manual')} />}
-        </View>
-      </Card>}
-      {status === 'ready' && <View style={{ gap: spacing.md }}>{heading(t.useFirst, <Button label={t.viewAll} variant="text" onPress={() => router.navigate('/kitchen')} />)}
-        {priority.length ? <ScrollView horizontal style={{ direction: rtl ? 'rtl' : 'ltr' }} contentContainerStyle={{ gap: spacing.md }}>{priority.map(foodTile)}</ScrollView> :
-          <View style={{ gap: spacing.sm }}><H variant="label">{items.length ? t.noPriority : t.empty}</H><H variant="caption" muted>{items.length ? t.dateNote : t.emptyBody}</H></View>}
-        {priority.length > 0 && <H variant="caption" muted>{t.dateNote}</H>}
-      </View>}
-      <View style={{ gap: spacing.md }}>{heading(t.ideas, <Button label={recipeMessages[language].viewAll} variant="text" onPress={() => router.push({ pathname: '/feature', params: { feature: 'recipes' } })} />)}<H variant="caption" muted>{t.sample}</H>
-        <ScrollView horizontal style={{ direction: rtl ? 'rtl' : 'ltr' }} contentContainerStyle={{ gap: spacing.md }}>{matches.recipes.map(recipeTile)}</ScrollView>
-      </View>
-      <Card>{heading(t.nutrition)}<H variant="caption" muted>{t.lunch}</H>
-        <View style={[row, { flexWrap: 'wrap' }]}>{[[demoNutrition.calories, t.kcal], [demoNutrition.proteinGrams, t.protein], [demoNutrition.fiberGrams, t.fiber]].map(([value, label]) =>
-          <View key={label} style={{ flex: 1, minWidth: 75 }}><H variant="heading">{number(value as number)}</H><H variant="caption" muted>{label}</H></View>)}</View><H variant="caption" muted>{t.nutritionNote}</H>
-      </Card>
-      <View style={{ gap: spacing.md }}>{heading(t.shortcuts)}<Button label={t.plan} icon="calendar" variant="secondary" onPress={() => router.push({ pathname: '/feature', params: { feature: 'planner' } })} />
-        <Button label={t.shop} icon="shopping" variant="secondary" onPress={() => router.push({ pathname: '/feature', params: { feature: 'shopping' } })} /></View>
+      {sections.map((key) => <Fragment key={key}>{section[key]()}</Fragment>)}
     </>}
     {backend?.deviceNotice}
     <Modal visible={previewId !== null} transparent animationType="fade" onRequestClose={() => setPreviewId(null)}>

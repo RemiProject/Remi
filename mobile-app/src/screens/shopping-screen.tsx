@@ -5,15 +5,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button, Card, Chip, EmptyState, PageHeader, Screen, SearchField, SectionHeader, uiStyles } from '@/components/ui/core';
 import { FormField } from '@/components/ui/form-field';
 import { Icon } from '@/components/ui/icon';
+import { localDateKey } from '@/domain/inventory';
+import { weekDates } from '@/domain/planner';
 import { emptyShoppingDraft, shoppingCategories, shoppingDraft, shoppingView, validateShopping, type ShoppingItem, type ShoppingDraft } from '@/domain/shopping';
 import { shoppingMessages } from '@/i18n/shopping';
 import { useShopping } from '@/providers/shopping-provider';
+import { useInventory } from '@/providers/inventory-provider';
+import { usePlanner } from '@/providers/planner-provider';
+import { shoppingInputsForMeals } from '@/utils/recipe-view';
 import { useLanguage } from '@/providers/language-provider';
 import { useRemyTheme } from '@/theme/provider';
 import { radii, spacing } from '@/theme/tokens';
 
 export default function ShoppingScreen() {
   const shopping = useShopping();
+  const planner = usePlanner();
+  const inventory = useInventory();
   const { language } = useLanguage();
   const { colors } = useRemyTheme();
   const t = shoppingMessages[language];
@@ -26,7 +33,7 @@ export default function ShoppingScreen() {
   const [confirmation, setConfirmation] = useState<{ id: string; name: string } | 'clear' | null>(null);
   const [busy, setBusy] = useState(false);
   const guard = useRef(false);
-  const [feedback, setFeedback] = useState<'added' | 'updated' | 'removed' | 'cleared' | 'changed' | null>(null);
+  const [feedback, setFeedback] = useState<'added' | 'updated' | 'removed' | 'cleared' | 'changed' | 'generated' | 'noMeals' | null>(null);
   const visible = shoppingView(shopping.items, query, filter);
   const purchased = shopping.items.filter((item) => item.purchased).length;
   const open = (item?: ShoppingItem) => { Keyboard.dismiss(); setDraft(item ? shoppingDraft(item) : { ...emptyShoppingDraft }); setErrors({}); setEditor(item?.id ?? null); };
@@ -49,12 +56,20 @@ export default function ShoppingScreen() {
     catch { /* Keep the saved status and show the store error. */ }
     finally { guard.current = false; setBusy(false); }
   };
+  const generate = () => {
+    const week = weekDates(localDateKey());
+    const meals = planner.meals.filter((meal) => week.includes(meal.date));
+    if (!meals.length) { setFeedback('noMeals'); return; }
+    const inputs = shoppingInputsForMeals(meals, inventory, language);
+    void perform(() => shopping.addMissing(inputs), 'generated');
+  };
   const change = (field: keyof ShoppingDraft, value: string) => { setDraft((previous) => ({ ...previous, [field]: value })); setErrors((previous) => ({ ...previous, [field]: undefined })); };
   const writeError = shopping.writeError && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{t.writeError}</AppText>;
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}><Screen rtl={rtl} contentGap={spacing.lg}>
     <PageHeader title={t.title} action={<Button label={t.back} icon="back" rtl={rtl} variant="text" onPress={() => router.canGoBack() ? router.back() : router.replace('/more')} />} />
     {shopping.status !== 'ready' ? <Card><AppText accessibilityLiveRegion="polite">{shopping.status === 'error' ? t.readError : t.loading}</AppText>{shopping.status === 'error' && <Button label={t.retry} onPress={() => { void shopping.retry(); }} />}</Card> : <>
       <View style={[uiStyles.row, { flexWrap: 'wrap' }]}><AppText style={{ flex: 1 }}>{(shopping.items.length - purchased).toLocaleString(language)} {t.remaining} · {purchased.toLocaleString(language)} {t.bought}</AppText><Button label={t.add} icon="add" disabled={busy} onPress={() => open()} /></View>
+      <Button label={t.generate} icon="recipe" variant="secondary" disabled={busy || planner.status !== 'ready'} onPress={generate} />
       <SearchField value={query} onChangeText={setQuery} placeholder={t.search} accessibilityLabel={t.search} autoCorrect={false} style={{ textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }} />
       <View style={uiStyles.wrap}>{(['all', 'toBuy', 'purchased'] as const).map((value) => <Chip key={value} label={t[value]} selected={filter === value} onPress={() => setFilter(value)} />)}</View>
       {feedback && <AppText accessibilityLiveRegion="polite" variant="caption">{t[feedback]}</AppText>}{writeError}

@@ -47,6 +47,17 @@ export class ShoppingStore {
     const item: ShoppingItem = { ...input, id: previous?.id ?? nextId, purchased: previous?.purchased ?? false, createdAt: previous?.createdAt ?? timestamp, updatedAt: timestamp };
     return previous ? items.map((entry) => entry.id === id ? item : entry) : [...items, item];
   });
+  // Adds only names not already on the list (purchased or not), so regenerating never duplicates or resets ticks.
+  addMissing = (inputs: readonly ShoppingInput[]) => this.mutate((items) => {
+    const existing = new Set(items.map((item) => item.name.toLocaleLowerCase()));
+    const timestamp = new Date().toISOString();
+    const added = inputs.filter((input) => !existing.has(input.name.toLocaleLowerCase())).map((input): ShoppingItem => {
+      let id: string;
+      do { id = `shopping_${Date.now().toString(36)}_${(++sequence).toString(36)}`; } while (items.some((item) => item.id === id));
+      return { ...input, id, purchased: false, createdAt: timestamp, updatedAt: timestamp };
+    });
+    return [...items, ...added];
+  });
   toggle = (id: string) => this.mutate((items) => {
     if (!items.some((item) => item.id === id)) throw new Error('Item not found');
     return items.map((item) => item.id === id ? { ...item, purchased: !item.purchased, updatedAt: new Date(Math.max(Date.now(), Date.parse(item.updatedAt))).toISOString() } : item);

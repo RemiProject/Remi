@@ -2,6 +2,8 @@ export type HomeLanguage = 'en' | 'ar';
 export const homeMessages = {
   en: {
     greeting: 'Hello, home cook', notifications: 'Notifications preview',
+    upcoming: 'Upcoming meals', openPlanner: 'Open planner', mealToday: 'Today', mealTomorrow: 'Tomorrow', planWeek: 'Plan your week', planWeekBody: 'Pick a few recipes and add their ingredients to your shopping list in one tap.',
+    onYourList: 'In your shopping list', viewList: 'View list', onListCount: '{n} of {total} ingredients on your list',
     search: 'Search your food and sample recipes', all: 'All', foods: 'Food', recipes: 'Recipes',
     overview: 'Your kitchen', saved: 'foods saved on this device', openKitchen: 'Open Kitchen',
     refrigerator: 'Refrigerator', freezer: 'Freezer', pantry: 'Pantry', useFirst: 'Use First', viewAll: 'View all food',
@@ -23,6 +25,8 @@ export const homeMessages = {
   },
   ar: {
     greeting: 'أهلاً بك في مطبخك', notifications: 'معاينة الإشعارات',
+    upcoming: 'الوجبات القادمة', openPlanner: 'فتح المخطط', mealToday: 'اليوم', mealTomorrow: 'غداً', planWeek: 'خطط لأسبوعك', planWeekBody: 'اختر بعض الوصفات وأضف مكوناتها إلى قائمة التسوق بلمسة واحدة.',
+    onYourList: 'في قائمة التسوق', viewList: 'عرض القائمة', onListCount: 'المكونات في قائمتك: {n} من {total}',
     search: 'ابحث عن طعامك ووصفات تجريبية', all: 'الكل', foods: 'الطعام', recipes: 'الوصفات',
     overview: 'مطبخك', saved: 'أطعمة محفوظة على هذا الجهاز', openKitchen: 'افتح المطبخ',
     refrigerator: 'الثلاجة', freezer: 'المجمّد', pantry: 'خزانة الطعام', useFirst: 'استخدم أولاً', viewAll: 'عرض كل الطعام',

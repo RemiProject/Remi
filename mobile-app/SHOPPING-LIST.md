@@ -20,7 +20,7 @@ Hydration never writes. Corrupt, unsupported or duplicate-ID lists block mutatio
 and expose Retry rather than resetting storage. Mutations are serialized and persist
 before publication. Failed writes retain the saved list, checkbox state and open
 draft/confirmation for retry. Read/write errors are localized. No inventory or planner
-key is modified, and there is no automatic synchronization, deduction or generation.
+key is modified, and there is no automatic synchronization or deduction.
 
 English and Arabic labels use the existing persisted language preference. Screen,
 forms and modal use local RTL/LTR layout and semantic Light/Dark/System tokens. The
@@ -36,3 +36,17 @@ is no cloud backup or cross-tab/process synchronization.
 
 Expo Doctor reports the existing five SDK patch-version mismatches; no unrelated
 upgrades or force fixes were applied. Export color-environment warnings are unchanged.
+
+## Add this week's meals
+
+**Add this week's meals** reads the Monday–Sunday week containing today from the Meal
+Planner and adds each ingredient of the planned recipes once, however many meals use it
+(`ingredientsForMeals` in `src/domain/shopping.ts`). Ingredients that match saved Kitchen
+food (same alias matching as recipe detail) are skipped when inventory has loaded; if it
+has not, nothing is skipped. Items get the ingredient's category (Grains → Pantry) and the
+current language's name. `addMissing` adds only names not already on the list, purchased or
+not, so pressing it again never duplicates or resets ticks. It is a one-time copy: later
+planner changes do not update the list.
+
+Sample recipes have no quantities or servings, so nothing is scaled or summed. Names
+saved in one language are not matched against the other language.

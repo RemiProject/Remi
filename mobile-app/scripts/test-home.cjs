@@ -87,3 +87,18 @@ test('recipe details keep step completion across language updates and gate inven
  status='loading';tree=render();assert.ok(tree.some(node=>node.props?.children===recipeMessages.ar.loading));assert.ok(!tree.some(node=>node.props?.children===recipeMessages.ar.notMatched));
  status='error';tree=render();assert.ok(tree.some(node=>node.props?.label===recipeMessages.ar.retry));id='unknown';tree=render();assert.ok(tree.some(node=>node.type==='EmptyState'&&node.props.title===recipeMessages.ar.missing));
 });
+
+test('Home sections: planned meals lead, empty plan becomes a prompt near the end, list rail only when it has recipes', () => {
+  const { homeSections, upcomingMeals, recipesOnList } = require('../src/domain/home.ts');
+  assert.deepEqual(homeSections({ inventoryReady: true, hasUpcoming: true, hasListRecipes: true }), ['upcomingMeals', 'kitchenOverview', 'useFirst', 'inYourShoppingList', 'recipeIdeas', 'nutrition', 'shortcuts']);
+  assert.deepEqual(homeSections({ inventoryReady: true, hasUpcoming: false, hasListRecipes: false }), ['kitchenOverview', 'useFirst', 'recipeIdeas', 'nutrition', 'upcomingMeals', 'shortcuts']);
+  assert.deepEqual(homeSections({ inventoryReady: false, hasUpcoming: false, hasListRecipes: false }), ['recipeIdeas', 'nutrition', 'upcomingMeals', 'shortcuts']);
+  const meal = (id, date, period) => ({ id, date, period, recipeId: 'bowl' });
+  const meals = [meal('past', '2026-11-06', 'dinner'), meal('d2', '2026-11-09', 'breakfast'), meal('d1dinner', '2026-11-07', 'dinner'), meal('d1lunch', '2026-11-07', 'lunch'), meal('d3', '2026-11-10', 'lunch')];
+  assert.deepEqual(upcomingMeals(meals, '2026-11-07').map((m) => m.id), ['d1lunch', 'd1dinner', 'd2']);
+  assert.deepEqual(upcomingMeals([], '2026-11-07'), []);
+  const recipes = [{ id: 'bowl', ingredients: ['spinach', 'rice'] }, { id: 'breakfast', ingredients: ['yogurt', 'oats'] }];
+  const names = (id) => [homeMessages.en[id], homeMessages.ar[id]];
+  assert.deepEqual(recipesOnList(recipes, [{ name: 'baby SPINACH', purchased: false }, { name: 'أرز بني', purchased: false }, { name: 'Greek yogurt', purchased: true }], names), [{ recipeId: 'bowl', total: 2, onList: 2 }]);
+  assert.deepEqual(recipesOnList(recipes, [], names), []);
+});

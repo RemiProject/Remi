@@ -85,3 +85,23 @@ notices. Disable networking to check fallback visibility. Repeat empty/loading/c
 storage/read-write error states in a disposable test profile. Review Arabic text and
 horizontal rail direction on real Android/iOS devices. No existing user data should
 be cleared for testing.
+
+## Home sections
+
+Home is now an ordered list of typed sections (`homeSections` in `src/domain/home.ts`),
+rendered through one `type → renderer` map in `home-screen.tsx`. The order is chosen
+from data rather than fixed in JSX, so a backend can supply it later without new screen code.
+
+- **Upcoming meals**: the next 3 planned meals from today, labelled Today, Tomorrow or a
+  weekday, plus the meal period. It moves to the top when meals exist. With an empty planner it
+  becomes a "Plan your week" card near the end. Dates use the device's local date
+  (planner dates are local) even when Home shows backend inventory.
+- **In your shopping list**: recipes with ingredients still unbought on the list, with
+  "n of total ingredients on your list". Names match in English or Arabic. Hidden when
+  no recipe matches.
+- Kitchen overview, Use First, recipe ideas, nutrition and shortcuts are unchanged and
+  keep their previous relative order. Kitchen overview and Use First appear only once
+  inventory is ready, as before.
+
+Tests: `scripts/test-home.cjs` (ordering, upcoming sorting, list matching) and
+`scripts/test-backend-kitchen.cjs` (backend Home with planned meals and no household date yet).

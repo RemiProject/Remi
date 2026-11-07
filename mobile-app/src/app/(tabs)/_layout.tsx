@@ -1,7 +1,8 @@
 import { useLanguage } from '@/providers/language-provider';
 import { appMessages } from '@/i18n/app';
 import { Tabs, TabList, TabTrigger, TabSlot, type TabTriggerSlotProps } from 'expo-router/ui';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
+import { useOnboarding } from '@/providers/onboarding-provider';
 import { useState, type ComponentRef, type Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -34,6 +35,10 @@ export default function TabLayout() {
   const { colors } = useRemyTheme();
   const { language } = useLanguage();
   const t = appMessages[language];
+  const onboarding = useOnboarding();
+  // First run: wait for the saved flag (no Home flash), then send new users to onboarding. A read error shows the app.
+  if (onboarding.status === 'loading') return null;
+  if (onboarding.status === 'ready' && !onboarding.record) return <Redirect href="/onboarding" />;
   return (
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.navSurface }}>
       <Tabs style={{ flex: 1 }}>

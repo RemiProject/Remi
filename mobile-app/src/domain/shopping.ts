@@ -30,3 +30,19 @@ export function shoppingView(items: readonly ShoppingItem[], query: string, filt
   const term = query.trim().toLocaleLowerCase();
   return items.filter((item) => item.name.toLocaleLowerCase().includes(term) && (filter === 'all' || item.purchased === (filter === 'purchased')));
 }
+export interface GeneratedIngredient { ingredientId: string; recipeIds: string[] }
+// Merges ingredients of the planned meals (Mob-style); one line per ingredient, listing the recipes that need it.
+// shortcut: sample recipes carry no quantities/servings, so nothing is scaled or summed; add both once recipes come from the backend.
+export function ingredientsForMeals(meals: readonly { recipeId: string }[], recipes: readonly { id: string; ingredients: readonly string[] }[], inStock: (ingredientId: string) => boolean) {
+  const lines = new Map<string, GeneratedIngredient>();
+  for (const meal of meals) {
+    const recipe = recipes.find((entry) => entry.id === meal.recipeId);
+    for (const ingredientId of recipe?.ingredients ?? []) {
+      if (inStock(ingredientId)) continue;
+      const line = lines.get(ingredientId) ?? { ingredientId, recipeIds: [] };
+      if (!line.recipeIds.includes(meal.recipeId)) line.recipeIds.push(meal.recipeId);
+      lines.set(ingredientId, line);
+    }
+  }
+  return [...lines.values()];
+}
