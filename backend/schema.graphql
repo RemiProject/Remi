@@ -653,9 +653,11 @@ type Mutation {
   """Revoke every active session for the current user."""
   logoutAll: Boolean!
   markNotificationRead(id: String!): NotificationItemType!
-  """Called from the Remi app: links the device showing this code to the household."""
-  pairDevice(code: String!): PairedDeviceType!
 
+  """
+  Called from the Remi app: links the device showing this code to the household.
+  """
+  pairDevice(code: String!): PairedDeviceType!
   planMeal(input: PlanMealInputType!): PlannedMealType!
   receivePurchaseOrderItem(input: ReceivePurchaseOrderItemInputType!): PurchaseReceiptType!
   receiveReceipt(input: ReceiveReceiptInput!): ReceiveReceiptResultType!
@@ -696,9 +698,9 @@ type Mutation {
   setDietaryPreferences(input: SetDietaryPreferencesInputType!): MyProfileType!
   setGoal(input: SetGoalInputType!): UserGoalType!
   setHealthConditions(input: SetHealthConditionsInputType!): MyProfileType!
+
   """Called by a Remi device to get a pairing code. Public."""
   startDevicePairing(deviceName: String! = "Remi"): DevicePairingType!
-
   submitCookbookFeedback(input: SubmitCookbookFeedbackInput!): CookbookFeedback!
 
   """
