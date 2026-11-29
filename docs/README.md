@@ -13,6 +13,9 @@ Start with [`VERSION-3.md`](../VERSION-3.md) for the current version: one sectio
 | [recipe-import.md](recipe-import.md) | Saving a recipe from a link: page parsing, ingredient lines, catalogue matching and My recipes |
 | [ui-spacing.md](ui-spacing.md) | The spacing and motion pass: rules, before and after per screen |
 | [feel-and-nutrition.md](feel-and-nutrition.md) | Haptics, sounds and motion, and the Nutrition dashboard page |
+| [voice-and-barcode.md](voice-and-barcode.md) | Saying or scanning food: on-device speech, the spoken-list parser, barcode lookup (Remi catalogue, then Open Food Facts), and the Egypt/Middle East product data |
+| [roadmap-v4.md](roadmap-v4.md) | Version 4 roadmap: voice and barcode logging, TipKit tips, alerts, goals and achievements, household and friends, checked against what exists and ordered by value |
+| [launch-welcome.md](launch-welcome.md) | The animated launch welcome and its handoff to Home: the whole process (prototype, generated doodles, mascot fix, OpenMotion, native build, verification), the tools and skills used, and how to change it |
 | [rings-and-widget.md](rings-and-widget.md) | Nutrition rings, the forgiving streak, awards and the Remi widget, with the review research behind them |
 | [release.md](release.md) | Publishing: what is done in code, hosting, email, Apple account steps, App Store listing and privacy answers |
 | [privacy-policy.md](privacy-policy.md), [terms.md](terms.md) | The privacy policy and terms the app shows (generated from `mobile-app/src/data/legal.ts`) |

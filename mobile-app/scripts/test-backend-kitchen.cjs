@@ -29,7 +29,9 @@ test('backend store handles signed out, loading, ready, empty, error and retry w
   assert.deepEqual(store.getSnapshot().items, [item]);
   response = deferred();
   const failed = store.reload();
-  assert.deepEqual(store.getSnapshot().items, []);
+  // A refresh (such as returning to the app) keeps the kitchen on screen instead of blanking it.
+  assert.deepEqual(store.getSnapshot().items, [item]);
+  assert.equal(store.getSnapshot().status, 'ready');
   response.reject(new Error('Offline'));
   await failed;
   assert.equal(store.getSnapshot().status, 'error');
@@ -183,8 +185,14 @@ function uiHarness() {
     if (id === '@/data/home-content') return { recipeTitle: () => '', searchHome: () => ({ recipes: [] }) };
     if (id === '@/utils/backend-kitchen-view') return backendView;
     if (id === './backend-home-recipe-ideas') return { BackendHomeRecipeIdeas: 'BackendRecipeIdeas' };
+    if (id === '@/components/recipe-browse') return { BrowseButtons: 'BrowseButtons', BrowseSheet: 'BrowseSheet', CategoryRow: 'CategoryRow', QUICK_FILTERS: ['quick', 'protein', 'light'], quickLabel: key => key };
+    if (id === '@/domain/recipe-categories') return { categoriesWithRecipes: () => [], inCategory: () => true, sortRecipes: recipes => [...recipes] };
     if (id === './home-screen') return { __esModule: true, default: 'OriginalHome' };
     if (id === '@/theme/tokens') return { spacing: {} };
+    if (id === '@react-native-async-storage/async-storage') return { __esModule: true, default: { getItem: async () => null, setItem: async () => {} } };
+    if (id === '@/components/kitchen/kitchen-scene') return { KitchenRoom: 'KitchenRoom' };
+    if (id === '@/domain/kitchen-places') return require('../src/domain/kitchen-places.ts');
+    if (id === '@/i18n/kitchen-scene') return require('../src/i18n/kitchen-scene.ts');
     return require(id);
   }, exported);
   function expand(node) {
@@ -200,7 +208,8 @@ function uiHarness() {
   }
   return {
     exported, local, navigated, details, effects, nodes, scrolls, focus: () => focusEffects.at(-1)(),
-    render: (which = 'BackendKitchenScreen', props = {}) => { cursor = 0; return expand(exported[which](props)); },
+    // These tests cover the list; the drawn kitchen has its own test below.
+    render: (which = 'BackendKitchenScreen', props = {}) => { cursor = 0; return expand(exported[which]({ initialView: 'list', ...props })); },
     set: update => { state = { ...state, ...update }; }, language: value => { language = value; }, retries: () => retryCount,
   };
 }
@@ -215,6 +224,22 @@ test('Kitchen shows backend items, sensible quantities and an untouched device-o
     assert.equal(add.props.disabled, false);
     add.props.onPress();
     assert.deepEqual(h.navigated, ['/food/manual']);
+});
+
+test('Kitchen opens as the whole room; a place opens its shelves, a search result opens its card, and List switches back to rows', () => {
+    const h = uiHarness(), tree = h.render('BackendKitchenScreen', { initialView: 'scene' });
+    const scene = tree;
+    assert.equal(scene.type, 'KitchenRoom');
+    assert.equal(h.nodes(tree, 'ActionRow').length, 0);
+    // The tomato is in the fridge and due on the harness's "today", so the place summary and use-first note see it.
+    assert.equal(scene.props.summary.fridge.count, 1);
+    assert.deepEqual(scene.props.useFirst.map(item => item.id), ['backend-batch']);
+    scene.props.onOpen('fridge');
+    scene.props.onPick(scene.props.useFirst[0]);
+    scene.props.onAdd();
+    assert.deepEqual(h.navigated, [{ pathname: '/place/[place]', params: { place: 'fridge' } }, { pathname: '/place/[place]', params: { place: 'fridge', item: 'backend-batch' } }, '/food/manual']);
+    assert.equal(scene.props.total, 1);
+    assert.equal(typeof scene.props.onList, 'function');
 });
 
 test('Added banner works without route params in both languages and expires only after Kitchen is focused', t => {
@@ -295,7 +320,7 @@ function homeLayoutHarness(backend, language = 'en', homePlan = { upcoming: [], 
     if (id === 'react') return { useCallback: f => f, useEffect: () => {}, useRef: value => ({ current: value }), useState: initial => { const i = cursor++; if (!(i in slots)) slots[i] = initial; return [slots[i], value => { slots[i] = value; }]; } };
     if (id === 'react-native-reanimated') return { __esModule: true, default: { View: 'AnimatedView' } };
     if (id === '@/components/launch/launch-context') return { useLaunch: () => ({ targets: {}, markHomeReady: () => {} }), useLaunchHidden: () => ({}), useLaunchReveal: () => ({}) };
-    if (id === 'expo-router') return { useScrollToTop: () => {}, useFocusEffect: () => {}, router: { navigate: p => routes.push(p), push: p => routes.push(p) } };
+    if (id === 'expo-router') return { useScrollToTop: () => {}, useNavigation: () => ({ addListener: () => () => {}, isFocused: () => true }), useFocusEffect: () => {}, router: { navigate: p => routes.push(p), push: p => routes.push(p) } };
     if (id === 'expo-image') return { Image: 'Image' };
     if (id === 'react-native') return { Pressable: 'Pressable', ScrollView: 'ScrollView', View: 'View' };
     if (id === '@/components/brand') return { Brand: 'Brand' };
@@ -310,6 +335,8 @@ function homeLayoutHarness(backend, language = 'en', homePlan = { upcoming: [], 
     if (id === '@/theme/provider') return { useRemyTheme: () => ({ colors: {}, mode: 'light' }) };
     if (id === './connected-ui') return { DataNotice: 'DataNotice', Feedback: 'Feedback', useAction: () => ({ busy: false, message: null, run: async action => { await action(); return true; } }), useKitchenData: (_load, key) => ({ data: key === 'home-catalogue' ? (homePlan.catalogueLoading ? null : homePlan.recipes ?? [{ id: 'real', name: 'Tomato pasta', servings: 2, prepTimeMin: 5, cookTimeMin: 10 }]) : homePlan, loading: key === 'home-catalogue' && !!homePlan.catalogueLoading, reload: async () => {} }) };
     if (id === './backend-home-recipe-ideas') return { BackendHomeRecipeIdeas: 'BackendRecipeIdeas' };
+    if (id === '@/components/recipe-browse') return { BrowseButtons: 'BrowseButtons', BrowseSheet: 'BrowseSheet', CategoryRow: 'CategoryRow', QUICK_FILTERS: ['quick', 'protein', 'light'], quickLabel: key => key };
+    if (id === '@/domain/recipe-categories') return { categoriesWithRecipes: () => [], inCategory: () => true, sortRecipes: recipes => [...recipes] };
     if (id === '@/components/app-skeleton') return { AppSkeleton: 'AppSkeleton' };
     if (id === '@/data/ingredient-images') return { ingredientImage: () => undefined };
     if (id === '@/data/cookbook-content') return { getCookbookContent: () => undefined };

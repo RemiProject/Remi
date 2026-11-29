@@ -12,7 +12,9 @@
       "bundleIdentifier": "com.remi.cookbook.independent",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "CADisableMinimumFrameDurationOnPhone": true
+        "CADisableMinimumFrameDurationOnPhone": true,
+        "NSMicrophoneUsageDescription": "Remi listens only while you hold the microphone button, so you can say the food you bought or ate instead of typing.",
+        "NSSpeechRecognitionUsageDescription": "Remi turns what you say into a list of foods on this phone. Your voice is not recorded or kept."
       },
       "entitlements": {
         "keychain-access-groups": [
@@ -91,6 +93,14 @@
               "text/plain"
             ]
           }
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Remi uses the camera to scan barcodes and photograph receipts, so you can add food without typing.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ],
       [

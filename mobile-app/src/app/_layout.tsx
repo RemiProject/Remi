@@ -36,6 +36,7 @@ function Navigation() {
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
         <Stack.Screen name="quick-add" options={{ presentation: 'modal' }} />
         <Stack.Screen name="food-entry" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="scan" options={{ presentation: 'modal' }} />
         <Stack.Screen name="food/manual" options={{ presentation: 'modal', gestureEnabled: false }} />
         <Stack.Screen name="food/edit/[id]" options={{ presentation: 'modal', gestureEnabled: false }} />
       </Stack>

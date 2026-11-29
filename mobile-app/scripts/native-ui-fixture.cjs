@@ -10,6 +10,9 @@ exports.fixtureModule = function fixtureModule(id, native) {
   if (id === '@/services/feedback' || id === '../../services/feedback') return { feedback: new Proxy({}, { get: () => () => {} }), feedbackSettings: { get: () => ({ sounds: true, haptics: true }), subscribe: () => () => {}, set: () => {}, restore: async () => {} } };
   if (id === '@/components/feel-controls') return { FeelControls: 'FeelControls' };
   if (id === 'expo-image') return { Image: 'Image' };
+  // Saved preferences read as empty; the drawn kitchen is SVG art with its own logic tests (test-kitchen-places).
+  if (id === '@react-native-async-storage/async-storage') return { __esModule: true, default: { getItem: async () => null, setItem: async () => {} } };
+  if (id === '@/components/kitchen/kitchen-scene') return { KitchenRoom: () => null };
   if (id === 'react-native-reanimated') return {
     __esModule: true,
     default: { createAnimatedComponent: component => component, View: native?.View ?? 'View' },

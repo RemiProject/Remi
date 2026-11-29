@@ -76,7 +76,8 @@ export class BackendKitchenStore {
   reload = async () => {
     if (!this.snapshot.owner) return;
     const generation = this.generation, request = ++this.listRequest;
-    this.publish({ status: 'loading', items: [] });
+    // A refresh keeps the kitchen on screen; only a first load shows the loading state.
+    if (this.snapshot.status !== 'ready') this.publish({ status: 'loading', items: [] });
     try {
       const { items, today } = await this.reads().list();
       if (generation === this.generation && request === this.listRequest) this.publish({ status: 'ready', items, today });

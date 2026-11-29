@@ -21,13 +21,14 @@ import { useRemyTheme } from '@/theme/provider';
 import { spacing } from '@/theme/tokens';
 import { feedback } from '@/services/feedback';
 
-export function BackendStockActions({ item }: { item: InventoryReadItem }) {
+/** `compact` shows only Used and Thrown out side by side, for the kitchen shelves; `onDone` replaces the default return to Kitchen when food runs out. */
+export function BackendStockActions({ item, compact = false, onDone }: { item: InventoryReadItem; compact?: boolean; onDone?: (zero: boolean) => void }) {
   const { language } = useLanguage();
   const t = stockActionMessages[language];
   const { colors } = useRemyTheme();
   const { refreshStock, showUpdated } = useBackendKitchen();
   const [store] = useState(() => new BackendStockActionsStore(getAuth(), AsyncStorage, item,
-    () => refreshStock(item.id), zero => { feedback.success(); showUpdated(); if (zero) router.replace('/kitchen'); }));
+    () => refreshStock(item.id), zero => { feedback.success(); showUpdated(); if (onDone) onDone(zero); else if (zero) router.replace('/kitchen'); }));
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   useEffect(() => { store.activate(); return () => store.dispose(); }, [store]);
   const busy = state.saving, locked = busy || state.refreshPending;
@@ -44,7 +45,9 @@ export function BackendStockActions({ item }: { item: InventoryReadItem }) {
   const unitLabel = available && availableUnit
     ? availableUnit.supported ? homeUnitLabels[language][availableUnit.value] : backendUnitLabel({ ...item, unitId: null, backendUnit: available.unit }, language) : '';
   return <>
-    {(['used', 'discard', 'fix', 'mistake'] as const).map(action => <View key={action} style={{ gap: spacing.xs }}>
+    {compact ? <View style={[uiStyles.row, { gap: spacing.sm }]}>{(['used', 'discard'] as const).map(action => <View key={action} style={uiStyles.grow}>
+      <Button label={t[action]} variant={action === 'used' ? 'primary' : 'secondary'} disabled={item.readOnly || locked} onPress={() => store.open(action, item)} /></View>)}</View>
+    : (['used', 'discard', 'fix', 'mistake'] as const).map(action => <View key={action} style={{ gap: spacing.xs }}>
       <Button label={t[action]} variant={action === 'mistake' ? 'dangerText' : 'secondary'} disabled={item.readOnly || locked} onPress={() => store.open(action, item)} />
       {(action === 'used' || action === 'discard') && <AppText variant="caption" muted>{t.fefo}</AppText>}
     </View>)}

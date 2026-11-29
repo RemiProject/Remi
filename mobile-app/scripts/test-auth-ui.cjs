@@ -144,6 +144,28 @@ test('auth store restores, logs in, clears state on logout failure, and can retr
   await store.restore(); assert.equal(store.getSnapshot().error, null);
 });
 
+test('returning to the app re-checks a signed-in session quietly and keeps the user through a network blip', async () => {
+  let next = async () => user;
+  const store = new AuthStore(() => ({ me: () => next(), logout: async () => {} }));
+  await store.restore(); assert.deepEqual(store.getSnapshot().user, user);
+  const busy = [];
+  store.subscribe(() => busy.push(store.getSnapshot().busy));
+  next = async () => { throw new Error('offline'); };
+  await store.restore();
+  assert.deepEqual(store.getSnapshot().user, user, 'a network error keeps the user signed in');
+  assert.equal(store.getSnapshot().error, null);
+  assert.ok(!busy.includes(true), 'the quiet re-check never marks auth busy, so screens keep their data');
+  let release; next = () => new Promise(resolve => { release = resolve; });
+  const recheck = store.restore();
+  await store.logout(); // the user signs out while the re-check is still waiting
+  release(user); await recheck;
+  assert.equal(store.getSnapshot().user, null, 'a late answer never signs a signed-out user back in');
+  const signedOut = new AuthStore(() => ({ me: () => next() }));
+  next = async () => user; await signedOut.restore();
+  next = async () => { throw { code: 'NO_SESSION' }; }; await signedOut.restore();
+  assert.equal(signedOut.getSnapshot().user, null, 'a real sign-out from the server still clears the user');
+});
+
 test('signup validation enforces strength, confirmation, username and mobile formats', () => {
   assert.deepEqual(authForm.validateAuthDraft(valid, true, 'EG'), {});
   for (const [field, value] of Object.entries({ name: ' ', password: 'short', email: 'invalid', username: '1bad', phoneNumber: '123', confirmPassword: 'mismatch' })) {

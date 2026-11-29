@@ -39,6 +39,37 @@ type AuthTokens {
   refreshToken: String!
 }
 
+type BarcodeLabelType {
+  calories: Float
+  carbsG: Float
+  fatG: Float
+  fiberG: Float
+  per: String!
+  proteinG: Float
+  servingG: Float
+  sodiumMg: Float
+  source: String
+  sourceUrl: String
+  sugarG: Float
+}
+
+type BarcodeProductType {
+  barcode: String!
+  brand: String
+  label: BarcodeLabelType
+  match: ReceiptLineMatchType!
+  name: String!
+  nameAr: String
+  packageSize: Decimal
+  packageUnit: Unit
+  source: BarcodeSource!
+}
+
+enum BarcodeSource {
+  OPEN_FOOD_FACTS
+  REMI
+}
+
 type CatalogFoodCategory {
   code: String!
   id: ID!
@@ -333,6 +364,7 @@ type InventoryConnectionType {
 type InventoryItemDetailType {
   estimatedExpiryAt: DateTime
   expiryEstimated: Boolean!
+  foodCategory: String
   foodId: ID!
   foodName: String!
   id: ID!
@@ -347,6 +379,7 @@ type InventoryItemDetailType {
 type InventoryItemType {
   estimatedExpiryAt: DateTime
   expiryEstimated: Boolean!
+  foodCategory: String
   foodId: ID!
   foodName: String!
   id: ID!
@@ -912,6 +945,7 @@ type Query {
   nutritionOverview: NutritionOverviewType!
   predictions(after: String, first: Int! = 20, type: PredictionType!): PredictionConnectionType!
   previewRecipeImport(url: String!): RecipeImportPreviewType!
+  productByBarcode(barcode: String!): BarcodeProductType
 
   """
   Checks a scanned barcode against the caller's own safety profile. Null when the barcode is unknown.

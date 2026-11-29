@@ -25,6 +25,8 @@ export interface BackendInventoryItem {
   id: string;
   foodId: string;
   foodName: string;
+  /** Catalogue category name (Vegetables, Dairy…); absent from older servers and caches. */
+  foodCategory?: string | null;
   quantity: Decimal;
   unit: BackendUnit;
   storageLocation: BackendStorageLocation;

@@ -10,6 +10,8 @@ export interface InventoryReadItem {
   foodId: string;
   name: string;
   arabicName?: string;
+  /** Catalogue category name, when the server sent one. */
+  category: string | null;
   quantity: Decimal;
   unitId: UnitId | null;
   storageId: StorageId | null;
@@ -48,7 +50,7 @@ export function mapInventoryReadItem(item: BackendInventoryItem, timezone: strin
   const unit = toMobileUnit(item.unit);
   const storage = toMobileStorage(item.storageLocation);
   return {
-    id: item.id, foodId: item.foodId, name: item.foodName,
+    id: item.id, foodId: item.foodId, name: item.foodName, category: item.foodCategory ?? null,
     quantity: formatDecimal(parseDecimal(item.quantity)),
     unitId: unit.supported ? unit.value : null,
     storageId: storage.supported ? storage.value : null,

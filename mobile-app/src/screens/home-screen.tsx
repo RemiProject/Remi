@@ -1,6 +1,6 @@
 import { Brand } from '@/components/brand';
 import { recipeName, recipeNameMatches } from '@/i18n/recipe-names';
-import { RecipeArt, RecipeCard, RecipeGrid, RecipeTabs, filterRecipes, recipeMinutes, recipeTabs, useGridCardWidth } from '@/components/recipe-card';
+import { RecipeArt, RecipeCard, RecipeGrid, RecipeTabs, filterRecipes, recipeMinutes, useGridCardWidth } from '@/components/recipe-card';
 import { energyLabel } from '@/domain/nutrition';
 import { palette, radii, spacing } from '@/theme/tokens';
 import { AppSkeleton } from '@/components/app-skeleton';
@@ -9,7 +9,7 @@ import { ingredientImage } from '@/data/ingredient-images';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Animated from 'react-native-reanimated';
 import { useLaunch, useLaunchHidden, useLaunchReveal } from '@/components/launch/launch-context';
-import { router, useScrollToTop } from 'expo-router';
+import { router, useNavigation, useScrollToTop } from 'expo-router';
 import { Image } from 'expo-image';
 import { Pressable, View, type ScrollViewInstance } from 'react-native';
 import { AppText, Button, Card, Screen, SearchField, SectionHeader, uiStyles } from '@/components/ui/core';
@@ -24,6 +24,8 @@ import { loadRecipe, loadRecipes, loadPlans, loadShopping, shiftDay, todayKey } 
 import { addPlannedMealsToShopping } from '@/services/plan-shopping';
 import { recipesOnList, upcomingMeals } from '@/domain/home-plan';
 import { DataNotice, Feedback, useAction, useKitchenData } from './connected-ui';
+import { BrowseButtons, BrowseSheet, CategoryRow, quickLabel, type QuickFilter } from '@/components/recipe-browse';
+import { categoriesWithRecipes, inCategory, sortRecipes, type RecipeSort } from '@/domain/recipe-categories';
 export interface BackendHomeData { recipeIdeas?: ReactNode; items: import('@/domain/backend-inventory-read-model').InventoryReadItem[]; status: string; today: string; retry: () => Promise<void>; notice: ReactNode; deviceNotice: ReactNode; saved: string; empty: string; emptyBody: string; writesSoon: string; readOnly: string; foodName: (item: import('@/domain/backend-inventory-read-model').InventoryReadItem) => string; quantityLabel: (item: import('@/domain/backend-inventory-read-model').InventoryReadItem) => string }
 const feature = (name: string) => router.push({ pathname: '/feature', params: { feature: name } });
 export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
@@ -39,6 +41,7 @@ export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
   const { markHomeReady } = launch;
   useEffect(() => { if (heroLaidOut && !catalogueData.loading) markHomeReady(); }, [heroLaidOut, catalogueData.loading, markHomeReady]);
   const [query, setQuery] = useState(''); const [tab, setTab] = useState('for-you');
+  const [category, setCategory] = useState<string | null>(null); const [quick, setQuick] = useState<QuickFilter[]>([]); const [sort, setSort] = useState<RecipeSort>('recommended'); const [sheet, setSheet] = useState<'sort' | 'filter' | null>(null);
   const data = useKitchenData(async () => {
     const today = todayKey();
     const [plans, lists] = await Promise.all([loadPlans(today, shiftDay(today, 6)), loadShopping()]);
@@ -59,7 +62,20 @@ export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
     {recipeId && thumb(title, recipeId)}<View style={{ flex: 1, gap: 2 }}><AppText variant="label">{recipeName(title, language)}</AppText><AppText variant="caption" muted>{caption}</AppText></View><Icon name="chevron" size={16} rtl={rtl} /></Pressable>;
   const catalogue = [...(catalogueData.data ?? [])].sort((a, b) => Number(!!getCookbookContent(b.name, b.id)) - Number(!!getCookbookContent(a.name, a.id)));
   const recipes = catalogue.filter(recipe => recipeNameMatches(recipe.name, query, language));
-  const shown = filterRecipes(catalogue, tab); const cardWidth = useGridCardWidth();
+  // Dish, quick filters and sort narrow whichever tab is open; on For you they switch the list to the whole catalogue.
+  const filtering = !!category || quick.length > 0 || sort !== 'recommended';
+  const shown = sortRecipes(quick.reduce((list, key) => filterRecipes(list, key), filterRecipes(catalogue, tab === 'for-you' ? 'all' : tab)).filter(recipe => !category || inCategory(recipe.name, category)), sort);
+  const categories = categoriesWithRecipes(catalogue); const cardWidth = useGridCardWidth();
+  const toggleQuick = (key: QuickFilter) => setQuick(on => on.includes(key) ? on.filter(k => k !== key) : [...on, key]);
+  const clearBrowse = () => { setCategory(null); setQuick([]); setSort('recommended'); };
+  // One short row, no scrolling: For you, Under 30 min and Yours, with sort and filter on the left.
+  const tabs = [{ key: 'for-you', label: c('For you', 'لك') }, { key: 'quick', label: quickLabel('quick', c) }, { key: 'mine', label: c('Yours', 'وصفاتك') }];
+  // Tapping Home while already on Home takes you back to the plain Home: no dish, filters or sort, For you open.
+  const navigation = useNavigation();
+  useEffect(() => navigation.addListener('tabPress' as never, () => {
+    if (!navigation.isFocused()) return;
+    setTab('for-you'); setCategory(null); setQuick([]); setSort('recommended'); setSheet(null);
+  }), [navigation]);
   const foods = kitchen.items.filter(item => backendFoodName(item, language).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const priority = kitchen.items.filter(item => { const days = backendExpiryDays(item, kitchen.today); return Number(item.quantity) > 0 && days !== null && days >= 0 && days <= 3; }).sort((a,b) => (backendExpiryDays(a,kitchen.today) ?? 99) - (backendExpiryDays(b,kitchen.today) ?? 99));
   const upcoming = data.data?.upcoming ?? []; const onList = data.data?.onList ?? [];
@@ -97,9 +113,14 @@ export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
         </Pressable>}
         <View style={{ gap: spacing.xs }}>
           <SectionHeader title={c('Recipes', 'الوصفات')} action={c('See all', 'عرض الكل')} onPress={() => browse(tab)} />
-          <RecipeTabs tabs={[{ key: 'for-you', label: c('For you', 'لك') }, ...recipeTabs(catalogue, c)]} value={tab} onChange={setTab} rtl={rtl} />
-          {tab === 'for-you' ? <BackendHomeRecipeIdeas kitchenStatus={kitchen.status} title={c('Tonight, sorted.', 'وجبة الليلة جاهزة.')} header={false} limit={6} />
+          {categories.length > 0 && <View style={{ paddingBottom: spacing.xs }}><CategoryRow categories={categories} value={category} onChange={setCategory} rtl={rtl} /></View>}
+          <RecipeTabs fixed tabs={tabs} value={tab} onChange={setTab} rtl={rtl}
+            left={<BrowseButtons sorted={sort !== 'recommended'} filters={quick.length + Number(!!category)} onSort={() => setSheet('sort')} onFilter={() => setSheet('filter')} c={c} />} />
+          <BrowseSheet part={sheet} onClose={() => setSheet(null)} sort={sort} onSort={setSort} quick={quick} onToggle={toggleQuick} categories={categories} category={category} onCategory={setCategory} count={shown.length} onClear={clearBrowse} rtl={rtl} c={c} />
+          {tab === 'for-you' && !filtering ? <BackendHomeRecipeIdeas kitchenStatus={kitchen.status} title={c('Tonight, sorted.', 'وجبة الليلة جاهزة.')} header={false} limit={6} />
             : <View style={{ gap: spacing.lg }}><RecipeGrid key={tab}>{shown.slice(0, 10).map(card)}</RecipeGrid>
+              {!catalogueData.loading && !shown.length && <View style={{ gap: spacing.sm, alignItems: 'flex-start' }}><AppText muted>{tab === 'mine' && !filtering ? c('Recipes you import or create show up here.', 'الوصفات التي تستوردها أو تنشئها تظهر هنا.') : c('No recipes match these filters.', 'لا توجد وصفات تطابق هذه التصفية.')}</AppText>
+                {filtering && <Button label={c('Clear filters', 'مسح التصفية')} variant="text" onPress={clearBrowse} />}</View>}
               {shown.length > 10 && <Button label={c(`See all ${shown.length} recipes`, `عرض كل الوصفات (${shown.length})`)} variant="secondary" onPress={() => browse(tab)} />}</View>}
         </View>
       </>}

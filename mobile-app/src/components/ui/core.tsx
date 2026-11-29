@@ -15,6 +15,8 @@ const ScreenDirection = createContext<boolean | undefined>(undefined);
 export const ScreenDirectionProvider = ScreenDirection.Provider;
 const BottomNavigationInset = createContext(0);
 export const BottomNavigationInsetProvider = BottomNavigationInset.Provider;
+/** Space the floating tab bar takes at the bottom, for screens that draw edge to edge. */
+export const useBottomNavigationInset = () => useContext(BottomNavigationInset);
 export function AppText({ variant = 'body', muted = false, style, dir, ...props }: TextProps & { variant?: TextVariant; muted?: boolean; dir?: 'rtl' | 'ltr' }) {
   const { colors } = useRemyTheme();
   const fonts = useRemyFonts();
@@ -155,18 +157,25 @@ export function Segmented({ options, value, onChange, disabled = false, label }:
   </View>;
 }
 /** Text tabs with a hot-pink dot on the selected one; scrolls sideways when the cuisines run long. */
-export function TextTabs({ tabs, value, onChange, rtl }: { tabs: readonly { key: string; label: string }[]; value: string; onChange: (key: string) => void; rtl?: boolean }) {
+export function TextTabs({ tabs, value, onChange, rtl, left, fixed }: { tabs: readonly { key: string; label: string }[]; value: string; onChange: (key: string) => void; rtl?: boolean; left?: ReactElement; fixed?: boolean }) {
   const { colors } = useRemyTheme();
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ marginHorizontal: -20, direction: rtl ? 'rtl' : 'ltr' }} contentContainerStyle={{ paddingHorizontal: 20, gap: 20 }}>
+  const items = <>
+    {/* `left` sits on the physical left in both directions: first in English, pushed to the far end in Arabic. */}
+    {left && !rtl && left}
     {tabs.map(tab => { const selected = tab.key === value;
       return <Pressable key={tab.key} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => { if (!selected) feedback.select(); onChange(tab.key); }} hitSlop={6}
-        style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: fixed ? 1 : 0 }}>
         {/* Tabs switch too often to animate; only the 6 pt dot settles in, in 150 ms. */}
         <Animated.View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent, opacity: selected ? 1 : 0, transform: [{ scale: selected ? 1 : 0.4 }],
           transitionProperty: ['opacity', 'transform'], transitionDuration: '150ms', transitionTimingFunction: EASE_OUT }} />
-        <AppText variant={selected ? 'label' : 'body'} style={{ color: selected ? colors.text : colors.textSecondary }}>{tab.label}</AppText>
+        {/* One size for every tab; only weight and colour mark the selected one, so words don't jump when you switch. */}
+        <AppText numberOfLines={1} adjustsFontSizeToFit={fixed} minimumFontScale={0.85} style={{ flexShrink: 1, fontSize: 15, lineHeight: 21, fontWeight: selected ? '600' : '400', color: selected ? colors.text : colors.textSecondary }}>{tab.label}</AppText>
       </Pressable>; })}
-  </ScrollView>;
+    {left && rtl && <View style={{ marginStart: 'auto' }}>{left}</View>}
+  </>;
+  // Fixed: a few tabs spread edge to edge in the page margins, lined up with the dish icons above. Otherwise it scrolls when cuisines run long.
+  if (fixed) return <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, direction: rtl ? 'rtl' : 'ltr' }}>{items}</View>;
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ marginHorizontal: -20, direction: rtl ? 'rtl' : 'ltr' }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, gap: 20, alignItems: 'center' }}>{items}</ScrollView>;
 }
 
 export const uiStyles = StyleSheet.create({
