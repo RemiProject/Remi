@@ -1,3 +1,8 @@
+#if defined(REMI_VOICE_PROTOTYPE) && REMI_VOICE_PROTOTYPE
+#include "voice_device.h"
+void setup() { voiceDeviceBegin(); }
+void loop() { voiceDeviceLoop(); }
+#else
 // Remi kitchen device: boot intro, then Home / Just bought / Cook / Talk pages on a 1.8" ST7735,
 // driven by a KY-040 rotary encoder, with Remi's voice and UI sounds on a MAX98357A speaker amp.
 // Board and pins: config.h. Wi-Fi, API address and account: secrets.h (copy secrets.example.h).
@@ -186,3 +191,5 @@ void loop() {
   if (int32_t(nextFrame - now) > 0) delay(nextFrame - now);  // ~30 fps
   nextFrame = max(now, nextFrame) + 33;
 }
+
+#endif

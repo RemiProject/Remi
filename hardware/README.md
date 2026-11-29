@@ -1,12 +1,18 @@
 # Remi hardware: the kitchen device
 
-Remi on your counter: a 1.8" screen, one knob and a speaker, driven by an ESP32. It talks to the Remi API in [`backend/`](../backend). It shows the time, what's in your kitchen and what to use first. It puts away your groceries, walks you through recipes with timers, and speaks in Remi's own voice. It reads barcodes, nutrition labels, shopping lists and receipts from a photo, answers questions with Claude, and pairs with the Remi app using a 6-digit code. A microphone for talking to Remi is planned.
+Remi on your counter: a 1.8" screen, one knob and a speaker, driven by an ESP32. It talks to the Remi API in [`backend/`](../backend). It shows the time, what's in your kitchen and what to use first. It puts away your groceries, walks you through recipes with timers, and speaks in Remi's own voice. It reads barcodes, nutrition labels, shopping lists and receipts from a photo, answers questions with Claude, and pairs with the Remi app using a 6-digit code. A standalone INMP441 recorder is now working; integration into this kitchen firmware is planned.
 
 - **3D build guide and live simulator:** [`sim/`](sim). See [how to run it](sim/README.md). It shows today's ESP32-CAM bench build, the full wired build, an exploded enclosure and the finished Remi. The 3D screen runs the **real firmware UI and sounds**, compiled to WebAssembly, and you can turn the 3D knob.
 - **Preview video with sound:** [`preview/remi-device-preview.mp4`](preview/remi-device-preview.mp4) · screens: [`preview/screens.png`](preview/screens.png)
 - **Firmware:** [`firmware/Remi_Device/`](firmware/Remi_Device)
 
 ![Screens](preview/screens.png)
+
+## Working microphone update — 22 November 2026
+
+The standalone ESP32-CAM + INMP441 microphone recorder is now working, confirmed by the user after upload. See the [current recorder firmware and documentation](../../../Remi-HW/Repository/hardware/README.md), [exact wiring](../../../Remi-HW/Repository/hardware/docs/recorder-setup.md), and [voice architecture notes](../../../Remi-HW/Repository/hardware/docs/voice-architecture.md).
+
+This bench recorder uses mic SCK → IO12, WS → U0T/GPIO1, SD → U0R/GPIO3; MB serial connections are removed during recording. The amplifier is removed. The existing screen uses IO14/13/15/2. This is a separate firmware experiment, not an integrated kitchen voice assistant. The older pin map and future voice section below describe a different full-device design and do not supersede this working bench setup. The INMP441 does not currently use GPIO35. Speech-to-text, noise suppression and kitchen voice actions remain planned.
 
 ## What it does
 
@@ -229,7 +235,7 @@ The CAM keeps its current TFT wiring: SCK IO14, MOSI IO13, CS IO15, DC IO2, VCC 
 | Speaker + / − | → | Amp + / − only |
 
 On the CAM:
-- **The knob and the microphone still need the DevKit.** IO16 is the PSRAM select line, so toggling it can crash the board. IO12 is a boot pin, which the encoder's pull-ups would upset, and IO0 now carries audio.
+- **The original combined knob/mic pin plan below targets the DevKit.** A separate CAM + INMP441 recorder is now working; see the update above. IO16 is the PSRAM select line, so toggling it can crash the board. IO12 is a boot pin, which the encoder's pull-ups would upset, and IO0 now carries audio.
 - **Build:** add `#define REMI_BOARD REMI_ESP32_CAM` at the top of `config.h`.
 - **Navigate:** from the Serial Monitor at 115200, `a`/`d` = left/right, `s` = press, `b` = hold, `c` = colour test.
 - **Upload:** IO0→GND jumper, TFT A0 unplugged, then RESET. The amp can stay connected.
@@ -240,7 +246,7 @@ On the CAM:
 2. **Push to talk:** hold the knob on the Talk page. Remi shows a listening face and a level meter.
 3. **Backend:** a new `POST /voice/turn` endpoint does speech to text, then reuses `POST /device/ask`'s household context and Claude call, using tools mapped to existing operations: `addToShoppingList`, `addStock`, `consumeStock`, `recipeSuggestions` and starting a recipe on the device. It returns reply text plus device actions.
 4. **Reply:** shown in Remi's speech bubble and voiced. Start with the babble voice; real text-to-speech can stream back as 16 kHz PCM through the same amp.
-5. **Wake word later:** ESP-SR WakeNet needs an ESP32-S3.
+5. **Wake word later:** choose an ESP-SR release/model supported by the target chip. Do not assume all WakeNet support requires ESP32-S3. This has not been integrated on the bench board.
 
 ## Simulation and tools
 
