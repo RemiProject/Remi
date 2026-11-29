@@ -134,7 +134,7 @@ function RecipeOption({ title, minutes, image, selected, disabled, selectedLabel
   const { colors } = useRemyTheme();
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={`${title}, ${minutes}`} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => ({ borderRadius: radii.lg, overflow: 'hidden', borderWidth: 2, opacity: disabled ? 0.6 : 1, borderColor: selected ? colors.selectedBorder : colors.border, backgroundColor: pressed ? colors.pressedSurface : colors.surface })}>
-    {image !== undefined && <Image source={image} contentFit="cover" accessible={false} style={{ width: '100%', height: 150 }} />}
+    {image !== undefined && <Image source={image} contentFit="contain" accessible={false} style={{ width: '100%', height: 150 }} />}
     <View style={[uiStyles.row, { padding: spacing.lg }]}>
       <View style={[uiStyles.grow, { gap: spacing.xs }]}><AppText variant="label">{title}</AppText><AppText variant="caption" muted>{minutes}</AppText></View>
       {selected ? <View style={[uiStyles.row, { gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.primary }]}><Icon name="check" size={14} color={colors.onPrimary} /><AppText variant="caption" style={{ color: colors.onPrimary }}>{selectedLabel}</AppText></View>

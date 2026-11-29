@@ -1,18 +1,24 @@
-import { createContext, useContext, useState, type PropsWithChildren, type Ref, type ReactElement } from 'react';
-import { I18nManager, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type RefreshControlProps, type TextProps, type ViewProps, type TextInputProps } from 'react-native';
+import { Children, createContext, useContext, useState, type PropsWithChildren, type Ref, type ReactElement } from 'react';
+import { I18nManager, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type ScrollViewInstance, type RefreshControlProps, type TextProps, type ViewProps, type TextInputProps } from 'react-native';
 import { useRemyTheme } from '@/theme/provider';
 import { useRemyFonts } from '@/theme/fonts';
 import { layout, radii, spacing, typography } from '@/theme/tokens';
 import Animated, { cubicBezier, useAnimatedStyle, useSharedValue, useReducedMotion, withTiming, Easing } from 'react-native-reanimated';
 import { useLanguage } from '@/providers/language-provider';
 import { Icon, type IconName } from './icon';
+import { BackButton } from './back-button';
 import { feedback } from '../../services/feedback';
 
 type TextVariant = 'title' | 'heading' | 'body' | 'caption' | 'label' | 'brand' | 'figure';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1);
 const ScreenDirection = createContext<boolean | undefined>(undefined);
+const ScreenGutter = createContext<number>(spacing.lg);
+/** Space the floating tab bar covers at the bottom of a tab screen. Provided by the tab layout; zero everywhere else. */
+export const TabBarClearance = createContext<number>(0);
 export const ScreenDirectionProvider = ScreenDirection.Provider;
+export const useScreenGutter = () => useContext(ScreenGutter);
+export const screenGutterForWidth = (width: number) => width >= layout.tabletBreakpoint ? spacing.xl : spacing.lg;
 export function AppText({ variant = 'body', muted = false, style, dir, ...props }: TextProps & { variant?: TextVariant; muted?: boolean; dir?: 'rtl' | 'ltr' }) {
   const { colors } = useRemyTheme();
   const fonts = useRemyFonts();
@@ -32,12 +38,15 @@ export function PageHeader({ title, subtitle, subtitleDirection, action, back }:
 }
 export function Screen({ children, rtl, scrollRef, footer, refreshControl, contentGap = spacing.xl }: PropsWithChildren<{ rtl?: boolean; scrollRef?: Ref<ScrollViewInstance>; footer?: React.ReactNode; refreshControl?: ReactElement<RefreshControlProps>; contentGap?: number }>) {
   const { colors } = useRemyTheme();
-  return <ScreenDirectionProvider value={rtl}><View style={{ flex: 1, backgroundColor: colors.background }}><ScrollView ref={scrollRef} refreshControl={refreshControl} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-    contentContainerStyle={[styles.screen, { gap: contentGap }, rtl !== undefined && { direction: rtl ? 'rtl' : 'ltr' }]}>{children}</ScrollView>{footer && <View style={{ paddingHorizontal: 20, paddingVertical: spacing.md, backgroundColor: colors.background, borderTopWidth: 1, borderColor: colors.divider }}>{footer}</View>}</View></ScreenDirectionProvider>;
+  const { width } = useWindowDimensions();
+  const gutter = screenGutterForWidth(width);
+  const clearance = useContext(TabBarClearance);
+  return <ScreenDirectionProvider value={rtl}><ScreenGutter.Provider value={gutter}><View style={{ flex: 1, backgroundColor: colors.background }}><ScrollView ref={scrollRef} refreshControl={refreshControl} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+    contentContainerStyle={[styles.screen, { gap: contentGap, paddingHorizontal: gutter, paddingBottom: Math.max(spacing.xxl, clearance) }, rtl !== undefined && { direction: rtl ? 'rtl' : 'ltr' }]}>{children}</ScrollView>{footer && <View style={{ width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', paddingHorizontal: gutter, paddingVertical: spacing.md, backgroundColor: colors.background, borderTopWidth: 1, borderColor: colors.divider }}>{footer}</View>}</View></ScreenGutter.Provider></ScreenDirectionProvider>;
 }
 export function Card({ style, ...props }: ViewProps) {
   const { colors } = useRemyTheme();
-  return <View {...props} style={[styles.card, { backgroundColor: colors.surface, boxShadow: `0 4px 18px ${colors.shadow}` }, style]} />;
+  return <View {...props} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, style]} />;
 }
 export function SectionHeader({ title, action, onPress }: { title: string; action?: string; onPress?: () => void }) {
   return <View style={[uiStyles.row, { flexWrap: 'wrap' }]}><AppText variant="heading" accessibilityRole="header" style={uiStyles.grow}>{title}</AppText>
@@ -55,12 +64,14 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled = f
   const feedback = (down: boolean) => { setPressed(down); scale.set(withTiming(down && !reduced ? 0.98 : 1, { duration: 120, easing: Easing.bezier(0.23, 1, 0.32, 1) })); };
   const color = disabled ? colors.disabledText : variant === 'primary' ? colors.onPrimary : variant === 'destructive' ? colors.onDestructive : variant === 'dangerText' ? colors.destructive : colors.primary;
   const textual = variant === 'text' || variant === 'dangerText';
+  // A text button with a back arrow is the header back control; render the shared pill so every screen matches.
+  if (icon === 'back' && variant === 'text') return <BackButton label={label} rtl={rtl} disabled={disabled} onPress={onPress} />;
   // Text buttons keep a 48pt touch area through hitSlop instead of reserving it visually, so a heading's "See all"
   // or a card's last link doesn't push the layout apart.
   return <AnimatedPressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} onPressIn={() => feedback(true)} onPressOut={() => feedback(false)}
-    hitSlop={textual ? { top: 8, bottom: 8 } : undefined} pressRetentionOffset={16}
+    hitSlop={textual ? { top: 8, bottom: 8, left: 4, right: 4 } : undefined} pressRetentionOffset={16}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-    style={[styles.button, pressStyle, textual && { minHeight: 32, paddingVertical: 4, paddingHorizontal: spacing.sm }, icon === 'back' && { alignSelf: 'flex-start' }, {
+    style={[styles.button, pressStyle, textual && { minHeight: layout.minTouchTarget, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm }, icon === 'back' && { alignSelf: 'flex-start' }, !textual && { borderRadius: radii.control }, {
       backgroundColor: disabled ? colors.disabledSurface : variant === 'primary' ? (pressed ? colors.primaryPressed : colors.primary) : variant === 'destructive' ? colors.destructive : pressed ? colors.pressedSurface : variant === 'secondary' ? colors.primarySoft : 'transparent',
       borderColor: focused ? colors.focusBorder : 'transparent',
       borderWidth: focused ? 3 : 2,
@@ -117,8 +128,8 @@ export function ActionRow({ title, subtitle, icon, leading, trailing, subtitleSt
   const captionStyle: TextProps['style'] = { textAlign: rtl === undefined ? 'auto' : rtl ? 'right' : 'left' };
   return <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityState={{ disabled }} accessibilityLabel={accessibilityLabel}
     disabled={disabled || !onPress} onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-    style={({ pressed }) => ({ padding: spacing.lg, paddingVertical: dense ? spacing.md : spacing.lg, minHeight: layout.minTouchTarget, backgroundColor: pressed ? colors.pressedSurface : colors.surface,
-      borderRadius: radii.md, borderWidth: 2, borderColor: focused ? colors.focusBorder : 'transparent', ...(rtl !== undefined ? { direction: rtl ? 'rtl' : 'ltr' } : {}) })}>
+    style={({ pressed }) => ({ paddingHorizontal: spacing.lg, paddingVertical: dense ? spacing.sm : spacing.md, minHeight: layout.minTouchTarget, backgroundColor: pressed ? colors.pressedSurface : colors.surface,
+      borderRadius: radii.sm, borderWidth: 2, borderColor: focused ? colors.focusBorder : 'transparent', ...(rtl !== undefined ? { direction: rtl ? 'rtl' : 'ltr' } : {}) })}>
     {divider && <View style={{ height: 1, backgroundColor: colors.divider, marginTop: dense ? -spacing.md : -spacing.lg, marginBottom: dense ? spacing.md : spacing.lg }} />}
     <View style={uiStyles.row}>{leading ?? (icon && <Icon name={icon} color={colors.textSecondary} size={20} />)}
       <View style={[uiStyles.grow, { gap: spacing.xs }]}><AppText variant="label" style={{ color: disabled ? colors.textSecondary : colors.text, textAlign: rtl === undefined ? 'auto' : rtl ? 'right' : 'left' }}>{title}</AppText>
@@ -140,7 +151,7 @@ export function Segmented({ options, value, onChange, disabled = false, label }:
   const rtl = useContext(ScreenDirection) ?? false;
   const offset = 3 + (rtl ? options.length - 1 - index : index) * segment;
   return <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={e => setWidth(e.nativeEvent.layout.width)}
-    style={{ flexDirection: rtl ? 'row-reverse' : 'row', height: 40, padding: 3, borderRadius: radii.pill, backgroundColor: mode === 'dark' ? colors.surfaceMuted : colors.pressedSurface, direction: 'ltr', opacity: disabled ? 0.6 : 1 }}>
+    style={{ flexDirection: rtl ? 'row-reverse' : 'row', minHeight: layout.minTouchTarget, padding: 3, borderRadius: radii.md, backgroundColor: mode === 'dark' ? colors.surfaceMuted : colors.pressedSurface, direction: 'ltr', opacity: disabled ? 0.6 : 1 }}>
     {width > 0 && <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 3, bottom: 3, left: 0, width: segment, borderRadius: radii.pill,
       backgroundColor: mode === 'dark' ? colors.surfaceElevated : colors.surface, boxShadow: `0 2px 6px ${colors.shadow}`,
       transform: [{ translateX: offset }], transitionProperty: 'transform', transitionDuration: reduced ? '0ms' : '200ms', transitionTimingFunction: EASE_OUT }} />}
@@ -154,7 +165,8 @@ export function Segmented({ options, value, onChange, disabled = false, label }:
 /** Text tabs with a hot-pink dot on the selected one; scrolls sideways when the cuisines run long. */
 export function TextTabs({ tabs, value, onChange, rtl }: { tabs: readonly { key: string; label: string }[]; value: string; onChange: (key: string) => void; rtl?: boolean }) {
   const { colors } = useRemyTheme();
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ marginHorizontal: -20, direction: rtl ? 'rtl' : 'ltr' }} contentContainerStyle={{ paddingHorizontal: 20, gap: 20 }}>
+  const gutter = useScreenGutter();
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ marginHorizontal: -gutter, direction: rtl ? 'rtl' : 'ltr' }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.xl }}>
     {tabs.map(tab => { const selected = tab.key === value;
       return <Pressable key={tab.key} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => { if (!selected) feedback.select(); onChange(tab.key); }} hitSlop={6}
         style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -166,6 +178,24 @@ export function TextTabs({ tabs, value, onChange, rtl }: { tabs: readonly { key:
   </ScrollView>;
 }
 
+/** A 44 pt circular icon control for close, more and other glyph-only actions. Always labelled for screen readers. */
+export function IconButton({ icon, label, onPress, disabled = false, tone = 'muted', rtl }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean; tone?: 'muted' | 'primary'; rtl?: boolean }) {
+  const { colors } = useRemyTheme();
+  const [focused, setFocused] = useState(false);
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={6}
+    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+    style={({ pressed }) => ({ width: layout.minTouchTarget, height: layout.minTouchTarget, borderRadius: layout.minTouchTarget / 2, alignItems: 'center', justifyContent: 'center',
+      backgroundColor: pressed ? colors.pressedSurface : colors.surface, borderWidth: focused ? 2 : 1, borderColor: focused ? colors.focusBorder : colors.border, opacity: disabled ? 0.5 : 1 })}>
+    <Icon name={icon} size={20} color={tone === 'primary' ? colors.primary : colors.text} rtl={rtl} />
+  </Pressable>;
+}
+/** A soft tinted square that carries a row's icon, so list rows read as one consistent family. */
+export function IconTile({ icon, tone = 'primary' }: { icon: IconName; tone?: 'primary' | 'accent' | 'neutral' }) {
+  const { colors } = useRemyTheme();
+  const bg = tone === 'accent' ? colors.accentSoft : tone === 'neutral' ? colors.surfaceMuted : colors.primarySoft;
+  const fg = tone === 'accent' ? colors.accentText : tone === 'neutral' ? colors.textSecondary : colors.primary;
+  return <View style={{ width: 40, height: 40, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', backgroundColor: bg }}><Icon name={icon} size={20} color={fg} /></View>;
+}
 export const uiStyles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
@@ -174,18 +204,45 @@ export const uiStyles = StyleSheet.create({
 /** Size-specific tracking: large display type tightens as it grows (never for Arabic, where spacing breaks the joins). */
 const tracking: Partial<Record<TextVariant, number>> = { figure: -0.8, title: -0.5, brand: -0.3, heading: -0.2 };
 const textStyles = StyleSheet.create({
-  title: { fontSize: 32, lineHeight: 37, fontWeight: '800' },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '800' },
   /** A headline number: display cut, tabular figures so values don't jitter as they change. */
   figure: { fontSize: 34, lineHeight: 40, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  heading: { fontSize: 21, lineHeight: 27, fontWeight: '700' },
+  heading: { fontSize: 20, lineHeight: 26, fontWeight: '700' },
   body: { ...typography.body }, caption: { fontSize: 13, lineHeight: 19 },
   label: { fontSize: 15, lineHeight: 21, fontWeight: '600' }, brand: { ...typography.brand },
 });
 const styles = StyleSheet.create({
-  screen: { padding: 20, paddingBottom: spacing.xxl, gap: spacing.xl, maxWidth: layout.maxWidth, width: '100%', alignSelf: 'center' },
-  card: { padding: spacing.lg, borderRadius: radii.lg, gap: spacing.md },
-  button: { minHeight: 48, paddingVertical: spacing.sm, paddingHorizontal: spacing.xl, borderRadius: radii.pill, borderWidth: 2, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
+  screen: { paddingTop: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.xl, maxWidth: layout.maxWidth, width: '100%', minWidth: 0, alignSelf: 'center', boxSizing: 'border-box' },
+  card: { padding: spacing.lg, borderRadius: radii.card, borderWidth: 1, gap: spacing.md },
+  group: { borderRadius: radii.card, borderWidth: 1, overflow: "hidden", paddingVertical: spacing.xs },
+  button: { minHeight: 52, paddingVertical: spacing.sm, paddingHorizontal: spacing.xl, borderRadius: radii.control, borderWidth: 2, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
   badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radii.pill, alignSelf: 'flex-start' },
   chip: { minHeight: layout.minTouchTarget, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg, borderWidth: 1.5, borderRadius: radii.pill, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  search: { paddingHorizontal: spacing.lg, borderWidth: 1, borderRadius: radii.pill, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  search: { paddingHorizontal: spacing.lg, minHeight: 52, borderWidth: 1, borderRadius: radii.pill, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });
+
+/**
+ * A grouped list: one surface with hairline dividers between rows, for lists whose items don't each need a card.
+ * Rows are plain children; the group supplies the dividers and the outer radius.
+ */
+export function ListGroup({ children }: PropsWithChildren) {
+  const { colors } = useRemyTheme();
+  const rows = Children.toArray(children).filter(Boolean);
+  return <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    {rows.map((row, index) => <View key={index}>
+      {index > 0 && <View style={{ height: 1, marginHorizontal: spacing.lg, backgroundColor: colors.divider }} />}
+      {row}
+    </View>)}
+  </View>;
+}
+/** A row inside a `ListGroup`: a title with an optional caption, and trailing content (buttons, chips) on the right. */
+export function ListRow({ title, subtitle, children }: PropsWithChildren<{ title: string; subtitle?: string }>) {
+  const { colors } = useRemyTheme();
+  return <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.md, minHeight: layout.minTouchTarget, gap: spacing.sm }}>
+    <View style={{ gap: 2 }}>
+      <AppText variant="label" style={{ color: colors.text }}>{title}</AppText>
+      {subtitle && <AppText variant="caption" muted>{subtitle}</AppText>}
+    </View>
+    {children && <View style={[uiStyles.wrap, { alignItems: 'center' }]}>{children}</View>}
+  </View>;
+}

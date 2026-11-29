@@ -4,7 +4,7 @@ import { AppText } from './core';
 import { useRemyFonts } from '@/theme/fonts';
 import { useRemyTheme } from '@/theme/provider';
 import { useLanguage } from '@/providers/language-provider';
-import { layout, radii, spacing } from '@/theme/tokens';
+import { radii, spacing } from '@/theme/tokens';
 
 export function FieldGroup({ label, hint, error, children }: PropsWithChildren<{ label: string; hint?: string; error?: string }>) {
   const { colors } = useRemyTheme();
@@ -21,7 +21,7 @@ export function FormField({ label, hint, error, onFocus, onBlur, inputDirection,
   return <FieldGroup label={label} hint={hint} error={error}>
     <TextInput {...props} ref={inputRef} accessibilityLabel={props.accessibilityLabel ?? label} accessibilityHint={error ?? hint} placeholderTextColor={colors.placeholder}
       selectionColor={colors.primary} onFocus={(event) => { setFocused(true); onFocus?.(event); }} onBlur={(event) => { setFocused(false); onBlur?.(event); }}
-      style={{ minHeight: props.multiline ? 112 : layout.minTouchTarget, padding: spacing.md, borderRadius: radii.md, borderWidth: focused ? 3 : 1,
+      style={{ minHeight: props.multiline ? 112 : 48, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radii.sm, borderWidth: focused ? 2 : 1,
         borderColor: error ? colors.errorText : focused ? colors.focusBorder : colors.inputBorder,
         backgroundColor: props.editable === false ? colors.disabledSurface : colors.inputSurface,
         color: props.editable === false ? colors.disabledText : colors.text, fontFamily: fonts.body, fontSize: 16,

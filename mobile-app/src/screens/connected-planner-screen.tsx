@@ -7,7 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { RecipeArt } from '@/components/recipe-card';
 import { useRemyTheme } from '@/theme/provider';
 import { radii, spacing } from '@/theme/tokens';
-import { AppText, Button, Card, Chip, EmptyState, SearchField, SectionHeader, uiStyles } from '@/components/ui/core';
+import { AppText, Button, Card, Chip, EmptyState, SearchField, SectionHeader, uiStyles, useScreenGutter } from '@/components/ui/core';
 import { FormField } from '@/components/ui/form-field';
 import { kitchenRequest, loadPlans, loadRecipes, shiftDay, todayKey, type MealPeriod } from '@/services/kitchen-api';
 import { planMeal } from '@/services/plan-shopping';
@@ -20,6 +20,7 @@ const periods: readonly MealPeriod[] = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK']
 export function ConnectedPlannerScreen({ embedded = false }: { embedded?: boolean }) { const identity = useKitchenIdentity(); return <PlannerContent key={identity} embedded={embedded} />; }
 function PlannerContent({ embedded }: { embedded: boolean }) {
   const { language } = useLanguage(); const rtl = language === 'ar'; const { colors } = useRemyTheme();
+  const gutter = useScreenGutter();
   const params = useLocalSearchParams<{ recipeId?: string; date?: string; servings?: string }>(); const copy = useCopy();
   const [selected, setSelected] = useState(params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : todayKey());
   const [editing, setEditing] = useState(!!params.recipeId); const [recipeId, setRecipeId] = useState(params.recipeId ?? ''); const [period, setPeriod] = useState<MealPeriod>('DINNER'); const [servings, setServings] = useState(params.servings ?? '2'); const [query, setQuery] = useState('');
@@ -43,7 +44,7 @@ function PlannerContent({ embedded }: { embedded: boolean }) {
   return <ConnectedScreen title={copy('Your meal plan', 'خطة وجباتك')} back={!embedded}>
     {/* One navigation row: the days, then the chosen day with week arrows beside it. */}
     <View style={{ gap: spacing.md }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, direction: rtl ? 'rtl' : 'ltr' }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>{Array.from({ length: 7 }, (_, index) => shiftDay(selected, index - 3)).map(date => <Chip key={date} label={new Date(`${date}T12:00:00`).toLocaleDateString(language, { weekday: 'short', day: 'numeric' })} selected={date === selected} onPress={() => setSelected(date)} />)}</ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter, direction: rtl ? 'rtl' : 'ltr' }} contentContainerStyle={{ gap: spacing.sm, paddingHorizontal: gutter }}>{Array.from({ length: 7 }, (_, index) => shiftDay(selected, index - 3)).map(date => <Chip key={date} label={new Date(`${date}T12:00:00`).toLocaleDateString(language, { weekday: 'short', day: 'numeric' })} selected={date === selected} onPress={() => setSelected(date)} />)}</ScrollView>
       <View style={[uiStyles.row, { gap: spacing.sm }]}>
         <AppText variant="heading" accessibilityRole="header" style={uiStyles.grow}>{new Date(`${selected}T12:00:00`).toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'long' })}</AppText>
         {selected !== todayKey() && <Button label={copy('Today', 'اليوم')} variant="text" onPress={() => setSelected(todayKey())} />}
@@ -83,7 +84,7 @@ function PlannerContent({ embedded }: { embedded: boolean }) {
 function RoundIcon({ label, flip, onPress }: { label: string; flip: boolean; onPress: () => void }) {
   const { colors } = useRemyTheme();
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4}
-    style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.pressedSurface : colors.surface, borderWidth: 1, borderColor: colors.border })}>
+    style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.pressedSurface : colors.surface, borderWidth: 1, borderColor: colors.border })}>
     <Icon name="back" size={18} color={colors.text} rtl={flip} />
   </Pressable>;
 }

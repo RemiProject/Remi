@@ -63,7 +63,8 @@ async function app({ screen = 'verify', language = 'en', params = {}, canGoBack 
     '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) },
     '@/components/ui/core': names('AppText', 'Button', 'Card', 'PageHeader', 'Screen'),
     '@/components/ui/form-field': names('FormField'),
-    '@/components/auth-ui': names('AuthShell', 'AuthInput', 'AuthAction', 'AuthNotice', 'AuthLink', 'AuthSocial'),
+    '@/components/ui/icon': names('Icon'),
+    '@/components/auth-ui': names('AuthShell', 'AuthInput', 'AuthAction', 'AuthNotice', 'AuthLink', 'AuthSocial', 'PasswordRule'),
     '@/services/backend': { getBackend: () => { if (server.misconfigured) throw new Error('Set EXPO_PUBLIC_API_URL'); return { graphql }; } },
     '@/services/auth': { getAuth: () => ({ register: async input => { calls.push(['register', input]); await server.register?.(); return { userId: 'test-user' }; } }) },
     '@/services/feedback': require('./native-ui-fixture.cjs').fixtureModule('@/services/feedback'),
@@ -393,7 +394,7 @@ test('the real code input stays left to right in Arabic while other inputs and t
     const mocks = {
       react: { useState: initial => [initial, () => {}] }, 'react/jsx-runtime': { jsx: element, jsxs: element },
       'react-native': { ...Object.fromEntries(['ActivityIndicator', 'KeyboardAvoidingView', 'Pressable', 'ScrollView', 'TextInput', 'View'].map(k => [k, k])), Platform: { OS: 'ios' } },
-      'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' }, '@/components/ui/core': { AppText: 'AppText', Button: 'Button' }, './brand': { Brand: 'Brand' },
+      'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' }, '@/components/ui/core': { AppText: 'AppText', Button: 'Button' }, '@/components/ui/icon': { Icon: 'Icon' }, './brand': { Brand: 'Brand' },
       '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) }, '@/theme/fonts': { useRemyFonts: () => ({ body: 'System' }) },
       '@/providers/language-provider': { useLanguage: () => ({ language }) }, '@/i18n/auth': { authMessages },
     };

@@ -48,3 +48,15 @@ example
 
 # Editor settings
 .vscode/
+
+# Local UI-audit test account (dev database only). Never commit.
+verification/local-dev/
+verification/ios/credentials.json
+
+# Generated local audit output and temporary Expo launch artifacts.
+dist-*-audit*/
+verification/ui-audit/
+artifacts/
+audit/
+expo-qr.png
+package-lock.json

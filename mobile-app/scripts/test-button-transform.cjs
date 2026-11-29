@@ -21,7 +21,7 @@ new Function('require', 'exports', compiled)((id) => {
   if (id === '@/providers/language-provider') return { useLanguage: () => ({ language: 'en' }) };
   if (id === '@/theme/fonts') return { useRemyFonts: () => ({}) };
   if (id === '@/theme/tokens') return { layout: {}, spacing: {}, radii: {}, typography: {} };
-  if (id === './icon') return { Icon: () => null };
+  if (id === './icon') return { Icon: () => null }; if (id === './back-button') return { BackButton: () => null };
   return require(id);
 }, core.exports);
 

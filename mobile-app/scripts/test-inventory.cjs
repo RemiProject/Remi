@@ -84,7 +84,7 @@ test('chooser, create/edit, details and deletion UI react to the shared language
     '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) },
     '@/theme/fonts': { useRemyFonts: () => ({}) },
     '@/theme/tokens': { spacing: {}, radii: {}, layout: {} },
-    '@/components/ui/core': core, './core': core,
+    '@/components/food-media': { FoodMedia: 'FoodMedia' }, '@/components/ui/core': core, './core': core, '@/components/ui/back-button': { BackButton: 'BackButton' },
     '@/components/food-photo-field': { FoodPhotoField: 'FoodPhotoField' },
     '@/components/managed-food-photo': { ManagedFoodPhoto: 'ManagedFoodPhoto' },
     '@/components/ui/form-field': { FormField: 'FormField', FieldGroup: 'FieldGroup' },
@@ -130,7 +130,7 @@ test('chooser, create/edit, details and deletion UI react to the shared language
     }
     const detailNodes = nodes(details());
     assert.ok(detailNodes.some((node) => node.props?.label === t.edit));
-    const back = detailNodes.find((node) => node.props?.icon === 'back');
+    const back = detailNodes.flatMap((node) => nodes(node.props?.back)).find((node) => node.type === 'BackButton');
     assert.equal(back.props.rtl, rtl);
     const dialogNodes = nodes(dialog({ visible: true, name: item.name, busy: true, onCancel() {}, onConfirm() {} }));
     assert.equal(dialogNodes[0].props.value, rtl);

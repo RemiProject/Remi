@@ -9,8 +9,8 @@ import { ingredientImage } from '@/data/ingredient-images';
 import { useState, type ReactNode } from 'react';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { Pressable, View } from 'react-native';
-import { AppText, Button, Card, Screen, SearchField, SectionHeader, uiStyles } from '@/components/ui/core';
+import { Pressable, View, useWindowDimensions } from 'react-native';
+import { AppText, Button, Card, Screen, SearchField, SectionHeader, uiStyles, screenGutterForWidth } from '@/components/ui/core';
 import { Icon } from '@/components/ui/icon';
 import { useRemyTheme } from '@/theme/provider';
 import { useLanguage } from '@/providers/language-provider';
@@ -26,6 +26,8 @@ export interface BackendHomeData { recipeIdeas?: ReactNode; items: import('@/dom
 const feature = (name: string) => router.push({ pathname: '/feature', params: { feature: name } });
 export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
   const { colors } = useRemyTheme(); const { language } = useLanguage(); const { user } = useAuth(); const kitchen = useBackendKitchen();
+  const { width } = useWindowDimensions();
+  const gutter = screenGutterForWidth(width); const compact = width < 360;
   const rtl = language === 'ar'; const c = (en: string, ar: string) => rtl ? ar : en;
   const [query, setQuery] = useState(''); const [tab, setTab] = useState('for-you');
   const data = useKitchenData(async () => {
@@ -57,10 +59,10 @@ export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
   const card = (recipe: (typeof catalogue)[number]) => <RecipeCard key={recipe.id} id={recipe.id} name={recipe.name} image={recipe.imageUrl} time={time(recipe)} energy={energyLabel(recipe.nutrition, language)} caption={tab.startsWith('cuisine:') || !recipe.cuisineName ? c(`${recipe.servings} servings`, `${recipe.servings} حصص`) : recipe.cuisineName} width={cardWidth} onPress={() => router.push({ pathname: '/recipes/[id]', params: { id: recipe.id } })} />;
   const browse = (key: string) => router.push({ pathname: '/feature', params: key === 'for-you' ? { feature: 'recipes' } : { feature: 'recipes', browse: key } });
   return <Screen rtl={rtl} contentGap={36}>
-    <View style={{ backgroundColor: colors.hero, marginHorizontal: -20, marginTop: -20, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 20, gap: 14, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
+    <View style={{ backgroundColor: colors.hero, marginHorizontal: -gutter, marginTop: -spacing.lg, paddingHorizontal: gutter, paddingTop: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md, borderBottomLeftRadius: radii.lg, borderBottomRightRadius: radii.lg }}>
       <View style={uiStyles.row}><View style={{ flex: 1 }}><Brand kind="wordmark" height={32} /></View>
         <Pressable accessibilityRole="button" accessibilityLabel={c('Your account', 'حسابك')} onPress={() => feature('profile')} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, opacity: pressed ? 0.8 : 1 })}><Icon name="profile" size={22} color={colors.text} /></Pressable></View>
-      <View style={[uiStyles.row, { alignItems: 'flex-end', marginVertical: -spacing.sm }]}><AppText variant="title" accessibilityRole="header" style={{ fontSize: 36, lineHeight: 40, color: colors.onHero, flex: 1 }}>{c('A good day\nto cook.', 'يوم جميل\nللطبخ.')}</AppText><Brand kind="mascot" height={104} /></View>
+      <View style={[uiStyles.row, { alignItems: 'flex-end', marginVertical: -spacing.sm }]}><AppText variant="title" accessibilityRole="header" style={{ fontSize: compact ? 32 : 36, lineHeight: compact ? 36 : 40, color: colors.onHero, flex: 1 }}>{c('A good day\nto cook.', 'يوم جميل\nللطبخ.')}</AppText><Brand kind="mascot" height={compact ? 88 : 104} /></View>
       <SearchField value={query} onChangeText={setQuery} placeholder={c('Search food or recipes', 'ابحث عن طعام أو وصفة')} autoCorrect={false} />
     </View>
     {!user ? <Card><AppText variant="heading">{c('Your kitchen, all together.', 'مطبخك في مكان واحد.')}</AppText><AppText>{c('Keep track of what you have, cook something good, and plan a little ahead.', 'تابع طعامك وحضّر وجباتك وخطط للأيام القادمة.')}</AppText><Button label={c('Sign in to your kitchen', 'تسجيل الدخول إلى مطبخك')} onPress={() => router.push('/login')} /><Button label={c('Create an account', 'إنشاء حساب')} variant="text" onPress={() => router.push('/signup')} /></Card> : <>
@@ -78,7 +80,7 @@ export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
           <View style={uiStyles.row}><View style={{ flex: 1, gap: 2 }}><AppText variant="label" style={{ color: colors.accentText }}>{c('Use first', 'استخدم أولاً')}</AppText>
             <AppText variant="caption" style={{ color: colors.text }}>{priority.length ? (priority.length === 1 ? c('1 ingredient to use soon', 'مكوّن واحد للاستخدام قريبًا') : c(`${priority.length} ingredients to use soon`, `${priority.length} مكونات للاستخدام قريبًا`)) : kitchen.items.length ? c('Nothing needs using in the next 3 days.', 'لا شيء يحتاج إلى استخدام خلال ٣ أيام.') : c('Add your first ingredient', 'أضف أول مكوّن')}</AppText></View>
             <Icon name="chevron" size={16} color={colors.accentText} rtl={rtl} /></View>
-          {priority.slice(0, 2).map(item => <View key={item.id} style={uiStyles.row}>{ingredientImage(item.name) && <Image source={ingredientImage(item.name)} contentFit="cover" style={{ width: 36, height: 36, borderRadius: radii.sm }} />}<AppText variant="label" style={{ flex: 1 }}>{backendFoodName(item, language)} · {backendQuantityLabel(item, language)}</AppText></View>)}
+          {priority.slice(0, 2).map(item => <View key={item.id} style={uiStyles.row}>{ingredientImage(item.name) && <Image source={ingredientImage(item.name)} contentFit="contain" style={{ width: 36, height: 36, borderRadius: radii.sm }} />}<AppText variant="label" style={{ flex: 1 }}>{backendFoodName(item, language)} · {backendQuantityLabel(item, language)}</AppText></View>)}
           {priority.length > 0 && <AppText variant="caption" muted>{c('Based on dates you entered. Check food before use.', 'حسب التواريخ المسجلة. افحص الطعام قبل الاستخدام.')}</AppText>}
         </Pressable>
         <View style={{ gap: spacing.xs }}>

@@ -174,7 +174,7 @@ function ImportBody() {
 function Stepper({ value, onChange, disabled }: { value: number; onChange: (value: number) => void; disabled: boolean }) {
   const { colors } = useRemyTheme();
   const round = (label: string, next: number, a11y: string, off: boolean) => <Pressable accessibilityRole="button" accessibilityLabel={a11y} disabled={off} onPress={() => onChange(next)} hitSlop={6}
-    style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: off ? colors.disabledSurface : pressed ? colors.primaryPressed : colors.primary })}>
+    style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: off ? colors.disabledSurface : pressed ? colors.primaryPressed : colors.primary })}>
     <AppText variant="heading" style={{ color: off ? colors.disabledText : colors.onPrimary, lineHeight: 24 }}>{label}</AppText></Pressable>;
   return <View style={[uiStyles.row, { gap: 12 }]}>
     {round('−', value - 1, 'Fewer servings', disabled || value <= 1)}

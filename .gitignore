@@ -7,5 +7,8 @@
 **/*.tsbuildinfo
 **/*.log
 
+# Generated local audit evidence.
+/audit/
+
 # Also ignore linked dependency directories used for local verification.
 **/node_modules

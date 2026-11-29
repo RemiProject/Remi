@@ -48,6 +48,6 @@ reference for patterns is the Mob meal-planner app. Full record: `VERSION-3.md`.
 **Recipes.** Recipe imagery and source attribution stay visible in details.
 
 ## Back navigation and startup
-- Back sits above the title at the leading edge (left in English, right in Arabic), with a compact hit area and a directional arrow. Close/Cancel stay distinct.
+- Back sits above the title at the leading edge (left in English, right in Arabic): a borderless 44pt link with a directional arrow, aligned to the gutter. Close/Cancel stay distinct.
 - Startup placeholders follow the real Home hierarchy and the active theme. They are a single accessible busy indicator with no inactive controls.
 - Animate opacity only, and disable the pulse for reduced motion. Never add a minimum fake loading delay.

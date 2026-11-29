@@ -294,7 +294,7 @@ function RingsHero({ game, selected, today, onSelect, ar, c }: { game: Game; sel
           {/* The ring's colour lives in its dot; the words stay in ink so they read on the hero. */}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: ringColors[r.key] }} />
-            <AppText variant="label" style={{ color: ink, fontSize: 14 }}>{names[r.key]}{r.closed ? ' ✓' : r.over ? c(' · over', ' · تجاوز') : ''}</AppText>
+            <AppText variant="label" style={{ color: ink, fontSize: 14 }}>{names[r.key]}</AppText>{r.closed ? <Icon name="check" size={14} color={ink} strokeWidth={2.4} /> : r.over ? <AppText variant="label" style={{ color: ink, fontSize: 14 }}>{c(' · over', ' · تجاوز')}</AppText> : null}
           </View>
           <AppText variant="figure" style={{ color: ink, fontSize: 22, lineHeight: 26 }}>{fmt(r.value)}<AppText style={{ color: mist, fontSize: 14 }}>{` / ${fmt(r.target)} ${unit(r.key)}`}</AppText></AppText>
         </View>)}

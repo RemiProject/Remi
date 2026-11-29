@@ -169,6 +169,7 @@ function uiHarness() {
     if (id === '@/components/ui/icon') return { Icon: 'Icon' };
     if (id === '@/components/inventory-metadata-editor') return { InventoryMetadataEditor: 'InventoryMetadataEditor' };
     if (id === 'react-native') return { ActivityIndicator: 'ActivityIndicator', View: 'View' };
+    if (id === '@/components/food-media') return { FoodMedia: 'FoodMedia' };
     if (id === '@/components/ui/core') return { ...Object.fromEntries(['AppText', 'ActionRow', 'Button', 'Card', 'Chip', 'EmptyState', 'PageHeader', 'Screen', 'SearchField', 'SectionHeader', 'TextTabs'].map(name => [name, name])), uiStyles: {} };
     if (id === '@/providers/backend-kitchen-provider') return { useBackendKitchen: () => ({ ...state, dismissAdded, retry: () => { retryCount++; }, loadDetail: id => details.push(id) }) };
     if (id === '@/providers/inventory-provider') return { useInventory: () => local };
@@ -184,7 +185,7 @@ function uiHarness() {
     if (id === '@/utils/backend-kitchen-view') return backendView;
     if (id === './backend-home-recipe-ideas') return { BackendHomeRecipeIdeas: 'BackendRecipeIdeas' };
     if (id === './home-screen') return { __esModule: true, default: 'OriginalHome' };
-    if (id === '@/theme/tokens') return { spacing: {} };
+    if (id === '@/theme/tokens') return { spacing: {}, radii: { sm: 8, md: 12, lg: 18, card: 16, pill: 999 } };
     return require(id);
   }, exported);
   function expand(node) {
@@ -295,12 +296,12 @@ function homeLayoutHarness(backend, language = 'en', homePlan = { upcoming: [], 
     if (id === 'react') return { useCallback: f => f, useState: initial => { const i = cursor++; if (!(i in slots)) slots[i] = initial; return [slots[i], value => { slots[i] = value; }]; } };
     if (id === 'expo-router') return { useFocusEffect: () => {}, router: { navigate: p => routes.push(p), push: p => routes.push(p) } };
     if (id === 'expo-image') return { Image: 'Image' };
-    if (id === 'react-native') return { Pressable: 'Pressable', ScrollView: 'ScrollView', View: 'View' };
+    if (id === 'react-native') return { Pressable: 'Pressable', ScrollView: 'ScrollView', View: 'View', useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }) };
     if (id === '@/components/brand') return { Brand: 'Brand' };
     if (id === '@/components/recipe-card') return { ...Object.fromEntries(['RecipeArt', 'RecipeCard', 'RecipeGrid', 'RecipeTabs'].map(n => [n, n])), useGridCardWidth: () => 180,
       recipeTabs: () => [{ key: 'all', label: 'All' }], filterRecipes: recipes => [...recipes], recipeMinutes: recipe => (recipe.prepTimeMin ?? 0) + (recipe.cookTimeMin ?? 0) };
-    if (id === '@/theme/tokens') return { spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } };
-    if (id === '@/components/ui/core') return { ...Object.fromEntries(['AppText','Button','Card','Screen','SearchField','SectionHeader'].map(n => [n,n])), uiStyles: {} };
+    if (id === '@/theme/tokens') return { spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 }, radii: { sm: 8, md: 12, lg: 18, pill: 999 } };
+    if (id === '@/components/ui/core') return { ...Object.fromEntries(['AppText','Button','Card','Screen','SearchField','SectionHeader'].map(n => [n,n])), uiStyles: {}, screenGutterForWidth: width => width >= 768 ? 24 : 16 };
     if (id === '@/components/ui/icon') return { Icon: 'Icon' };
     if (id === '@/providers/language-provider') return { useLanguage: () => ({ language }) };
     if (id === '@/providers/auth-provider') return { useAuth: () => ({ user: kitchen.status === 'signed-out' ? null : { id: 'a' } }) };

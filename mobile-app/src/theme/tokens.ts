@@ -28,6 +28,11 @@ export const themes = {
     ringFuel: palette['Hot Pink'], ringProtein: palette['Cobalt Blue'], ringFibre: palette.Ink,
     // Macros keep the recipe page's mapping everywhere: cobalt protein, pink carbs, lemon fat.
     macroProtein: palette['Cobalt Blue'], macroCarbs: palette['Hot Pink'], macroFat: palette['Lemon Yellow'],
+    // Floating crystal navigation: cool paper glass, a white rim, cobalt depth, lemon selection and pink action light.
+    glassFill: 'rgba(247, 248, 255, 0.74)', glassTint: 'rgba(238, 242, 255, 0.26)', glassBorder: 'rgba(255, 255, 255, 0.98)',
+    glassHighlight: 'rgba(255, 255, 255, 0.92)', glassSheen: 'rgba(255, 255, 255, 0.16)', glassGlow: 'rgba(23, 52, 190, 0.18)', glassShadow: palette['Cobalt Blue'],
+    glassIndicator: 'rgba(248, 228, 92, 0.70)', glassIndicatorBorder: 'rgba(255, 255, 255, 0.72)', glassPressed: 'rgba(23, 52, 190, 0.08)',
+    glassActive: palette['Cobalt Blue'], glassInactive: '#545B7C', glassAddHalo: 'rgba(237, 43, 140, 0.18)', glassAddBorder: 'rgba(255, 255, 255, 0.82)',
   },
   dark: {
     background: palette.Night, surface: '#151B45', surfaceMuted: '#1E2658', surfaceElevated: '#232C63',
@@ -46,6 +51,10 @@ export const themes = {
     // On the cobalt hero: pink, lemon and white, the dark theme's own swap.
     ringFuel: '#FF6FB5', ringProtein: palette['Lemon Yellow'], ringFibre: '#FFFFFF',
     macroProtein: palette['Lemon Yellow'], macroCarbs: '#FF6FB5', macroFat: palette['Cobalt Blue'],
+    glassFill: 'rgba(21, 27, 69, 0.70)', glassTint: 'rgba(40, 50, 110, 0.30)', glassBorder: 'rgba(210, 218, 255, 0.24)',
+    glassHighlight: 'rgba(255, 255, 255, 0.30)', glassSheen: 'rgba(255, 255, 255, 0.07)', glassGlow: 'rgba(23, 52, 190, 0.42)', glassShadow: '#000000',
+    glassIndicator: 'rgba(248, 228, 92, 0.18)', glassIndicatorBorder: 'rgba(248, 228, 92, 0.34)', glassPressed: 'rgba(255, 255, 255, 0.08)',
+    glassActive: palette['Lemon Yellow'], glassInactive: '#B4B9DD', glassAddHalo: 'rgba(255, 111, 181, 0.20)', glassAddBorder: 'rgba(255, 255, 255, 0.22)',
   },
 } as const;
 
@@ -57,5 +66,7 @@ export const typography = {
   label: { fontSize: 12, fontWeight: '600' as const },
 };
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radii = { sm: 8, md: 14, lg: 22, pill: 999 } as const;
-export const layout = { maxWidth: 720, minTouchTarget: 44 } as const;
+// control: buttons and text fields (a calm rounded rectangle, not a pill); pill: chips, segmented thumbs and badges only.
+// card: surfaces and recipe photos (one radius for every card); lg: large sheets and hero photos.
+export const radii = { sm: 8, md: 12, control: 14, card: 16, lg: 18, pill: 999 } as const;
+export const layout = { maxWidth: 720, minTouchTarget: 44, compactBreakpoint: 360, tabletBreakpoint: 768 } as const;
