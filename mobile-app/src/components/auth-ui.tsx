@@ -1,3 +1,4 @@
+import { isBackendInventoryEnabled } from '@/services/inventory-feature';
 import { Brand } from './brand';
 import { useState, type PropsWithChildren, type Ref } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
@@ -25,7 +26,7 @@ export function AuthShell({ title, subtitle, onBack, children }: PropsWithChildr
             <AppText muted style={{ fontSize: 15, lineHeight: 23, textAlign: language === 'ar' ? 'right' : 'left' }}>{subtitle}</AppText>
           </View>
           <View style={{ padding: 20, borderRadius: 24, gap: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>{children}</View>
-          <AppText variant="caption" muted style={{ textAlign: 'center', lineHeight: 20 }}>{t.local}</AppText>
+          <AppText variant="caption" muted style={{ textAlign: 'center', lineHeight: 20 }}>{isBackendInventoryEnabled() ? t.backendKitchen : t.local}</AppText>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

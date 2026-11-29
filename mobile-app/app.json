@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Remi",
-    "slug": "remi-cookbook",
-    "version": "3.0.0",
+    "name": "Remi V4",
+    "slug": "remi-v4",
+    "version": "4.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "remi-cookbook",
+    "scheme": "remi-v4",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/remi.icon",
-      "bundleIdentifier": "com.remi.cookbook.independent",
+      "bundleIdentifier": "com.remi.cookbook.v4",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "CADisableMinimumFrameDurationOnPhone": true,
@@ -30,7 +30,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.remi.cookbook.independent"
+      "package": "com.remi.cookbook.v4"
     },
     "web": {
       "output": "static",
@@ -114,7 +114,7 @@
       [
         "expo-widgets",
         {
-          "groupIdentifier": "group.com.remi.cookbook.independent",
+          "groupIdentifier": "group.com.remi.cookbook.v4",
           "widgets": [
             {
               "name": "RemiRings",

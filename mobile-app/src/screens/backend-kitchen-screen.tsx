@@ -72,7 +72,7 @@ function BackendFoodRow({ item, divider }: { item: InventoryReadItem; divider?: 
 }
 
 /** `initialView` is for tests; people get the drawn kitchen until they switch to the list, which is then remembered. */
-export function BackendKitchenScreen({ initialView = 'scene' }: { initialView?: 'scene' | 'list' } = {}) {
+export function BackendKitchenScreen({ initialView = 'list' }: { initialView?: 'scene' | 'list' } = {}) {
   const { items, status, today, owner, additionNotice, additionNoticeKind, dismissAdded } = useBackendKitchen();
   const { language, t, rtl } = useLabels();
   const { colors } = useRemyTheme();
@@ -81,9 +81,9 @@ export function BackendKitchenScreen({ initialView = 'scene' }: { initialView?: 
   const [storage, setStorage] = useState('all');
   const [sort, setSort] = useState<'name' | 'expiry'>('expiry');
   const [priority, setPriority] = useState(false);
-  // The drawn kitchen is the default; the plain list stays one tap away and is remembered.
+  // Start with a scannable list; remember the optional room view.
   const [view, setView] = useState<'scene' | 'list'>(initialView);
-  useEffect(() => { void AsyncStorage.getItem(VIEW_KEY).then(saved => { if (saved === 'list') setView('list'); }).catch(() => {}); }, []);
+  useEffect(() => { void AsyncStorage.getItem(VIEW_KEY).then(saved => { if (saved === 'list' || saved === 'scene') setView(saved); }).catch(() => {}); }, []);
   const switchView = () => { const next = view === 'scene' ? 'list' : 'scene'; setView(next); void AsyncStorage.setItem(VIEW_KEY, next).catch(() => {}); };
   const scene = kitchenSceneMessages[language];
   const days = (item: InventoryReadItem) => backendExpiryDays(item, today);

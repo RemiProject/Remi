@@ -1,14 +1,13 @@
-import { Redirect, router, usePathname } from 'expo-router';
+import { Redirect, usePathname } from 'expo-router';
 import { useAuth } from '@/providers/auth-provider';
 import { useOnboarding } from '@/providers/onboarding-provider';
 import { Tabs, TabList, TabTrigger, TabSlot } from 'expo-router/ui';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useState } from 'react';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNavigationInsetProvider } from '@/components/ui/core';
 // The Kitchen is a room drawn edge to edge: the status bar strip takes its wall colour.
 import { KITCHEN } from '@/components/kitchen/pixel';
-import { Icon } from '@/components/ui/icon';
 import { useRemyTheme } from '@/theme/provider';
 import { useLanguage } from '@/providers/language-provider';
 import { TabButton } from '@/components/navigation-tab-button';
@@ -23,10 +22,7 @@ export default function TabLayout() {
     <TabList onLayout={event => setBarHeight(event.nativeEvent.layout.height)} style={{ flexDirection: ar ? 'row-reverse' : 'row', position: 'absolute', bottom: insets.bottom + 10, left: 12, right: 12, padding: 6, borderRadius: 33, borderWidth: 1, borderColor: colors.divider, backgroundColor: colors.surfaceElevated, boxShadow: `0 4px 12px ${colors.shadow}` }}>
       <TabTrigger name="home" href="/" asChild><TabButton icon="home">{ar ? 'الرئيسية' : 'Home'}</TabButton></TabTrigger>
       <TabTrigger name="kitchen" href="/kitchen" asChild><TabButton icon="kitchen">{ar ? 'المطبخ' : 'Kitchen'}</TabButton></TabTrigger>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Pressable accessibilityRole="button" accessibilityLabel={ar ? 'إضافة سريعة' : 'Quick add'} onPress={() => router.push('/quick-add')}
-        style={({ pressed }) => ({ width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, opacity: pressed ? 0.85 : 1, boxShadow: `0 6px 16px ${colors.shadow}` })}>
-        <Icon name="add" size={28} color={colors.onAccent} />
-      </Pressable></View>
+      <TabTrigger name="plan" href="/plan" asChild><TabButton icon="calendar">{ar ? 'الخطة' : 'Plan'}</TabButton></TabTrigger>
       <TabTrigger name="nutrition" href="/nutrition" asChild><TabButton icon="nutrition">{ar ? 'التغذية' : 'Nutrition'}</TabButton></TabTrigger>
       <TabTrigger name="more" href="/more" asChild><TabButton icon="more">{ar ? 'المزيد' : 'More'}</TabButton></TabTrigger>
     </TabList>

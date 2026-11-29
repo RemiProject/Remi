@@ -20,7 +20,7 @@ import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnim
 import { Icon, type IconName } from '@/components/ui/icon';
 import { useRemyTheme } from '@/theme/provider';
 import { formatAmount } from '@/domain/plan-shopping';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { AppText, Button, Card, EmptyState, SearchField, uiStyles } from '@/components/ui/core';
 import { RecipeArt, RecipeCard, RecipeGrid, RecipeTabs, filterRecipes, recipeImage, recipeMinutes, recipeTabs, useGridCardWidth } from '@/components/recipe-card';
 import { FormField } from '@/components/ui/form-field';
@@ -95,7 +95,7 @@ function RecipeContent({ id }: { id: string }) {
     }
   };
   if (!recipe) return <ConnectedScreen title={copy('Recipe', 'الوصفة')}><DataNotice {...state} /></ConnectedScreen>;
-  const rtl = language === 'ar'; const minutes = recipeMinutes(recipe); const heroHeight = (metadata || recipe.imageUrl || recipeImage(recipe.name, recipe.id) ? 300 : 220) + insets.top;
+  const rtl = language === 'ar'; const minutes = recipeMinutes(recipe); const heroHeight = (metadata || recipe.imageUrl || recipeImage(recipe.name, recipe.id) ? 220 : 160) + insets.top;
   heroH.set(heroHeight);
   const lines = recipe.ingredientLines ?? [];
   const remove = () => Alert.alert(copy('Remove from My recipes?', 'إزالة من وصفاتي؟'), copy('The recipe is removed for everyone in your household.', 'ستُزال الوصفة لكل أفراد أسرتك.'), [
@@ -124,10 +124,10 @@ function RecipeContent({ id }: { id: string }) {
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {stats.map(stat => <View key={stat.icon} accessible accessibilityLabel={`${stat.value} ${stat.label}`} style={{ flex: 1, alignItems: 'center', gap: 6, paddingTop: 8, paddingBottom: 14, borderRadius: radii.pill, backgroundColor: colors.hero }}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}><Icon name={stat.icon} size={20} color={colors.text} /></View>
-            <AppText variant="label" numberOfLines={1} style={{ color: colors.onHero }}>{stat.value}</AppText>
-            <AppText variant="caption" numberOfLines={1} style={{ color: colors.onHero, fontSize: 12, lineHeight: 15 }}>{stat.label}</AppText>
+          {stats.map(stat => <View key={stat.icon} accessible accessibilityLabel={`${stat.value} ${stat.label}`} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 16, backgroundColor: colors.surfaceMuted }}>
+            <Icon name={stat.icon} size={18} color={colors.primary} />
+            <AppText variant="label" numberOfLines={1} style={{ color: colors.text }}>{stat.value}</AppText>
+            <AppText variant="caption" numberOfLines={1} style={{ color: colors.text, fontSize: 12, lineHeight: 16 }}>{stat.label}</AppText>
           </View>)}
         </View>
         {detail?.matchingError && <Card><AppText accessibilityRole="alert">{labels.matchingError}</AppText><Button label={labels.retry} onPress={() => { void matches.loadDetail(id); }} /></Card>}

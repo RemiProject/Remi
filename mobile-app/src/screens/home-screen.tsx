@@ -95,6 +95,18 @@ export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
       <DataNotice {...data} loading={false} />
       {(query.trim() || tab !== 'for-you') && <DataNotice {...catalogueData} />}
       {kitchen.status === 'error' && <Card><AppText accessibilityRole="alert">{c('Could not load your kitchen.', 'تعذّر تحميل مطبخك.')}</AppText><Button label={c('Try again', 'حاول مجددًا')} onPress={() => { void kitchen.retry(); }} /></Card>}
+      <View style={[uiStyles.row, { gap: 10 }]}><View style={{ flex: 1 }}><Button label={c('Add food', 'إضافة طعام')} icon="add" onPress={() => router.push('/quick-add')} /></View><View style={{ flex: 1 }}><Button label={c('Shopping list', 'قائمة المشتريات')} icon="shopping" variant="secondary" onPress={() => feature('shopping')} /></View></View>
+      {/* A heading sits above its card, never inside it: the card holds the content, the heading names it. */}
+      <View style={{ gap: spacing.md }}>
+        <SectionHeader title={c('Upcoming meals', 'الوجبات القادمة')} action={c('Plan', 'خطط')} onPress={() => router.navigate('/plan')} />
+        <Card style={{ gap: spacing.xs, paddingVertical: spacing.sm }}>
+          {upcoming.length ? upcoming.map(meal => row(meal.id, meal.recipeName, `${dayLabel(meal.mealDate)} · ${mealLabel(meal.mealType)} · ${Number(meal.servings)} ${c('servings', 'حصص')}`, () => router.push({ pathname: '/recipes/[id]', params: { id: meal.recipeId } }), meal.recipeId))
+            : <View style={{ gap: spacing.sm, paddingVertical: spacing.sm }}><AppText muted>{c('No meal planned yet. Choose a recipe for your next meal.', 'لم تخطط وجبة بعد. اختر وصفة لوجبتك القادمة.')}</AppText>
+              <Button label={c('Plan a meal', 'خطط لوجبة')} variant="secondary" onPress={() => router.navigate('/plan')} /></View>}
+          {upcoming.length > 0 && <View style={{ alignItems: 'flex-start', paddingTop: spacing.xs }}><Button label={c('Add ingredients to shopping list', 'أضف المكونات إلى قائمة المشتريات')} icon="shopping" variant="text" disabled={shop.busy} onPress={() => { void addUpcoming(); }} /></View>}
+          <Feedback message={shop.message ?? shopNote} />
+        </Card>
+      </View>
       {query.trim() ? <>
         <SectionHeader title={c('Your food', 'طعامك')} />{foods.map(item => <Button key={item.id} label={`${backendFoodName(item, language)} · ${backendQuantityLabel(item, language)}`} variant="secondary" onPress={() => router.push({ pathname: '/food/[id]', params: { id: item.id } })} />)}{!foods.length && <AppText muted>{c('No matching food.', 'لا يوجد طعام مطابق.')}</AppText>}
         <SectionHeader title={c('Recipes', 'الوصفات')} action={c('See all', 'عرض الكل')} onPress={() => browse('all')} />
@@ -117,24 +129,13 @@ export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
           <RecipeTabs fixed tabs={tabs} value={tab} onChange={setTab} rtl={rtl}
             left={<BrowseButtons sorted={sort !== 'recommended'} filters={quick.length + Number(!!category)} onSort={() => setSheet('sort')} onFilter={() => setSheet('filter')} c={c} />} />
           <BrowseSheet part={sheet} onClose={() => setSheet(null)} sort={sort} onSort={setSort} quick={quick} onToggle={toggleQuick} categories={categories} category={category} onCategory={setCategory} count={shown.length} onClear={clearBrowse} rtl={rtl} c={c} />
-          {tab === 'for-you' && !filtering ? <BackendHomeRecipeIdeas kitchenStatus={kitchen.status} title={c('Tonight, sorted.', 'وجبة الليلة جاهزة.')} header={false} limit={6} />
+          {tab === 'for-you' && !filtering ? <BackendHomeRecipeIdeas kitchenStatus={kitchen.status} title={c('Tonight, sorted.', 'وجبة الليلة جاهزة.')} header={false} limit={2} />
             : <View style={{ gap: spacing.lg }}><RecipeGrid key={tab}>{shown.slice(0, 10).map(card)}</RecipeGrid>
               {!catalogueData.loading && !shown.length && <View style={{ gap: spacing.sm, alignItems: 'flex-start' }}><AppText muted>{tab === 'mine' && !filtering ? c('Recipes you import or create show up here.', 'الوصفات التي تستوردها أو تنشئها تظهر هنا.') : c('No recipes match these filters.', 'لا توجد وصفات تطابق هذه التصفية.')}</AppText>
                 {filtering && <Button label={c('Clear filters', 'مسح التصفية')} variant="text" onPress={clearBrowse} />}</View>}
               {shown.length > 10 && <Button label={c(`See all ${shown.length} recipes`, `عرض كل الوصفات (${shown.length})`)} variant="secondary" onPress={() => browse(tab)} />}</View>}
         </View>
       </>}
-      {/* A heading sits above its card, never inside it: the card holds the content, the heading names it. */}
-      <View style={{ gap: spacing.md }}>
-        <SectionHeader title={c('Upcoming meals', 'الوجبات القادمة')} action={c('Plan', 'خطط')} onPress={() => router.navigate('/plan')} />
-        <Card style={{ gap: spacing.xs, paddingVertical: spacing.sm }}>
-          {upcoming.length ? upcoming.map(meal => row(meal.id, meal.recipeName, `${dayLabel(meal.mealDate)} · ${mealLabel(meal.mealType)} · ${Number(meal.servings)} ${c('servings', 'حصص')}`, () => router.push({ pathname: '/recipes/[id]', params: { id: meal.recipeId } }), meal.recipeId))
-            : <View style={{ gap: spacing.sm, paddingVertical: spacing.sm }}><AppText muted>{c('A little room for something good.', 'مساحة لوجبة لذيذة.')}</AppText>
-              <Button label={c('Plan a meal', 'خطط لوجبة')} variant="secondary" onPress={() => router.navigate('/plan')} /></View>}
-          {upcoming.length > 0 && <View style={{ alignItems: 'flex-start', paddingTop: spacing.xs }}><Button label={c('Add ingredients to shopping list', 'أضف المكونات إلى قائمة المشتريات')} icon="shopping" variant="text" disabled={shop.busy} onPress={() => { void addUpcoming(); }} /></View>}
-          <Feedback message={shop.message ?? shopNote} />
-        </Card>
-      </View>
       {onList.length > 0 && <View style={{ gap: spacing.md }}>
         <SectionHeader title={c('In your shopping list', 'في قائمة مشترياتك')} action={c('View list', 'عرض القائمة')} onPress={() => feature('shopping')} />
         <Card style={{ gap: spacing.xs, paddingVertical: spacing.sm }}>{onList.map(recipe => row(recipe.id, recipe.name, c(`${recipe.onList} of ${recipe.total} ingredients on your list`, `${recipe.onList} من ${recipe.total} مكونات في قائمتك`), () => router.push({ pathname: '/recipes/[id]', params: { id: recipe.id } }), recipe.id))}</Card>

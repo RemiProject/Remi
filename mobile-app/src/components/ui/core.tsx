@@ -101,7 +101,7 @@ export function SearchField({ onFocus, onBlur, style, ...props }: TextInputProps
   const [focused, setFocused] = useState(false);
   return <View style={[styles.search, { backgroundColor: colors.inputSurface, borderColor: focused ? colors.focusBorder : colors.inputBorder, borderWidth: focused ? 2 : 1 }]}>
     <Icon name="search" color={colors.textSubtle} size={20} />
-    <TextInput {...props} accessibilityLabel={props.accessibilityLabel ?? 'Search kitchen inventory'} placeholderTextColor={colors.placeholder}
+    <TextInput {...props} accessibilityLabel={props.accessibilityLabel ?? props.placeholder ?? 'Search'} placeholderTextColor={colors.placeholder}
       onFocus={(event) => { setFocused(true); onFocus?.(event); }} onBlur={(event) => { setFocused(false); onBlur?.(event); }}
       style={[{ flex: 1, minHeight: layout.minTouchTarget, fontSize: 16, fontFamily: fonts.body, color: colors.text, textAlign: 'auto' }, style]} />
   </View>;

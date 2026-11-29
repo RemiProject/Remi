@@ -165,41 +165,14 @@ export default function NutritionScreen() {
         <AppText variant="title" accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ fontSize: 24, lineHeight: 29, color: KITCHEN.ink }}>{c('Your nutrition', 'تغذيتك')}</AppText>
         <AppText maxFontSizeMultiplier={1.3} numberOfLines={1} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: '#4A2A10' }}>{c('Status, quests and records', 'الحالة والمهام والسجلات')}</AppText>
       </PixelPanel>
-      <WallButton icon="add" label={c('Log food', 'سجّل طعامًا')} onPress={() => router.push('/health')} />
       <WallButton icon="profile" label={c('Your account', 'حسابك')} onPress={() => router.push({ pathname: '/feature', params: { feature: 'profile' } })} />
     </View>
+    <Button label={c('Log food', 'سجّل طعامًا')} icon="add" onPress={() => router.push('/health')} />
     <RetroTabs tabs={[{ key: 'today', label: c('Status', 'الحالة') }, { key: 'awards', label: c('Quests', 'المهام') }, { key: 'trends', label: c('Records', 'السجلات') }] as const} value={section} onChange={setSection} />
     <DataNotice {...state} />
     {cheer && <AchievementToast key={cheer} text={cheer} onClose={() => setCheer(null)} closeLabel={c('Nice', 'رائع')} />}
 
     {section === 'today' && game && level && <Animated.View entering={enter(0)} style={{ gap: 14 }}>
-      {/* The player card: level and XP from meals and closed rings, a kitchen title, the streak and trophies. */}
-      <RetroWindow title={c('Player', 'اللاعب')} ar={ar}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 64, height: 64, borderWidth: 2 * PX, borderColor: RETRO.line, backgroundColor: KITCHEN.pantry.fill, alignItems: 'center', justifyContent: 'center' }}>
-            <Brand kind="mascot" height={48} color={KITCHEN.fridge.line} />
-          </View>
-          <View style={{ flex: 1, gap: 4 }}>
-            <AppText numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 18, lineHeight: 23, fontWeight: '800', color: RETRO.text }}>{user?.name?.trim().split(/\s+/)[0] ?? c('Chef', 'الطاهي')}</AppText>
-            <AppText numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 13, lineHeight: 17, color: RETRO.dim }}>{c(...level.title)}</AppText>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><RetroLabel text={tag('LV')} color={RETRO.gold} ar={false} /><Num value={fmt(level.level)} size={3} color={RETRO.gold} ar={ar} label={c(`Level ${level.level}`, `المستوى ${level.level}`)} /></View>
-          </View>
-        </View>
-        <View style={{ gap: 4 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><RetroLabel text={tag('XP')} size={2} color={RETRO.dim} ar={false} /><Num value={`${level.into}/${level.next}`} size={2} color={RETRO.dim} ar={ar} /></View>
-          <SegBar progress={level.progress} color={RETRO.gold} />
-        </View>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View accessible accessibilityLabel={c(`${game.streak.days} day streak`, `${game.streak.days} أيام متتالية`)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6, backgroundColor: RETRO.deep, borderWidth: PX, borderColor: RETRO.inner }}>
-            <PixelSprite name="flame" size={32} /><View><Num value={fmt(game.streak.days)} size={3} ar={ar} /><AppText style={{ fontSize: 11, color: RETRO.dim }}>{c('day streak', 'أيام متتالية')}</AppText></View>
-          </View>
-          <View accessible accessibilityLabel={c(`${game.awards.filter(a => a.earned).length} of ${game.awards.length} trophies`, `${game.awards.filter(a => a.earned).length} من ${game.awards.length} كؤوس`)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6, backgroundColor: RETRO.deep, borderWidth: PX, borderColor: RETRO.inner }}>
-            <PixelSprite name="trophy" size={32} /><View><Num value={`${game.awards.filter(a => a.earned).length}/${game.awards.length}`} size={3} ar={ar} /><AppText style={{ fontSize: 11, color: RETRO.dim }}>{c('trophies', 'كؤوس')}</AppText></View>
-          </View>
-        </View>
-        <AppText maxFontSizeMultiplier={1.3} style={{ fontSize: 12, lineHeight: 16, color: RETRO.dim }}>{game.streak.restUsed ? c('Rest day used this week. Log today to keep going.', 'استخدمت يوم الراحة هذا الأسبوع. سجّل اليوم لتستمر.') : c('One rest day a week is on us.', 'يوم راحة واحد في الأسبوع لا يكسر السلسلة.')}</AppText>
-      </RetroWindow>
-
       {/* The rings, in pixels: Fuel outside, then Protein, then Fibre; the week as small rings to tap through. */}
       <RetroWindow title={chosen === today ? c('Today', 'اليوم') : weekday(chosen, 'long')} ar={ar}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -226,6 +199,33 @@ export default function NutritionScreen() {
               <PixelRings rings={d.rings.map(r => ({ progress: r.progress, color: RING[r.key] }))} cells={18} size={36} track={RETRO.track} label={weekday(d.date, 'long')} />
             </Pressable>; })}
         </View>
+      </RetroWindow>
+
+      {/* The player card: level and XP from meals and closed rings, a kitchen title, the streak and trophies. */}
+      <RetroWindow title={c('Player', 'اللاعب')} ar={ar}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 64, height: 64, borderWidth: 2 * PX, borderColor: RETRO.line, backgroundColor: KITCHEN.pantry.fill, alignItems: 'center', justifyContent: 'center' }}>
+            <Brand kind="mascot" height={48} color={KITCHEN.fridge.line} />
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <AppText numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 18, lineHeight: 23, fontWeight: '800', color: RETRO.text }}>{user?.name?.trim().split(/\s+/)[0] ?? c('Chef', 'الطاهي')}</AppText>
+            <AppText numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 13, lineHeight: 17, color: RETRO.dim }}>{c(...level.title)}</AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><RetroLabel text={tag('LV')} color={RETRO.gold} ar={false} /><Num value={fmt(level.level)} size={3} color={RETRO.gold} ar={ar} label={c(`Level ${level.level}`, `المستوى ${level.level}`)} /></View>
+          </View>
+        </View>
+        <View style={{ gap: 4 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><RetroLabel text={tag('XP')} size={2} color={RETRO.dim} ar={false} /><Num value={`${level.into}/${level.next}`} size={2} color={RETRO.dim} ar={ar} /></View>
+          <SegBar progress={level.progress} color={RETRO.gold} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View accessible accessibilityLabel={c(`${game.streak.days} day streak`, `${game.streak.days} أيام متتالية`)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6, backgroundColor: RETRO.deep, borderWidth: PX, borderColor: RETRO.inner }}>
+            <PixelSprite name="flame" size={32} /><View><Num value={fmt(game.streak.days)} size={3} ar={ar} /><AppText style={{ fontSize: 11, color: RETRO.dim }}>{c('day streak', 'أيام متتالية')}</AppText></View>
+          </View>
+          <View accessible accessibilityLabel={c(`${game.awards.filter(a => a.earned).length} of ${game.awards.length} trophies`, `${game.awards.filter(a => a.earned).length} من ${game.awards.length} كؤوس`)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6, backgroundColor: RETRO.deep, borderWidth: PX, borderColor: RETRO.inner }}>
+            <PixelSprite name="trophy" size={32} /><View><Num value={`${game.awards.filter(a => a.earned).length}/${game.awards.length}`} size={3} ar={ar} /><AppText style={{ fontSize: 11, color: RETRO.dim }}>{c('trophies', 'كؤوس')}</AppText></View>
+          </View>
+        </View>
+        <AppText maxFontSizeMultiplier={1.3} style={{ fontSize: 12, lineHeight: 16, color: RETRO.dim }}>{game.streak.restUsed ? c('Rest day used this week. Log today to keep going.', 'استخدمت يوم الراحة هذا الأسبوع. سجّل اليوم لتستمر.') : c('One rest day a week is on us.', 'يوم راحة واحد في الأسبوع لا يكسر السلسلة.')}</AppText>
       </RetroWindow>
 
       {/* All-time stats, like the attributes on a status screen. */}
