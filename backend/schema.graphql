@@ -648,6 +648,11 @@ type Mutation {
   requestEmailVerification: Boolean!
 
   """
+  Public verification-code resend. Always true for a validly formed email: unknown, verified and account-limited emails are indistinguishable.
+  """
+  requestEmailVerificationCode(input: RequestEmailVerificationCodeInput!): Boolean!
+
+  """
   Step 1 of 2: get a presigned PUT URL, upload the bytes, then call confirmImageUpload.
   """
   requestImageUpload(input: RequestImageUploadInput!): ImageUploadTicketType!
@@ -674,6 +679,16 @@ type Mutation {
   updateShoppingList(input: UpdateShoppingListInputType!): ShoppingListType!
   updateShoppingListItem(input: UpdateShoppingItemInputType!): ShoppingListItemType!
   verifyEmail(input: TokenInput!): Boolean!
+
+  """
+  Public email verification by code. Invalid, expired, used or unknown-email challenges share one generic error.
+  """
+  verifyEmailCode(input: VerifyEmailCodeInput!): Boolean!
+
+  """
+  Public: exchanges a reset code from the email for a single-use resetPassword token valid for 10 minutes. Wrong, expired, used or malformed codes, unknown emails and locked accounts share one generic error.
+  """
+  verifyPasswordResetCode(input: VerifyPasswordResetCodeInput!): PasswordResetToken!
 }
 
 type MyHousehold {
@@ -774,6 +789,13 @@ type NutritionProfile {
 
   """Null when the source does not report it"""
   sugarG: Decimal
+}
+
+type PasswordResetToken {
+  expiresAt: DateTime!
+
+  """Single-use token for resetPassword."""
+  resetToken: String!
 }
 
 input PlanMealInputType {
@@ -934,8 +956,16 @@ type Query {
   myHouseholds: [MyHousehold!]!
   myProfile: MyProfileType!
 
-  """The household's own recipes, newest first"""
-  myRecipes(after: String, first: Int! = 20): RecipeConnectionType!
+  """
+  The household's own recipes, newest first. A person's recipes follow them into every household they join
+  """
+  myRecipes(
+    after: String
+
+    """Only the recipes you added"""
+    createdByMe: Boolean! = false
+    first: Int! = 20
+  ): RecipeConnectionType!
   mySafetyHistory(after: String, first: Int! = 20): SafetyHistoryConnectionType!
   notificationBadge: NotificationBadgeType!
   notificationPreferences: [NotificationPreferenceType!]!
@@ -1179,6 +1209,14 @@ type RecipeSuggestionsConnectionType {
 
 type RecipeSummaryType {
   cookTimeMin: Int
+
+  """The author's name. Kept after the author deletes their account"""
+  createdByName: String
+
+  """
+  Who added the recipe to a household (null for catalogue recipes). Compare with me.id for "added by you"
+  """
+  createdByUserId: ID
   cuisineId: ID
   cuisineName: String
   description: String
@@ -1200,6 +1238,14 @@ type RecipeSummaryType {
 
 type RecipeType {
   cookTimeMin: Int
+
+  """The author's name. Kept after the author deletes their account"""
+  createdByName: String
+
+  """
+  Who added the recipe to a household (null for catalogue recipes). Compare with me.id for "added by you"
+  """
+  createdByUserId: ID
   cuisineId: ID
   cuisineName: String
   description: String
@@ -1275,6 +1321,10 @@ input RemoveAllergyInputType {
 
 input RemoveMemberInput {
   userId: String!
+}
+
+input RequestEmailVerificationCodeInput {
+  email: String!
 }
 
 input RequestImageUploadInput {
@@ -1587,6 +1637,18 @@ type UserProfileDataType {
   gender: Gender
   heightCm: Decimal
   weightKg: Decimal
+}
+
+input VerifyEmailCodeInput {
+  """Six ASCII digits, including any leading zero."""
+  code: String!
+  email: String!
+}
+
+input VerifyPasswordResetCodeInput {
+  """Six ASCII digits, including any leading zero."""
+  code: String!
+  email: String!
 }
 
 type WeightEntryType {

@@ -18,6 +18,9 @@ import { ResetPasswordCommand } from '@/modules/identity/application/commands/re
 import { VerifyEmailCommand } from '@/modules/identity/application/commands/verify-email/verify-email.command.js';
 import { GetMeQuery } from '@/modules/identity/application/queries/get-me/get-me.query.js';
 import { DeleteAccountCommand } from '@/modules/identity/application/commands/delete-account/delete-account.command.js';
+import { RequestEmailVerificationCodeCommand } from '@/modules/identity/application/commands/request-email-verification-code/request-email-verification-code.command.js';
+import { VerifyEmailCodeCommand } from '@/modules/identity/application/commands/verify-email-code/verify-email-code.command.js';
+import { VerifyPasswordResetCodeCommand } from '@/modules/identity/application/commands/verify-password-reset-code/verify-password-reset-code.command.js';
 import {
   DeleteAccountInput,
   LoginInput,
@@ -27,8 +30,11 @@ import {
   RequestPasswordResetInput,
   ResetPasswordInput,
   TokenInput,
+  RequestEmailVerificationCodeInput,
+  VerifyEmailCodeInput,
+  VerifyPasswordResetCodeInput,
 } from '@/modules/identity/presentation/inputs/identity.inputs.js';
-import { AuthTokensType, MeType, RegisterResultType } from '@/modules/identity/presentation/types/identity.types.js';
+import { AuthTokensType, MeType, PasswordResetTokenType, RegisterResultType } from '@/modules/identity/presentation/types/identity.types.js';
 
 /** Resolvers only translate GraphQL <-> commands/queries. No business logic here. */
 @Resolver()
@@ -93,6 +99,20 @@ export class AuthResolver {
   }
 
   @Throttle(AUTH_THROTTLE)
+  @Mutation(() => Boolean, { description: 'Public verification-code resend. Always true for a validly formed email: unknown, verified and account-limited emails are indistinguishable.' })
+  async requestEmailVerificationCode(@Args('input') i: RequestEmailVerificationCodeInput) {
+    await this.commandBus.execute(new RequestEmailVerificationCodeCommand(i.email));
+    return true;
+  }
+
+  @Throttle(AUTH_THROTTLE)
+  @Mutation(() => Boolean, { description: 'Public email verification by code. Invalid, expired, used or unknown-email challenges share one generic error.' })
+  async verifyEmailCode(@Args('input') i: VerifyEmailCodeInput) {
+    await this.commandBus.execute(new VerifyEmailCodeCommand(i.email, i.code));
+    return true;
+  }
+
+  @Throttle(AUTH_THROTTLE)
   @UseGuards(GqlAuthGuard)
   @Mutation(() => Boolean, { description: 'Re-sends the verification email to the logged-in user. No-op when already verified.' })
   async requestEmailVerification(@Ctx() ctx: RequestContext) {
@@ -105,6 +125,12 @@ export class AuthResolver {
   async requestPasswordReset(@Args('input') i: RequestPasswordResetInput) {
     await this.commandBus.execute(new RequestPasswordResetCommand(i.email));
     return true;
+  }
+
+  @Throttle(AUTH_THROTTLE)
+  @Mutation(() => PasswordResetTokenType, { description: 'Public: exchanges a reset code from the email for a single-use resetPassword token valid for 10 minutes. Wrong, expired, used or malformed codes, unknown emails and locked accounts share one generic error.' })
+  verifyPasswordResetCode(@Args('input') i: VerifyPasswordResetCodeInput) {
+    return this.commandBus.execute(new VerifyPasswordResetCodeCommand(i.email, i.code));
   }
 
   @Throttle(AUTH_THROTTLE)

@@ -33,6 +33,18 @@ export class TokenInput {
 }
 
 @InputType()
+export class RequestEmailVerificationCodeInput {
+  @Field() @IsEmail() @MaxLength(254) email!: string;
+}
+
+@InputType()
+export class VerifyEmailCodeInput {
+  @Field() @IsEmail() @MaxLength(254) email!: string;
+  // Semantic validation belongs to the service so all invalid code states share one error.
+  @Field({ description: 'Six ASCII digits, including any leading zero.' }) @IsString() @MaxLength(256) code!: string;
+}
+
+@InputType()
 export class RefreshAccessTokenInput {
   @Field() @IsString() @IsNotEmpty() @MaxLength(256) refreshToken!: string;
 }
@@ -45,6 +57,13 @@ export class LogoutInput {
 @InputType()
 export class RequestPasswordResetInput {
   @Field() @IsEmail() email!: string;
+}
+
+@InputType()
+export class VerifyPasswordResetCodeInput {
+  // No shape validation here: a malformed email or code gets the same generic error as a wrong one, from the service.
+  @Field() @IsString() email!: string;
+  @Field({ description: 'Six ASCII digits, including any leading zero.' }) @IsString() code!: string;
 }
 
 @InputType()
