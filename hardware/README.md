@@ -288,3 +288,14 @@ PY=python3 hardware/preview/render.sh    # needs Pillow and imageio-ffmpeg
   - Sync, scan, AI replies and pairing against a running API (the backend's device module passes its unit tests and typecheck).
   - The camera preview and capture on the CAM, and audio coming back after the camera turns off.
   - The enclosure is a concept model; dimensions are for planning, not a printable CAD file.
+
+## Microphone experiment (INMP441)
+
+A standalone recorder that proved the INMP441 microphone works on the ESP32-CAM (22 November 2026). It is separate from the device firmware above.
+
+- [Run, wire, build and upload the recorder](docs/recorder-setup.md)
+- [Improve audio and measure recognition quality](docs/audio-quality.md)
+- [The complete voice-request system](docs/voice-architecture.md)
+- [Learning path and primary resources](docs/learning-path.md)
+- [Experiment history and remaining work](docs/bench-log.md)
+- [Firmware](firmware/INMP441Recorder/)
