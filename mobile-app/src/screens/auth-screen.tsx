@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, View, type TextInputInstance } from 'react-native';
 import { router } from 'expo-router';
 import { AppText } from '@/components/ui/core';
-import { AuthAction, AuthInput, AuthLink, AuthNotice, AuthShell, AuthSocial } from '@/components/auth-ui';
+import { AuthAction, AuthInput, AuthLink, AuthNotice, AuthShell, AuthSocial, PasswordRule } from '@/components/auth-ui';
+import { Icon } from '@/components/ui/icon';
 import { useAuth } from '@/providers/auth-provider';
 import { useLanguage } from '@/providers/language-provider';
 import { useRemyTheme } from '@/theme/provider';
@@ -98,13 +99,13 @@ export default function AuthScreen({ signup = false }: { signup?: boolean }) {
           <Pressable accessibilityRole="button" accessibilityLabel={`${t.phoneCountry}: ${country.name[language]} ${country.callingCode}`}
             accessibilityState={{ expanded: countryOpen, disabled }} disabled={disabled} onPress={() => setCountryOpen(value => !value)}
             style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.primarySoft }}>
-            <AppText style={{ color: colors.primary, fontSize: 13, fontWeight: '600' }}>{country.name[language]}  {country.callingCode}</AppText><AppText style={{ color: colors.primary }}>⌄</AppText>
+            <AppText style={{ color: colors.primary, fontSize: 13, fontWeight: '600' }}>{country.name[language]}  {country.callingCode}</AppText><Icon name="chevronDown" size={18} color={colors.primary} />
           </Pressable>
           {countryOpen && <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 12, overflow: 'hidden' }}>
             {phoneCountries.map(entry => <Pressable key={entry.code} disabled={disabled} accessibilityRole="radio" accessibilityState={{ checked: entry.code === countryCode, disabled }}
               onPress={() => { setCountryCode(entry.code); setCountryOpen(false); setErrors(previous => ({ ...previous, phoneNumber: undefined })); }}
               style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, backgroundColor: entry.code === countryCode ? colors.primarySoft : colors.surface }}>
-              <AppText style={{ fontSize: 14 }}>{entry.name[language]}  {entry.callingCode}{entry.code === countryCode ? '  ✓' : ''}</AppText>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><AppText style={{ fontSize: 14 }}>{entry.name[language]}  {entry.callingCode}</AppText>{entry.code === countryCode && <Icon name="check" size={16} color={colors.primary} />}</View>
             </Pressable>)}
           </View>}
           {field('phoneNumber', { maxLength: 22, placeholder: countryCode === 'EG' ? '010 1234 5678' : '050 123 4567' })}
@@ -113,9 +114,7 @@ export default function AuthScreen({ signup = false }: { signup?: boolean }) {
       {field('password', { password: true, maxLength: 128, placeholder: signup ? t.passwordPlaceholder : t.loginPasswordPlaceholder })}
       {signup && <>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {Object.entries(rules).map(([key, valid]) => <View key={key} style={{ paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, backgroundColor: valid ? colors.successSurface : colors.surfaceMuted }}>
-            <AppText style={{ fontSize: 11, color: valid ? colors.successText : colors.textSecondary }}>{valid ? '✓ ' : '○ '}{t[`rule_${key}`]}</AppText>
-          </View>)}
+          {Object.entries(rules).map(([key, valid]) => <PasswordRule key={key} label={t[`rule_${key}`]} valid={valid} />)}
         </View>
         {field('confirmPassword', { password: true, maxLength: 128, placeholder: t.confirmPlaceholder })}
       </>}

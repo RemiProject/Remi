@@ -2,11 +2,11 @@ import { useLanguage } from '@/providers/language-provider';
 import { recipeName } from '@/i18n/recipe-names';
 import { catalogLabel } from '@/i18n/catalog-labels';
 import { useEffect, useMemo, useState } from 'react';
-import { Image } from 'expo-image';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { AppText } from '@/components/ui/core';
 import { Icon } from '@/components/ui/icon';
+import { FoodMedia } from '@/components/food-media';
 import { getCookbookContent } from '@/data/cookbook-content';
 import { recipeImages } from '@/data/food-images';
 import { useRemyTheme } from '@/theme/provider';
@@ -26,13 +26,15 @@ export const recipeImage = (name: string, id?: string): number | undefined =>
   recipeImages[name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()] ?? getCookbookContent(name, id)?.image;
 
 /** The recipe's photo, or a typographic tile (its initial on a pale brand field) when it has none. */
-export function RecipeArt({ id, name, width, height, radius = radii.lg, uri }: { id: string; name: string; width: number | '100%'; height: number; radius?: number; uri?: string | null }) {
+export function RecipeArt({ id, name, width, height, radius = radii.card, uri }: { id: string; name: string; width: number | '100%'; height: number; radius?: number; uri?: string | null }) {
   const { colors } = useRemyTheme();
   const { language } = useLanguage();
   const title = recipeName(name, language);
   // A saved recipe brings its own photo from the page it came from.
   const photo = recipeImage(name, id) ?? (uri ? { uri } : undefined);
-  if (photo) return <Image source={photo} accessibilityLabel={title} contentFit="cover" style={{ width, height, borderRadius: radius }} />;
+  // Catalogue photos are 1:1, so their frame is square: the whole dish fits with no side bands. Imported photos
+  // take their own proportion once loaded.
+  if (photo) return <FoodMedia source={photo} width={width} height={height} radius={radius} label={title} ratio={recipeImage(name, id) ? 1 : undefined} measure={!recipeImage(name, id)} />;
   const fields = [[colors.surfaceMuted, colors.primary], [colors.accentSoft, colors.accentText], [colors.primarySoft, colors.primary]] as const;
   // FNV-1a over the id: UUIDs share prefixes, so a plain character sum clusters on one colour.
   const [ground, ink] = fields[[...id].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261) % fields.length];
@@ -44,17 +46,17 @@ export function RecipeArt({ id, name, width, height, radius = radii.lg, uri }: {
 
 export function RecipeCard({ id, name, time, caption, energy, note, details = [], extra, textDir, width, image, onPress }: {
   id: string; name: string; image?: string | null; time: string | null; caption?: string; energy?: string | null; note?: string | null; details?: (string | null | undefined)[]; extra?: React.ReactNode; textDir?: 'rtl' | 'ltr'; width: number; onPress: () => void;
-}) {
-  const { colors } = useRemyTheme(); const reduced = useReducedMotion();
+}) {  const { colors } = useRemyTheme(); const reduced = useReducedMotion();
   const { language } = useLanguage();
   const title = recipeName(name, language);
   // Press feedback on press-in, as a CSS transition: twice per tap, never per frame.
   const [pressed, setPressed] = useState(false);
+  // The original card: the photo is the card's top, with a white time pill on it; the name and one caption sit below.
   return <Pressable accessibilityRole="button" accessibilityLabel={[title, time, caption && catalogLabel(caption, language), energy, ...details, note].filter(Boolean).join('. ')} onPress={onPress}
     onPressIn={() => setPressed(true)} onPressOut={() => setPressed(false)} pressRetentionOffset={16} style={{ width }}>
     <Animated.View style={{ gap: 8, transform: [{ scale: pressed && !reduced ? 0.97 : 1 }], transitionProperty: 'transform', transitionDuration: '120ms', transitionTimingFunction: EASE_OUT }}>
     <View>
-      <RecipeArt id={id} name={name} width={width} height={Math.round(width * 0.8)} uri={image} />
+      <RecipeArt id={id} name={name} width={width} height={width} uri={image} />
       {time && <View style={{ position: 'absolute', top: 8, left: 8, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radii.pill, backgroundColor: colors.surface }}>
         <Icon name="clock" size={12} color={colors.textSecondary} /><AppText variant="caption" style={{ fontSize: 12, lineHeight: 16, color: colors.text }}>{time}</AppText>
       </View>}

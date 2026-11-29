@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-rout
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { View } from 'react-native';
 import { AppText, Button, Card, EmptyState, PageHeader, Screen, SectionHeader, uiStyles } from '@/components/ui/core';
+import { BackButton } from '@/components/ui/back-button';
 import { ManagedFoodPhoto } from '@/components/managed-food-photo';
 import { ExpirationLabel } from '@/components/expiration-label';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -45,14 +46,14 @@ export default function FoodDetail() {
       setDeleteError(error instanceof Error ? error.message : 'Deletion was not saved. Please retry.');
     } finally { busy.current = false; setDeleting(false); }
   };
+  const back = <BackButton label={t.back} rtl={rtl} disabled={deleting} onPress={() => router.canGoBack() ? router.back() : router.replace('/kitchen')} />;
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
     <Stack.Screen options={{ gestureEnabled: !deleting }} />
     <Screen rtl={rtl}>
-      <Button label={t.back} icon="back" rtl={rtl} variant="text" disabled={deleting} onPress={() => router.canGoBack() ? router.back() : router.replace('/kitchen')} />
-      <InventoryNotice />
-      {status === 'ready' && (item ? <>
-        <PageHeader title={item.name} subtitle={`${item.quantity.toLocaleString(language)} ${homeUnitLabels[language][item.unitId]}`} />
-        {item.photoRef && <ManagedFoodPhoto photoRef={item.photoRef} height={210} />}
+      {status === 'ready' && item ? <>
+        <PageHeader title={item.name} subtitle={`${item.quantity.toLocaleString(language)} ${homeUnitLabels[language][item.unitId]}`} back={back} />
+        <InventoryNotice />
+        {item.photoRef && <ManagedFoodPhoto photoRef={item.photoRef} height={200} />}
         <ExpirationLabel item={item} />
         <Card>
           <DetailRow label={t.storage} value={inventoryMessages[language][item.storageId]} />
@@ -62,9 +63,17 @@ export default function FoodDetail() {
         </Card>
         {item.notes && <View style={{ gap: spacing.sm }}><SectionHeader title={t.notes} /><AppText>{item.notes}</AppText></View>}
         <AppText variant="caption" muted>{t.safety}</AppText>
-        <Button label={t.edit} icon="manual" disabled={deleting} onPress={() => router.push({ pathname: '/food/edit/[id]', params: { id: item.id } })} />
-        <Button label={t.delete} variant="dangerText" disabled={deleting} onPress={() => { setDeleteError(''); setConfirming(true); }} />
-      </> : <EmptyState title={t.missing} description={t.missingBody} action={t.browse} onPress={() => router.replace('/kitchen')} />)}
+        <View style={{ gap: spacing.sm }}>
+          <Button label={t.edit} icon="edit" disabled={deleting} onPress={() => router.push({ pathname: '/food/edit/[id]', params: { id: item.id } })} />
+          <Button label={t.delete} variant="dangerText" disabled={deleting} onPress={() => { setDeleteError(''); setConfirming(true); }} />
+        </View>
+      </> : <>
+        {status === 'ready' ? <>
+          <PageHeader title={t.missing} back={back} />
+          <EmptyState title={t.missing} description={t.missingBody} action={t.browse} onPress={() => router.replace('/kitchen')} />
+        </> : <View style={{ alignItems: 'flex-start' }}>{back}</View>}
+        <InventoryNotice />
+      </>}
     </Screen>
     <ConfirmDialog visible={confirming} name={item?.name ?? t.thisFood} busy={deleting} error={deleteError ? localizedInventoryError(deleteError, language) : undefined} onCancel={() => setConfirming(false)} onConfirm={() => { void remove(); }} />
   </SafeAreaView>;

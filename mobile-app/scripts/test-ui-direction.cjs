@@ -39,6 +39,7 @@ function fixture(language = 'ar') {
       if (id === './backend-home-recipe-ideas') return { BackendHomeRecipeIdeas: () => null };
       // Symbol graphics are stubbed; the real Icon and ActionRow transforms are retained.
       if (id === 'expo-symbols') return { SymbolView: ({ name }) => React.createElement(native.View, { testID: `symbol-${name.web}`, style: { width: 8, height: 8, borderRightWidth: 2, borderTopWidth: 2, transform: [{ rotate: '45deg' }] } }) };
+      if (id === 'react-native-svg') return { __esModule: true, default: 'Svg', Path: 'Path', Circle: 'Circle', Rect: 'Rect' };
       if (id.startsWith('@/')) {
         const relativePath = id.slice(2);
         return load(fs.existsSync(path.resolve(sourceRoot, relativePath + '.tsx')) ? relativePath + '.tsx' : relativePath + '.ts');
@@ -104,7 +105,7 @@ test('ActionRow owns a single chevron direction, independent of missing or misma
         if (id === '@/providers/language-provider') return { useLanguage: () => ({ language: rtl ? 'ar' : 'en' }) };
         if (id === '@/theme/fonts') return { useRemyFonts: () => ({}) };
         if (id === '@/theme/tokens') return { spacing: {}, layout: {}, radii: {}, typography: {} };
-        if (id === './icon') return { Icon: 'Icon' };
+        if (id === './icon') return { Icon: 'Icon' }; if (id === './back-button') return { BackButton: 'BackButton' };
         return require(id);
       }, exported);
       const row = exported.ActionRow({ title: 'Row', rtl, onPress() {} });

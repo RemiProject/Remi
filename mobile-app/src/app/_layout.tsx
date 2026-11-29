@@ -1,6 +1,7 @@
 import { StartupGate } from '@/components/startup-gate';
 import { LaunchProvider } from '@/components/launch/launch-context';
 import { LaunchOverlay } from '@/components/launch/launch-overlay';
+import { AppErrorBoundary } from '@/components/app-error-boundary';
 import { OfflineBanner } from '@/components/offline-banner';
 import { feedbackSettings } from '@/services/feedback';
 import { ShoppingProvider } from '@/providers/shopping-provider';
@@ -45,6 +46,10 @@ function Navigation() {
   );
 }
 
-export default function RootLayout() {
+function RootProviders() {
   return <SafeAreaProvider><RemyThemeProvider><RemyFontProvider><LanguageProvider><InventoryProvider><PlannerProvider><ShoppingProvider><AuthProvider><BackendKitchenProvider><BackendRecipesProvider><OnboardingProvider><LaunchProvider><StartupGate><Navigation /></StartupGate><LaunchOverlay /></LaunchProvider></OnboardingProvider></BackendRecipesProvider></BackendKitchenProvider></AuthProvider></ShoppingProvider></PlannerProvider></InventoryProvider></LanguageProvider></RemyFontProvider></RemyThemeProvider></SafeAreaProvider>;
+}
+
+export default function RootLayout() {
+  return <AppErrorBoundary><RootProviders /></AppErrorBoundary>;
 }

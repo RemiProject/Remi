@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { radii, spacing } from '@/theme/tokens';
 import { ingredientImage } from '@/data/ingredient-images';
+import { FoodMedia } from '@/components/food-media';
 import { Icon } from '@/components/ui/icon';
 import { InventoryMetadataEditor } from '@/components/inventory-metadata-editor';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -64,7 +65,8 @@ function DeviceInventoryNotice() {
 }
 function BackendFoodRow({ item, divider }: { item: InventoryReadItem; divider?: boolean }) {
   const { language, t, rtl } = useLabels();
-  return <ActionRow dense divider={divider} title={backendFoodName(item, language)} rtl={rtl} leading={<View style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>{ingredientImage(item.name) ? <Image source={ingredientImage(item.name)} contentFit="cover" accessibilityLabel={backendFoodName(item, language)} style={{ width: 56, height: 56, borderRadius: radii.md }} /> : <Icon name="food" size={28} />}</View>}
+  const { colors } = useRemyTheme();
+  return <ActionRow dense divider={divider} title={backendFoodName(item, language)} rtl={rtl} leading={ingredientImage(item.name) ? <FoodMedia source={ingredientImage(item.name) as number} width={56} height={56} radius={radii.md} label={backendFoodName(item, language)} /> : <View style={{ width: 56, height: 56, borderRadius: radii.md, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Icon name="food" size={26} color={colors.textSubtle} /></View>}
     subtitle={backendRowSubtitle(item, language)} subtitleDirection={rtl ? 'rtl' : undefined} subtitleStyle={{ writingDirection: rtl ? 'rtl' : 'ltr' }}
     onPress={() => router.push({ pathname: '/food/[id]', params: { id: item.id } })}>
     <Expiry item={item} />{item.readOnly && <AppText variant="caption" muted>{t.readOnly}</AppText>}
@@ -164,7 +166,7 @@ export function BackendFoodDetailScreen() {
     {owner && additionNotice != null && additionNoticeKind === 'updated' && <Card style={{ backgroundColor: colors.successSurface }}><AppText accessibilityLiveRegion="polite" style={{ color: colors.successText }}>{stockActionMessages[language].updated}</AppText></Card>}
     <BackendKitchenState detail retry={() => { void loadDetail(id); }} />
     {item && <>
-      {ingredientImage(item.name) && <Image source={ingredientImage(item.name)} contentFit="cover" accessibilityLabel={backendFoodName(item, language)} style={{ width: '100%', aspectRatio: 16 / 10, borderRadius: radii.lg }} />}
+      {ingredientImage(item.name) && <Image source={ingredientImage(item.name)} contentFit="contain" accessibilityLabel={backendFoodName(item, language)} style={{ width: '100%', aspectRatio: 16 / 10, borderRadius: radii.lg }} />}
       <PageHeader title={backendFoodName(item, language)} subtitle={backendQuantityLabel(item, language)} subtitleDirection={rtl ? 'rtl' : undefined} />
       {/* The facts as label and value rows, one per line, so the eye reads down one column of values. */}
       <Card style={{ gap: 0, paddingVertical: 4 }}>

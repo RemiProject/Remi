@@ -46,7 +46,7 @@ test('actual review handlers retain edits, require explicit handoff and guard do
     'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
     'expo-router': { router: { replace: value => routes.push(value), canGoBack: () => true, back: () => routes.push('back') } },
     '@/components/food-photo-field': { FoodPhotoField: 'Photo' },
-    '@/components/ui/core': Object.fromEntries(['AppText', 'Button', 'PageHeader', 'Screen'].map(key => [key, key])),
+    '@/components/ui/icon': { Icon: 'Icon' }, '@/components/ui/core': Object.fromEntries(['AppText', 'Button', 'PageHeader', 'Screen'].map(key => [key, key])),
     '@/components/ui/form-field': { FormField: 'Field' },
     '@/providers/language-provider': { useLanguage: () => ({ language }) },
     '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) },

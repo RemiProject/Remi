@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import Animated, { Easing, FadeOut, LinearTransition, cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { feedback } from '@/services/feedback';
 import { useRemyTheme } from '@/theme/provider';
+import { radii, spacing } from '@/theme/tokens';
 import { formatAmount } from '@/domain/plan-shopping';
 import { AppText, Button, Card, Chip, EmptyState, SectionHeader, SearchField, TextTabs, uiStyles } from '@/components/ui/core';
 import { FormField } from '@/components/ui/form-field';
@@ -65,8 +66,8 @@ function ShoppingContent() {
         <AppText variant="label" style={[uiStyles.grow, done && { color: colors.textSecondary, textDecorationLine: 'line-through' }]}>{foodName(item.foodName, language)}</AppText>
         <AppText style={{ color: colors.textSecondary }}>{amount}</AppText>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${copy('Remove', 'إزالة')} ${foodName(item.foodName, language)}`} disabled={action.busy} hitSlop={8} onPress={() => { void action.run(() => kitchenRequest('mutation RemoveShopping($id: ID!) { removeShoppingItem(id: $id) }', { id: item.id }), undefined, 'remove'); }}
-        style={({ pressed }) => ({ paddingVertical: 10, paddingHorizontal: 4, opacity: pressed ? 0.6 : 1 })}><AppText variant="caption" style={{ color: colors.destructive }}>{copy('Remove', 'إزالة')}</AppText></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${copy('Remove', 'إزالة')} ${foodName(item.foodName, language)}`} disabled={action.busy} onPress={() => { void action.run(() => kitchenRequest('mutation RemoveShopping($id: ID!) { removeShoppingItem(id: $id) }', { id: item.id }), undefined, 'remove'); }}
+        style={({ pressed }) => ({ minWidth: 44, minHeight: 44, paddingHorizontal: spacing.xs, alignItems: 'center', justifyContent: 'center', borderRadius: radii.sm, backgroundColor: pressed ? colors.errorSurface : 'transparent' })}><AppText variant="caption" style={{ color: colors.destructive }}>{copy('Remove', 'إزالة')}</AppText></Pressable>
     </Animated.View>; };
   const rows = (items: ShoppingItem[]) => items.length ? <Card style={{ gap: 0, paddingVertical: 4 }}>{items.map(itemRow)}</Card> : null;
   const byAisle = (items: ShoppingItem[]) => [...items.reduce((groups, item) => { const aisle = aisles.get(item.foodId) ?? other; groups.set(aisle, [...(groups.get(aisle) ?? []), item]); return groups; }, new Map<string, ShoppingItem[]>())]

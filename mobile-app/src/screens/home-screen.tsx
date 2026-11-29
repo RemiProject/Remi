@@ -11,8 +11,8 @@ import Animated from 'react-native-reanimated';
 import { useLaunch, useLaunchHidden, useLaunchReveal } from '@/components/launch/launch-context';
 import { router, useNavigation, useScrollToTop } from 'expo-router';
 import { Image } from 'expo-image';
-import { Pressable, View, type ScrollViewInstance } from 'react-native';
-import { AppText, Button, Card, Screen, SearchField, SectionHeader, uiStyles } from '@/components/ui/core';
+import { Pressable, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { AppText, Button, Card, Screen, SearchField, SectionHeader, uiStyles, screenGutterForWidth } from '@/components/ui/core';
 import { Icon } from '@/components/ui/icon';
 import { useRemyTheme } from '@/theme/provider';
 import { useLanguage } from '@/providers/language-provider';
@@ -30,6 +30,8 @@ export interface BackendHomeData { recipeIdeas?: ReactNode; items: import('@/dom
 const feature = (name: string) => router.push({ pathname: '/feature', params: { feature: name } });
 export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
   const { colors } = useRemyTheme(); const { language } = useLanguage(); const { user } = useAuth(); const kitchen = useBackendKitchen();
+  const { width } = useWindowDimensions();
+  const gutter = screenGutterForWidth(width); const compact = width < 360;
   const rtl = language === 'ar'; const c = (en: string, ar: string) => rtl ? ar : en;
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
@@ -85,7 +87,7 @@ export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
   const browse = (key: string) => router.push({ pathname: '/feature', params: key === 'for-you' ? { feature: 'recipes' } : { feature: 'recipes', browse: key } });
   const ingredientCount = new Set(kitchen.items.filter(item => Number(item.quantity) > 0).map(item => item.foodId)).size;
   return <Screen rtl={rtl} contentGap={20} scrollRef={scrollRef} topColor={colors.hero}>
-    <Animated.View ref={launch.targets.hero} onLayout={() => setHeroLaidOut(true)} style={{ backgroundColor: colors.hero, marginHorizontal: -20, marginTop: -20, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 8, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }}>
+    <Animated.View ref={launch.targets.hero} onLayout={() => setHeroLaidOut(true)} style={{ backgroundColor: colors.hero, marginHorizontal: -gutter, marginTop: -spacing.lg, paddingHorizontal: gutter, paddingTop: 8, paddingBottom: 16, gap: 8, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }}>
       <View style={uiStyles.row}><View style={{ flex: 1, gap: 2 }}><Animated.View style={[{ alignSelf: 'flex-start', backgroundColor: palette['Lemon Yellow'], borderRadius: 6, paddingHorizontal: 4, paddingVertical: 2 }, tagIn]}><Animated.View ref={launch.targets.wordmark} style={ownArt}><Brand kind="wordmark" height={24} color={palette['Cobalt Blue']} /></Animated.View></Animated.View><Animated.View style={heroIn}><AppText variant="title" accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30, color: colors.onHero }}>{c('A good day to cook.', 'يوم جميل للطبخ.')}</AppText></Animated.View>
         {user && kitchen.status === 'ready' && <AppText variant="caption" style={{ color: colors.onHeroMuted }}>{ingredientCount === 1 ? c('1 ingredient in your kitchen', 'مكوّن واحد في مطبخك') : c(`${ingredientCount} ingredients in your kitchen`, `${ingredientCount} مكوّن في مطبخك`)}</AppText>}</View>
         <Animated.View style={heroIn}><Pressable accessibilityRole="button" accessibilityLabel={c('Your account', 'حسابك')} onPress={() => feature('profile')} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: palette['Lemon Yellow'], borderWidth: 1.5, borderColor: palette['Cobalt Blue'], opacity: pressed ? 0.8 : 1 })}><Brand kind="mascot" height={32} color={palette['Cobalt Blue']} /></Pressable></Animated.View></View>

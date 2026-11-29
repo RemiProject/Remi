@@ -4,6 +4,7 @@ import { useState, type PropsWithChildren, type Ref } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button } from '@/components/ui/core';
+import { Icon } from '@/components/ui/icon';
 import { useRemyTheme } from '@/theme/provider';
 import { useRemyFonts } from '@/theme/fonts';
 import { useLanguage } from '@/providers/language-provider';
@@ -15,8 +16,8 @@ export function AuthShell({ title, subtitle, onBack, children }: PropsWithChildr
   const t = authMessages[language];
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ flexGrow: 1, alignItems: 'center', padding: 20, paddingBottom: 36 }}>
-        <View style={{ width: '100%', maxWidth: 460, gap: 24, direction: language === 'ar' ? 'rtl' : 'ltr' }}>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ flexGrow: 1, width: '100%', minWidth: 0, alignItems: 'center', padding: 20, paddingBottom: 36, boxSizing: 'border-box' }}>
+        <View style={{ width: '100%', minWidth: 0, maxWidth: 460, gap: 24, direction: language === 'ar' ? 'rtl' : 'ltr' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Button label={t.back} icon="back" rtl={language === 'ar'} variant="text" onPress={onBack} />
             <Brand kind="wordmark" height={30} />
@@ -94,5 +95,16 @@ export function AuthSocial() {
         <AppText style={{ color: colors.textSecondary, fontSize: 14, fontWeight: '600' }}>{provider}</AppText>
       </Pressable>)}
     </View><AppText variant="caption" muted style={{ textAlign: 'center', fontSize: 11 }}>{t.socialUnavailable}</AppText>
+  </View>;
+}
+
+/** One password requirement: a check when met, an open ring when not. Icons, not text glyphs, so every platform draws the same mark. */
+export function PasswordRule({ label, valid }: { label: string; valid: boolean }) {
+  const { colors } = useRemyTheme();
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: valid ? colors.successSurface : colors.surfaceMuted }}>
+    {valid
+      ? <Icon name="check" size={12} color={colors.successText} strokeWidth={2.4} />
+      : <View style={{ width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: colors.textSecondary }} />}
+    <AppText style={{ fontSize: 12, color: valid ? colors.successText : colors.textSecondary }}>{label}</AppText>
   </View>;
 }

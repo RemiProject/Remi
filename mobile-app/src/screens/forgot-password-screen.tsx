@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { AppText } from '@/components/ui/core';
-import { AuthAction, AuthInput, AuthLink, AuthNotice, AuthShell } from '@/components/auth-ui';
+import { AuthAction, AuthInput, AuthLink, AuthNotice, AuthShell, PasswordRule } from '@/components/auth-ui';
 import { useAuth } from '@/providers/auth-provider';
 import { useLanguage } from '@/providers/language-provider';
-import { useRemyTheme } from '@/theme/provider';
 import { getAuth } from '@/services/auth';
 import { getBackend } from '@/services/backend';
 import { isEmailAddress, passwordRules } from '@/services/auth-form';
@@ -29,7 +28,6 @@ const isolate = (text: string) => `⁦${text}⁩`;
 export default function ForgotPasswordScreen() {
   const auth = useAuth();
   const { language } = useLanguage();
-  const { colors } = useRemyTheme();
   const t = passwordResetMessages[language];
   const a = authMessages[language];
   const [step, setStep] = useState<Step>('email');
@@ -147,9 +145,7 @@ export default function ForgotPasswordScreen() {
         error={errors.password === 'weakPassword' ? t.weakPassword : undefined}
         onChangeText={value => { setPassword(value); setErrors({}); setNotice(null); }} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {Object.entries(rules).map(([key, valid]) => <View key={key} style={{ paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, backgroundColor: valid ? colors.successSurface : colors.surfaceMuted }}>
-          <AppText style={{ fontSize: 11, color: valid ? colors.successText : colors.textSecondary }}>{valid ? '✓ ' : '○ '}{a[`rule_${key}`]}</AppText>
-        </View>)}
+        {Object.entries(rules).map(([key, valid]) => <PasswordRule key={key} label={a[`rule_${key}`]} valid={valid} />)}
       </View>
       <AuthInput password label={t.confirmPassword} value={confirmation} editable={!busy} autoComplete="new-password" textContentType="newPassword" maxLength={128}
         error={errors.password === 'passwordMismatch' ? t.passwordMismatch : undefined}

@@ -43,6 +43,6 @@ function PhotosBody() {
     {error !== '' && <AppText accessibilityRole="alert">{error}</AppText>}
     <SectionHeader title={ar ? 'أرشيف الأسرة' : 'Household archive'} action={ar ? 'تحديث' : 'Refresh'} onPress={() => { void load().catch(failure => setError(intakeError(failure))); }} />
     {!images.length && <AppText muted>{ar ? 'لا توجد صور محفوظة بعد.' : 'No saved photos yet.'}</AppText>}
-    {images.map(image => <Card key={image.id}><Image source={{ uri: image.url }} style={{ width: '100%', height: 220, borderRadius: 12 }} contentFit="cover" accessibilityLabel={image.type === 'RECEIPT' ? (ar ? 'إيصال محفوظ' : 'Saved receipt') : (ar ? 'صورة طعام محفوظة' : 'Saved food photo')} /><AppText variant="caption" muted>{image.type === 'RECEIPT' ? (ar ? 'إيصال' : 'Receipt') : (ar ? 'صورة طعام' : 'Food photo')} · {new Date(image.createdAt).toLocaleDateString(language)}</AppText></Card>)}
+    {images.map(image => <Card key={image.id}><Image source={{ uri: image.url }} style={{ width: "100%", height: 220, borderRadius: 12 }} contentFit="contain" accessibilityLabel={image.type === 'RECEIPT' ? (ar ? 'إيصال محفوظ' : 'Saved receipt') : (ar ? 'صورة طعام محفوظة' : 'Saved food photo')} /><AppText variant="caption" muted>{image.type === 'RECEIPT' ? (ar ? 'إيصال' : 'Receipt') : (ar ? 'صورة طعام' : 'Food photo')} · {new Date(image.createdAt).toLocaleDateString(language)}</AppText></Card>)}
   </>;
 }

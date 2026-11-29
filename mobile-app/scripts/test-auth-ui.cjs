@@ -43,7 +43,7 @@ function screenHarness({ signup = false, service = {}, language = 'en', snapshot
     '@/providers/auth-provider': { useAuth: () => auth },
     '@/providers/language-provider': { useLanguage: () => ({ language }) },
     '@/theme/tokens': { palette: { 'Lemon Yellow': '#F8E45C', 'Cobalt Blue': '#1734BE' } }, '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) },
-    '@/components/ui/core': { ...Object.fromEntries(['AppText', 'Button', 'Card', 'Chip', 'PageHeader', 'Screen'].map(k => [k, k])), uiStyles: { wrap: {} } },
+    '@/components/ui/icon': { Icon: 'Icon' }, '@/components/ui/core': { ...Object.fromEntries(['AppText', 'Button', 'Card', 'Chip', 'PageHeader', 'Screen'].map(k => [k, k])), uiStyles: { wrap: {} } },
     '@/components/ui/form-field': { FormField: 'FormField' },
     '@/components/brand': { Brand: 'Brand' },
     '@/components/auth-ui': { AuthAction: 'Button', AuthLink: 'Button', AuthInput: 'FormField', AuthNotice: 'AppText', AuthShell: 'Screen', AuthSocial: 'Social' },
