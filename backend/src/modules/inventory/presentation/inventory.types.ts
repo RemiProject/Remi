@@ -53,6 +53,8 @@ export class InventoryItemType {
   @Field(() => ID) id!: string;
   @Field(() => ID) foodId!: string;
   @Field() foodName!: string;
+  /** The catalogue category (Vegetables, Dairy…); the app uses it to shelve food and pick its sprite. */
+  @Field(() => String, { nullable: true }) foodCategory?: string | null;
   @Field(() => DecimalScalar) quantity!: string;
   @Field(() => Unit) unit!: Unit;
   @Field(() => StorageLocation) storageLocation!: StorageLocation;

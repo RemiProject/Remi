@@ -17,6 +17,8 @@ const ScreenGutter = createContext<number>(spacing.lg);
 /** Space the floating tab bar covers at the bottom of a tab screen. Provided by the tab layout; zero everywhere else. */
 export const TabBarClearance = createContext<number>(0);
 export const ScreenDirectionProvider = ScreenDirection.Provider;
+/** Space the floating tab bar takes at the bottom, for screens that draw edge to edge. */
+export const useBottomNavigationInset = () => useContext(TabBarClearance);
 export const useScreenGutter = () => useContext(ScreenGutter);
 export const screenGutterForWidth = (width: number) => width >= layout.tabletBreakpoint ? spacing.xl : spacing.lg;
 export function AppText({ variant = 'body', muted = false, style, dir, ...props }: TextProps & { variant?: TextVariant; muted?: boolean; dir?: 'rtl' | 'ltr' }) {
@@ -36,13 +38,13 @@ export function PageHeader({ title, subtitle, subtitleDirection, action, back }:
     <AppText variant="title" accessibilityRole="header" style={uiStyles.grow}>{title}</AppText>{action}
   </View>{subtitle && <AppText muted dir={subtitleDirection}>{subtitle}</AppText>}</View>;
 }
-export function Screen({ children, rtl, scrollRef, footer, refreshControl, contentGap = spacing.xl }: PropsWithChildren<{ rtl?: boolean; scrollRef?: Ref<ScrollViewInstance>; footer?: React.ReactNode; refreshControl?: ReactElement<RefreshControlProps>; contentGap?: number }>) {
+export function Screen({ children, rtl, scrollRef, footer, refreshControl, contentGap = spacing.xl, topColor }: PropsWithChildren<{ rtl?: boolean; scrollRef?: Ref<ScrollViewInstance>; footer?: React.ReactNode; refreshControl?: ReactElement<RefreshControlProps>; contentGap?: number; topColor?: string }>) {
   const { colors } = useRemyTheme();
   const { width } = useWindowDimensions();
   const gutter = screenGutterForWidth(width);
   const clearance = useContext(TabBarClearance);
-  return <ScreenDirectionProvider value={rtl}><ScreenGutter.Provider value={gutter}><View style={{ flex: 1, backgroundColor: colors.background }}><ScrollView ref={scrollRef} refreshControl={refreshControl} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-    contentContainerStyle={[styles.screen, { gap: contentGap, paddingHorizontal: gutter, paddingBottom: Math.max(spacing.xxl, clearance) }, rtl !== undefined && { direction: rtl ? 'rtl' : 'ltr' }]}>{children}</ScrollView>{footer && <View style={{ width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', paddingHorizontal: gutter, paddingVertical: spacing.md, backgroundColor: colors.background, borderTopWidth: 1, borderColor: colors.divider }}>{footer}</View>}</View></ScreenGutter.Provider></ScreenDirectionProvider>;
+  return <ScreenDirectionProvider value={rtl}><ScreenGutter.Provider value={gutter}><View style={{ flex: 1, backgroundColor: colors.background }}>{topColor && <View pointerEvents="none" testID="screen-top-bounce" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '50%', backgroundColor: topColor }} />}<ScrollView ref={scrollRef} refreshControl={refreshControl} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+    contentContainerStyle={[styles.screen, { gap: contentGap, paddingHorizontal: gutter, paddingBottom: Math.max(spacing.xxl, clearance), ...(topColor && { backgroundColor: colors.background }) }, rtl !== undefined && { direction: rtl ? 'rtl' : 'ltr' }]}>{children}</ScrollView>{footer && <View style={{ width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', paddingHorizontal: gutter, paddingVertical: spacing.md, backgroundColor: colors.background, borderTopWidth: 1, borderColor: colors.divider }}>{footer}</View>}</View></ScreenGutter.Provider></ScreenDirectionProvider>;
 }
 export function Card({ style, ...props }: ViewProps) {
   const { colors } = useRemyTheme();
@@ -107,7 +109,7 @@ export function SearchField({ onFocus, onBlur, style, ...props }: TextInputProps
   const [focused, setFocused] = useState(false);
   return <View style={[styles.search, { backgroundColor: colors.inputSurface, borderColor: focused ? colors.focusBorder : colors.inputBorder, borderWidth: focused ? 2 : 1 }]}>
     <Icon name="search" color={colors.textSubtle} size={20} />
-    <TextInput {...props} accessibilityLabel={props.accessibilityLabel ?? 'Search kitchen inventory'} placeholderTextColor={colors.placeholder}
+    <TextInput {...props} accessibilityLabel={props.accessibilityLabel ?? props.placeholder ?? 'Search'} placeholderTextColor={colors.placeholder}
       onFocus={(event) => { setFocused(true); onFocus?.(event); }} onBlur={(event) => { setFocused(false); onBlur?.(event); }}
       style={[{ flex: 1, minHeight: layout.minTouchTarget, fontSize: 16, fontFamily: fonts.body, color: colors.text, textAlign: 'auto' }, style]} />
   </View>;
@@ -163,19 +165,26 @@ export function Segmented({ options, value, onChange, disabled = false, label }:
   </View>;
 }
 /** Text tabs with a hot-pink dot on the selected one; scrolls sideways when the cuisines run long. */
-export function TextTabs({ tabs, value, onChange, rtl }: { tabs: readonly { key: string; label: string }[]; value: string; onChange: (key: string) => void; rtl?: boolean }) {
+export function TextTabs({ tabs, value, onChange, rtl, left, fixed }: { tabs: readonly { key: string; label: string }[]; value: string; onChange: (key: string) => void; rtl?: boolean; left?: ReactElement; fixed?: boolean }) {
   const { colors } = useRemyTheme();
   const gutter = useScreenGutter();
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ marginHorizontal: -gutter, direction: rtl ? 'rtl' : 'ltr' }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.xl }}>
+  const items = <>
+    {/* `left` sits on the physical left in both directions: first in English, pushed to the far end in Arabic. */}
+    {left && !rtl && left}
     {tabs.map(tab => { const selected = tab.key === value;
       return <Pressable key={tab.key} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => { if (!selected) feedback.select(); onChange(tab.key); }} hitSlop={6}
-        style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: fixed ? 1 : 0 }}>
         {/* Tabs switch too often to animate; only the 6 pt dot settles in, in 150 ms. */}
         <Animated.View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent, opacity: selected ? 1 : 0, transform: [{ scale: selected ? 1 : 0.4 }],
           transitionProperty: ['opacity', 'transform'], transitionDuration: '150ms', transitionTimingFunction: EASE_OUT }} />
-        <AppText variant={selected ? 'label' : 'body'} style={{ color: selected ? colors.text : colors.textSecondary }}>{tab.label}</AppText>
+        {/* One size for every tab; only weight and colour mark the selected one, so words don't jump when you switch. */}
+        <AppText numberOfLines={1} adjustsFontSizeToFit={fixed} minimumFontScale={0.85} style={{ flexShrink: 1, fontSize: 15, lineHeight: 21, fontWeight: selected ? '600' : '400', color: selected ? colors.text : colors.textSecondary }}>{tab.label}</AppText>
       </Pressable>; })}
-  </ScrollView>;
+    {left && rtl && <View style={{ marginStart: 'auto' }}>{left}</View>}
+  </>;
+  // Fixed: a few tabs spread edge to edge in the page margins, lined up with the dish icons above. Otherwise it scrolls when cuisines run long.
+  if (fixed) return <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, direction: rtl ? 'rtl' : 'ltr' }}>{items}</View>;
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ marginHorizontal: -gutter, direction: rtl ? 'rtl' : 'ltr' }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: gutter, gap: 20, alignItems: 'center' }}>{items}</ScrollView>;
 }
 
 /** A 44 pt circular icon control for close, more and other glyph-only actions. Always labelled for screen readers. */

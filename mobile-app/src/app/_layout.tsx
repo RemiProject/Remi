@@ -1,4 +1,6 @@
 import { StartupGate } from '@/components/startup-gate';
+import { LaunchProvider } from '@/components/launch/launch-context';
+import { LaunchOverlay } from '@/components/launch/launch-overlay';
 import { AppErrorBoundary } from '@/components/app-error-boundary';
 import { OfflineBanner } from '@/components/offline-banner';
 import { feedbackSettings } from '@/services/feedback';
@@ -15,7 +17,12 @@ import { LanguageProvider } from '@/providers/language-provider';
 import { AuthProvider } from '@/providers/auth-provider';
 import { BackendKitchenProvider } from '@/providers/backend-kitchen-provider';
 import { BackendRecipesProvider } from '@/providers/backend-recipes-provider';
+import * as SplashScreen from 'expo-splash-screen';
 
+// The launch welcome hides the splash once its first frame is drawn (src/components/launch).
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+// A short crossfade hides any colour or scale difference in the system's launch snapshot.
+SplashScreen.setOptions({ fade: true, duration: 180 });
 // The saved Sounds and Haptics choices, read once at launch.
 void feedbackSettings.restore();
 
@@ -30,6 +37,7 @@ function Navigation() {
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
         <Stack.Screen name="quick-add" options={{ presentation: 'modal' }} />
         <Stack.Screen name="food-entry" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="scan" options={{ presentation: 'modal' }} />
         <Stack.Screen name="food/manual" options={{ presentation: 'modal', gestureEnabled: false }} />
         <Stack.Screen name="food/edit/[id]" options={{ presentation: 'modal', gestureEnabled: false }} />
       </Stack>
@@ -39,7 +47,7 @@ function Navigation() {
 }
 
 function RootProviders() {
-  return <SafeAreaProvider><RemyThemeProvider><RemyFontProvider><LanguageProvider><InventoryProvider><PlannerProvider><ShoppingProvider><AuthProvider><BackendKitchenProvider><BackendRecipesProvider><OnboardingProvider><StartupGate><Navigation /></StartupGate></OnboardingProvider></BackendRecipesProvider></BackendKitchenProvider></AuthProvider></ShoppingProvider></PlannerProvider></InventoryProvider></LanguageProvider></RemyFontProvider></RemyThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><RemyThemeProvider><RemyFontProvider><LanguageProvider><InventoryProvider><PlannerProvider><ShoppingProvider><AuthProvider><BackendKitchenProvider><BackendRecipesProvider><OnboardingProvider><LaunchProvider><StartupGate><Navigation /></StartupGate><LaunchOverlay /></LaunchProvider></OnboardingProvider></BackendRecipesProvider></BackendKitchenProvider></AuthProvider></ShoppingProvider></PlannerProvider></InventoryProvider></LanguageProvider></RemyFontProvider></RemyThemeProvider></SafeAreaProvider>;
 }
 
 export default function RootLayout() {

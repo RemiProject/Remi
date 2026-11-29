@@ -80,3 +80,7 @@ authentication, social features, message delivery or real nutrition analysis.
 More preview notices are intentionally shared rather than complete secondary screens.
 Before release, supply licensed fonts, review Arabic glyphs and RTL, and visually test
 the screens, keyboard, chooser/back behavior and themes on physical iOS/Android devices.
+
+## Kitchen room (pixel art)
+
+The Kitchen tab is a full-screen pixel-art room: fridge and freezer, pantry, counter and basket as the storage places, a window that follows the time of day, and the search pinned to the wall. The design, the six reference images with what was taken from each, the layout and pixel rules, and accessibility are in [../docs/design/kitchen.md](../docs/design/kitchen.md).

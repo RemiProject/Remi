@@ -1,21 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import { AppText, Button, Card, EmptyState, PageHeader, Screen, SectionHeader, TextTabs, uiStyles } from '@/components/ui/core';
-import { ActivityRings, Medal, useRingColors } from '@/components/activity-rings';
-import { awards, forgivingStreak, ringsFor, type Award, type RingKey } from '@/domain/nutrition-rings';
+import { AppText, Button, EmptyState, PageHeader, Screen, uiStyles, useBottomNavigationInset } from '@/components/ui/core';
+import { awards, forgivingStreak, ringsFor, type RingKey } from '@/domain/nutrition-rings';
 import { feedback } from '@/services/feedback';
 import { syncRemiWidget } from '@/services/remi-widget';
-import { Icon, type IconName } from '@/components/ui/icon';
-import { ColumnChart, LineChart, ProgressBar, ShareBar, formatNumber as n } from '@/components/dashboard-charts';
+import { Icon } from '@/components/ui/icon';
+import { KITCHEN, PX, PixelPanel, PixelSprite } from '@/components/kitchen/pixel';
+import { Lights, WallAndFloor, WallButton, useDayPhase } from '@/components/kitchen/kitchen-scene';
+import { AchievementToast, STAT } from '@/components/kitchen/nutrition-nook';
+import { PixelRings } from '@/components/kitchen/pixel-font';
+import { AchievementGrid, Num, PixelColumns, QuestRow, RETRO, RetroLabel, RetroTabs, RetroWindow, SegBar, StatRow } from '@/components/kitchen/retro-status';
+import { levelFor, quests } from '@/domain/nutrition-game';
+import { Brand } from '@/components/brand';
+import { formatNumber as n } from '@/components/dashboard-charts';
 import { bmi, energyShare, monthly, periodDates, shiftDate, streak, summarize, toDayTotals, weightTrend, type DayTotals, type Period } from '@/domain/nutrition-dashboard';
 import { useAuth } from '@/providers/auth-provider';
 import { useLanguage } from '@/providers/language-provider';
 import { kitchenRequest, todayKey } from '@/services/kitchen-api';
 import { useRemyTheme } from '@/theme/provider';
-import { radii } from '@/theme/tokens';
 import { DataNotice, useKitchenData } from './connected-ui';
 
 interface Data {
@@ -41,16 +46,15 @@ async function load(today: string): Promise<Data> {
 export default function NutritionScreen() {
   const { user, ready } = useAuth(); const { language } = useLanguage(); const ar = language === 'ar';
   const { colors } = useRemyTheme(); const reduced = useReducedMotion();
+  const { width: W, height: H } = useWindowDimensions(); const nav = useBottomNavigationInset(); const phase = useDayPhase();
   const c = (en: string, arabic: string) => ar ? arabic : en;
+  const [section, setSection] = useState<'today' | 'trends' | 'awards'>('today');
   const [period, setPeriod] = useState<Period>('week');
   const [allRows, setAllRows] = useState(false);
   const [selected, setSelected] = useState<string | null>(null); // a day picked in the week strip; null is today
   const [cheer, setCheer] = useState<string | null>(null);
   const today = todayKey();
   const state = useKitchenData(() => load(today), 'nutrition');
-  // The recipe page's macro mapping, so a colour means the same nutrient everywhere.
-  const series = { protein: colors.macroProtein, carbs: colors.macroCarbs, fat: colors.macroFat };
-  const logFood = <Button label={c('Log food', 'سجّل طعامًا')} icon="add" variant="secondary" onPress={() => router.push('/health')} />;
 
   const view = useMemo(() => {
     if (!state.data) return null;
@@ -136,178 +140,196 @@ export default function NutritionScreen() {
   const profileGoal = data?.profile.goal?.goalType;
   const goodChange = (change: number) => profileGoal === 'LOSE_WEIGHT' ? change < 0 : profileGoal === 'GAIN_MUSCLE' ? change > 0 : null;
 
-  const ringSummary = (closed: number) => closed === 3 ? c('All three rings closed today. Lovely.', 'أغلقت الحلقات الثلاث اليوم. رائع.')
-    : c(`${closed} of 3 rings closed today.`, `${closed} من ٣ حلقات مغلقة اليوم.`);
-  // Medals in the brand's three colours, each with the ink or white that reads on it.
-  const medalColor = (a: Award) => ({ flame: [colors.accent, colors.onAccent], rings: [colors.primary, colors.onPrimary], health: [colors.hero, colors.onHero], recipe: [colors.hero, colors.onHero], award: [colors.primary, colors.onPrimary] } as const)[a.icon];
+  const fmt = (v: number) => Math.round(v).toLocaleString(ar ? 'ar' : 'en');
+  const ringNames: Record<RingKey, string> = { fuel: c('Fuel', 'الطاقة'), protein: c('Protein', 'البروتين'), fibre: c('Fibre', 'الألياف') };
+  const ringUnit = (key: RingKey) => key === 'fuel' ? (game?.goal.calorieTarget ? c('kcal', 'سعرة') : c('meals', 'وجبات')) : c('g', 'غ');
+  const chosen = selected ?? today;
+  const chosenRings = game ? game.week.find(d => d.date === chosen)?.rings ?? game.today : [];
+  const closedCount = chosenRings.filter(r => r.closed).length;
+  const weekday = (date: string, style: 'narrow' | 'long') => new Date(`${date}T12:00:00`).toLocaleDateString(ar ? 'ar' : 'en', style === 'long' ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'narrow' });
 
-  return <View style={{ flex: 1, backgroundColor: colors.background }}><Screen rtl={ar}>
-    <PageHeader title={c('Nutrition', 'التغذية')} action={logFood} subtitle={game ? ringSummary(game.today.filter(r => r.closed).length) : undefined} />
-    {cheer && <Animated.View key={cheer} entering={reduced ? undefined : FadeInDown.springify().damping(14)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 18, backgroundColor: colors.accentSoft }}>
-      <Icon name="award" size={22} color={colors.accentText} /><AppText variant="label" style={[uiStyles.grow, { color: colors.accentText }]}>{cheer}</AppText>
-      <Button label={c('Nice', 'رائع')} variant="text" onPress={() => setCheer(null)} />
+  const level = data && game ? levelFor(data.days, game.goal) : null;
+  const questList = data && game ? quests(data.days, game.goal, today) : [];
+  const overview = data?.overview;
+  const tag = (en: string) => en; // bitmap labels stay Latin; Arabic falls back to the app font inside Num and RetroLabel
+  const RING = { fuel: STAT.fuel.color, protein: STAT.protein.color, fibre: STAT.fibre.color };
+  const macroColor = { protein: '#F8E45C', carbs: '#FF6FB5', fat: '#7FC4F2' };
+
+  // A vintage RPG status menu, in the dining nook: the room's wall, floor, lights and sign, with navy menu windows on it.
+  return <View style={{ flex: 1, backgroundColor: KITCHEN.wall }}>
+    <WallAndFloor width={W} height={H} floorTop={H - nav + 10 - 34} night={phase === 'night'} />
+    <Lights width={W} phase={phase} />
+    <ScrollView contentContainerStyle={{ paddingTop: 20, paddingHorizontal: 14, paddingBottom: nav + 12, gap: 14, direction: ar ? 'rtl' : 'ltr' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <PixelPanel colors={KITCHEN.wood} style={{ flex: 1, paddingHorizontal: 5 * PX, paddingVertical: 3 * PX }}>
+        <AppText variant="title" accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ fontSize: 24, lineHeight: 29, color: KITCHEN.ink }}>{c('Your nutrition', 'تغذيتك')}</AppText>
+        <AppText maxFontSizeMultiplier={1.3} numberOfLines={1} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: '#4A2A10' }}>{c('Status, quests and records', 'الحالة والمهام والسجلات')}</AppText>
+      </PixelPanel>
+      <WallButton icon="profile" label={c('Your account', 'حسابك')} onPress={() => router.push({ pathname: '/feature', params: { feature: 'profile' } })} />
+    </View>
+    <Button label={c('Log food', 'سجّل طعامًا')} icon="add" onPress={() => router.push('/health')} />
+    <RetroTabs tabs={[{ key: 'today', label: c('Status', 'الحالة') }, { key: 'awards', label: c('Quests', 'المهام') }, { key: 'trends', label: c('Records', 'السجلات') }] as const} value={section} onChange={setSection} />
+    <DataNotice {...state} />
+    {cheer && <AchievementToast key={cheer} text={cheer} onClose={() => setCheer(null)} closeLabel={c('Nice', 'رائع')} />}
+
+    {section === 'today' && game && level && <Animated.View entering={enter(0)} style={{ gap: 14 }}>
+      {/* The rings, in pixels: Fuel outside, then Protein, then Fibre; the week as small rings to tap through. */}
+      <RetroWindow title={chosen === today ? c('Today', 'اليوم') : weekday(chosen, 'long')} ar={ar}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <PixelRings rings={chosenRings.map(r => ({ progress: r.progress, color: RING[r.key] }))} cells={36} size={144} track={RETRO.track}
+            label={chosenRings.map(r => `${ringNames[r.key]} ${fmt(r.value)} / ${fmt(r.target)}`).join(', ')} />
+          <View style={{ flex: 1, gap: 10 }}>
+            {chosenRings.map(r => <View key={r.key} style={{ gap: 3 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={{ width: 3 * PX, height: 3 * PX, backgroundColor: RING[r.key] }} />
+                <AppText maxFontSizeMultiplier={1.3} style={{ flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '700', color: RETRO.text }}>{ringNames[r.key]}</AppText>
+                {r.closed ? <RetroLabel text={c('Done', 'تم')} size={1.5} color={RETRO.gold} ar={ar} /> : r.over ? <RetroLabel text={c('Over', 'تجاوز')} size={1.5} color={RING.fuel} ar={ar} /> : null}
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}><Num value={`${fmt(r.value)}/${fmt(r.target)}`} size={2} ar={ar} /><AppText style={{ fontSize: 11, color: RETRO.dim }}>{ringUnit(r.key)}</AppText></View>
+            </View>)}
+          </View>
+        </View>
+        <AppText maxFontSizeMultiplier={1.3} style={{ fontSize: 13, color: RETRO.dim }}>{closedCount === 3 ? c('All three rings complete. Lovely balance.', 'اكتملت الحلقات الثلاث. توازن جميل.') : c(`${closedCount} of 3 rings complete`, `اكتملت ${closedCount} من ٣ حلقات`)}</AppText>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {game.week.map(d => { const on = d.date === chosen;
+            return <Pressable key={d.date} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={weekday(d.date, 'long')}
+              onPress={() => { if (!on) feedback.select(); setSelected(d.date === today ? null : d.date); }} hitSlop={4}
+              style={{ alignItems: 'center', gap: 4, padding: 3, borderWidth: PX, borderColor: on ? RETRO.line : 'transparent', backgroundColor: on ? '#2A3678' : 'transparent' }}>
+              <AppText style={{ fontSize: 11, lineHeight: 14, fontWeight: '700', color: on ? RETRO.text : RETRO.dim }}>{weekday(d.date, 'narrow')}</AppText>
+              <PixelRings rings={d.rings.map(r => ({ progress: r.progress, color: RING[r.key] }))} cells={18} size={36} track={RETRO.track} label={weekday(d.date, 'long')} />
+            </Pressable>; })}
+        </View>
+      </RetroWindow>
+
+      {/* The player card: level and XP from meals and closed rings, a kitchen title, the streak and trophies. */}
+      <RetroWindow title={c('Player', 'اللاعب')} ar={ar}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 64, height: 64, borderWidth: 2 * PX, borderColor: RETRO.line, backgroundColor: KITCHEN.pantry.fill, alignItems: 'center', justifyContent: 'center' }}>
+            <Brand kind="mascot" height={48} color={KITCHEN.fridge.line} />
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <AppText numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 18, lineHeight: 23, fontWeight: '800', color: RETRO.text }}>{user?.name?.trim().split(/\s+/)[0] ?? c('Chef', 'الطاهي')}</AppText>
+            <AppText numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 13, lineHeight: 17, color: RETRO.dim }}>{c(...level.title)}</AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><RetroLabel text={tag('LV')} color={RETRO.gold} ar={false} /><Num value={fmt(level.level)} size={3} color={RETRO.gold} ar={ar} label={c(`Level ${level.level}`, `المستوى ${level.level}`)} /></View>
+          </View>
+        </View>
+        <View style={{ gap: 4 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><RetroLabel text={tag('XP')} size={2} color={RETRO.dim} ar={false} /><Num value={`${level.into}/${level.next}`} size={2} color={RETRO.dim} ar={ar} /></View>
+          <SegBar progress={level.progress} color={RETRO.gold} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View accessible accessibilityLabel={c(`${game.streak.days} day streak`, `${game.streak.days} أيام متتالية`)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6, backgroundColor: RETRO.deep, borderWidth: PX, borderColor: RETRO.inner }}>
+            <PixelSprite name="flame" size={32} /><View><Num value={fmt(game.streak.days)} size={3} ar={ar} /><AppText style={{ fontSize: 11, color: RETRO.dim }}>{c('day streak', 'أيام متتالية')}</AppText></View>
+          </View>
+          <View accessible accessibilityLabel={c(`${game.awards.filter(a => a.earned).length} of ${game.awards.length} trophies`, `${game.awards.filter(a => a.earned).length} من ${game.awards.length} كؤوس`)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6, backgroundColor: RETRO.deep, borderWidth: PX, borderColor: RETRO.inner }}>
+            <PixelSprite name="trophy" size={32} /><View><Num value={`${game.awards.filter(a => a.earned).length}/${game.awards.length}`} size={3} ar={ar} /><AppText style={{ fontSize: 11, color: RETRO.dim }}>{c('trophies', 'كؤوس')}</AppText></View>
+          </View>
+        </View>
+        <AppText maxFontSizeMultiplier={1.3} style={{ fontSize: 12, lineHeight: 16, color: RETRO.dim }}>{game.streak.restUsed ? c('Rest day used this week. Log today to keep going.', 'استخدمت يوم الراحة هذا الأسبوع. سجّل اليوم لتستمر.') : c('One rest day a week is on us.', 'يوم راحة واحد في الأسبوع لا يكسر السلسلة.')}</AppText>
+      </RetroWindow>
+
+      {/* All-time stats, like the attributes on a status screen. */}
+      {overview && <RetroWindow title={c('Stats', 'الإحصاءات')} ar={ar}>
+        <StatRow label={c('Meals logged', 'وجبات مسجّلة')} value={fmt(overview.mealCount)} ar={ar} />
+        <StatRow label={c('Days logged', 'أيام مسجّلة')} value={fmt(overview.daysLogged)} ar={ar} />
+        <StatRow label={c('Average energy', 'متوسط الطاقة')} value={fmt(Number(overview.avgCalories) || 0)} note={c('kcal', 'سعرة')} ar={ar} />
+        <StatRow label={c('Average protein', 'متوسط البروتين')} value={fmt(Number(overview.avgProteinG) || 0)} note={c('g', 'غ')} ar={ar} />
+        <StatRow label={c('Average fibre', 'متوسط الألياف')} value={fmt(Number(overview.avgFiberG) || 0)} note={c('g', 'غ')} ar={ar} />
+        <StatRow label={c('Total XP', 'مجموع الخبرة')} value={fmt(level.xp)} ar={ar} />
+      </RetroWindow>}
     </Animated.View>}
 
-    {game && <Animated.View entering={enter(0)}><RingsHero game={game} selected={selected ?? today} today={today} onSelect={date => setSelected(date === today ? null : date)} ar={ar} c={c} /></Animated.View>}
+    {section === 'awards' && game && <Animated.View entering={enter(0)} style={{ gap: 14 }}>
+      <RetroWindow title={c('Daily quests', 'مهام اليوم')} ar={ar}>{questList.filter(q => q.scope === 'daily').map(q => <QuestRow key={q.id} quest={q} ar={ar} />)}</RetroWindow>
+      <RetroWindow title={c('Weekly quests', 'مهام الأسبوع')} ar={ar}>{questList.filter(q => q.scope === 'weekly').map(q => <QuestRow key={q.id} quest={q} ar={ar} />)}</RetroWindow>
+      <RetroWindow title={c('Achievements', 'الإنجازات')} ar={ar}>
+        <AchievementGrid awards={game.awards} ar={ar} title={a => ar ? a.ar[0] : a.en[0]} note={a => ar ? a.ar[1] : a.en[1]} />
+      </RetroWindow>
+    </Animated.View>}
 
-    {game && <Animated.View entering={enter(1)}><Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-      <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft }}><Icon name="flame" size={26} color={colors.accentText} /></View>
-      <View style={uiStyles.grow}>
-        <AppText variant="figure" style={{ fontSize: 28, lineHeight: 32 }}>{game.streak.days} <AppText muted>{c('day streak', game.streak.days === 1 ? 'يوم متتالٍ' : 'أيام متتالية')}</AppText></AppText>
-        <AppText variant="caption" muted>{game.streak.restUsed ? c('Rest day used this week. Log today to keep going.', 'استخدمت يوم الراحة هذا الأسبوع. سجّل اليوم لتستمر.') : c('One rest day a week is on us.', 'يوم راحة واحد في الأسبوع لا يكسر السلسلة.')}</AppText>
-      </View>
-      <View style={{ alignItems: 'center' }}><AppText variant="heading" style={{ fontVariant: ['tabular-nums'] }}>{game.awards.filter(a => a.earned).length}/{game.awards.length}</AppText><AppText variant="caption" muted>{c('awards', 'أوسمة')}</AppText></View>
-    </Card></Animated.View>}
-
-    {game && <Animated.View entering={enter(2)}><Block icon="award" title={c('Awards', 'الأوسمة')}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {game.awards.map(a => <Medal key={a.id} award={a} title={ar ? a.ar[0] : a.en[0]} note={a.earned ? (ar ? a.ar[1] : a.en[1]) : c(`${a.have} / ${a.need}`, `${a.have} من ${a.need}`)}
-          color={medalColor(a)[0]} onColor={medalColor(a)[1]} muted={colors.surfaceMuted} ink={colors.textSecondary} />)}
-      </View>
-    </Block></Animated.View>}
-
-    <View style={{ gap: 4 }}><SectionHeader title={c('Trends', 'الاتجاهات')} />{finding ? <AppText muted>{finding}</AppText> : null}</View>
-    <TextTabs tabs={tabs} value={period} onChange={key => setPeriod(key as Period)} rtl={ar} />
-    <DataNotice {...state} />
-    {view && !loggedCount && <EmptyState title={c('Nothing here yet.', 'لا شيء هنا بعد.')} description={c('Cook a recipe in Remi or log food you ate out, and your days fill in.', 'اطبخ وصفة في ريمي أو سجّل طعامًا أكلته خارج المنزل، وستمتلئ أيامك.')} />}
+    {section === 'trends' && <>
+    <RetroTabs tabs={tabs as { key: Period; label: string }[]} value={period} onChange={setPeriod} />
+    {finding ? <AppText style={{ color: KITCHEN.ink, fontWeight: '600' }}>{finding}</AppText> : null}
+    {view && !loggedCount && <RetroWindow title={c('Nothing here yet', 'لا شيء هنا بعد')} ar={ar}><AppText style={{ color: RETRO.dim }}>{c('Cook a recipe in Remi or log food you ate out, and your days fill in.', 'اطبخ وصفة في ريمي أو سجّل طعامًا أكلته خارج المنزل، وستمتلئ أيامك.')}</AppText></RetroWindow>}
 
     {view && loggedCount > 0 && <>
-      {/* The answer: calories against the goal, then how the days went. */}
-      <Animated.View entering={enter(0)}><Card style={{ gap: 14 }}>
-        <AppText variant="caption" muted>{view.kind === 'today' ? c('Eaten today', 'المتناول اليوم') : c('Average per logged day', 'المتوسط لكل يوم مسجّل')}</AppText>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-          <AppText variant="figure">{n(headline)}</AppText>
-          <AppText muted>{c('kcal', 'سعرة')}</AppText>
-        </View>
-        {target ? <ProgressBar value={headline} max={target} color={colors.primary} start="0" end={c(`Goal ${n(target)}`, `الهدف ${n(target)}`)} over={c(`${n(headline - target)} over`, `+${n(headline - target)}`)} />
+      <Animated.View entering={enter(0)}><RetroWindow title={c('Energy', 'الطاقة')} ar={ar} sprite="bread">
+        <AppText style={{ fontSize: 12, color: RETRO.dim }}>{view.kind === 'today' ? c('Eaten today', 'المتناول اليوم') : c('Average per logged day', 'المتوسط لكل يوم مسجّل')}</AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}><Num value={fmt(headline)} size={5} ar={ar} /><AppText style={{ fontSize: 14, color: RETRO.dim }}>{c('kcal', 'سعرة')}</AppText></View>
+        {target ? <View style={{ gap: 4 }}><SegBar progress={headline / target} color={headline > target * 1.1 ? RING.fuel : RETRO.gold} /><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Num value="0" size={1.5} color={RETRO.dim} ar={ar} /><Num value={`${c('GOAL', 'الهدف')} ${fmt(target)}`} size={1.5} color={RETRO.dim} ar={ar} /></View></View>
           : <Button label={c('Set a calorie goal', 'حدّد هدف السعرات')} variant="text" onPress={() => router.push('/health')} />}
-        {(view.kind === 'week' || view.kind === 'month') && <ColumnChart color={colors.primary} target={target}
+        {(view.kind === 'week' || view.kind === 'month') && <PixelColumns color={RETRO.gold} target={target}
           values={view.summary.days.map(d => d?.calories ?? null)} labels={view.summary.dates.map((d, i) => dayLabel(d, i, view.summary.dates.length))}
-          label={c('Calories per day', 'السعرات لكل يوم')} rtl={ar} />}
-        {view.kind === 'all' && <ColumnChart color={colors.primary} target={target} values={view.months.map(m => m.calories)}
+          label={c('Calories per day', 'السعرات لكل يوم')} />}
+        {view.kind === 'all' && <PixelColumns color={RETRO.gold} target={target} values={view.months.map(m => m.calories)}
           labels={view.months.map((m, i) => i % 2 === 1 ? new Date(`${m.month}-15T12:00:00`).toLocaleDateString(ar ? 'ar' : 'en', { month: 'short' }) : null)}
-          label={c('Average calories per logged day, by month', 'متوسط السعرات لكل يوم مسجّل، حسب الشهر')} rtl={ar} />}
-      </Card></Animated.View>
+          label={c('Average calories per logged day, by month', 'متوسط السعرات لكل يوم مسجّل، حسب الشهر')} />}
+      </RetroWindow></Animated.View>
 
-      {/* Where the energy came from. */}
-      <Animated.View entering={enter(1)}><Block icon="recipe" title={c('Macros', 'العناصر الغذائية')}>
-        {share && <ShareBar parts={[{ value: share.protein, color: series.protein }, { value: share.carbs, color: series.carbs }, { value: share.fat, color: series.fat }]} />}
+      <Animated.View entering={enter(1)}><RetroWindow title={c('Macros', 'العناصر الغذائية')} ar={ar} sprite="drumstick">
+        {share && <View style={{ flexDirection: 'row', height: 14, borderWidth: PX, borderColor: RETRO.line }}>
+          {(['protein', 'carbs', 'fat'] as const).map(k => <View key={k} style={{ flex: Math.max(0.01, share[k]), backgroundColor: macroColor[k] }} />)}
+        </View>}
         {([['protein', c('Protein', 'البروتين'), avg!.proteinG, share?.protein], ['carbs', c('Carbs', 'الكربوهيدرات'), avg!.carbsG, share?.carbs], ['fat', c('Fat', 'الدهون'), avg!.fatG, share?.fat]] as const).map(([key, name, grams, pct]) =>
-          <Property key={key} dot={series[key]} label={name} value={g(grams)} note={pct !== undefined ? `${pct}%` : undefined} />)}
-        {view.goal.proteinTargetG ? <ProgressBar value={avg!.proteinG} max={view.goal.proteinTargetG} color={series.protein} start={c('Protein', 'البروتين')} end={c(`Goal ${view.goal.proteinTargetG} g`, `الهدف ${view.goal.proteinTargetG} غ`)} /> : null}
-      </Block></Animated.View>
+          <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ width: 3 * PX, height: 3 * PX, backgroundColor: macroColor[key] }} />
+            <View style={{ flex: 1 }}><StatRow label={name} value={g(grams)} note={pct !== undefined ? `${pct}%` : undefined} ar={ar} /></View>
+          </View>)}
+        {view.goal.proteinTargetG ? <View style={{ gap: 4 }}><AppText style={{ fontSize: 12, color: RETRO.dim }}>{c(`Protein goal ${view.goal.proteinTargetG} g`, `هدف البروتين ${view.goal.proteinTargetG} غ`)}</AppText><SegBar progress={avg!.proteinG / view.goal.proteinTargetG} color={macroColor.protein} /></View> : null}
+      </RetroWindow></Animated.View>
 
-      {/* The rest of the day's story, as properties. */}
-      <Animated.View entering={enter(2)}><Block icon="calendar" title={c('Habits', 'العادات')}>
-        {view.kind !== 'today' && view.kind !== 'all' && <Property label={c('Days logged', 'الأيام المسجّلة')} value={`${loggedCount} / ${view.summary.dates.length}`} />}
-        <Property label={c('Meals', 'الوجبات')} value={n(view.kind === 'all' ? view.meals : view.summary.meals)} />
-        {data && <Property label={c('Streak', 'أيام متتالية')} value={c(`${streak(data.days, today)} ${streak(data.days, today) === 1 ? 'day' : 'days'}`, `${streak(data.days, today)} ${streak(data.days, today) === 1 ? 'يوم' : 'أيام'}`)} />}
-        {view.kind !== 'all' && view.summary.best && <Property label={c('Closest to goal', 'الأقرب للهدف')} value={`${new Date(`${view.summary.best.date}T12:00:00`).toLocaleDateString(ar ? 'ar' : 'en', { weekday: 'short', day: 'numeric', month: 'short' })} · ${n(view.summary.best.calories)} ${c('kcal', 'سعرة')}`} />}
-        <Property label={c('Fibre', 'الألياف')} value={g(avg!.fiberG)} />
-        <Property label={c('Sugar', 'السكر')} value={g(avg!.sugarG)} />
-        <Property label={c('Sodium', 'الصوديوم')} value={mg(avg!.sodiumMg)} />
-      </Block></Animated.View>
+      <Animated.View entering={enter(2)}><RetroWindow title={c('Habits', 'العادات')} ar={ar} sprite="flame">
+        {view.kind !== 'today' && view.kind !== 'all' && <StatRow label={c('Days logged', 'الأيام المسجّلة')} value={`${loggedCount}/${view.summary.dates.length}`} ar={ar} />}
+        <StatRow label={c('Meals', 'الوجبات')} value={fmt(view.kind === 'all' ? view.meals : view.summary.meals)} ar={ar} />
+        {data && <StatRow label={c('Streak', 'أيام متتالية')} value={fmt(streak(data.days, today))} note={c('days', 'أيام')} ar={ar} />}
+        {view.kind !== 'all' && view.summary.best && <StatRow label={c('Closest to goal', 'الأقرب للهدف')} value={fmt(view.summary.best.calories)} note={new Date(`${view.summary.best.date}T12:00:00`).toLocaleDateString(ar ? 'ar' : 'en', { weekday: 'short', day: 'numeric' })} ar={ar} />}
+        <StatRow label={c('Fibre', 'الألياف')} value={g(avg!.fiberG)} ar={ar} />
+        <StatRow label={c('Sugar', 'السكر')} value={g(avg!.sugarG)} ar={ar} />
+        <StatRow label={c('Sodium', 'الصوديوم')} value={mg(avg!.sodiumMg)} ar={ar} />
+      </RetroWindow></Animated.View>
 
-      {/* Day by day, newest first: a small table, like a database view. */}
-      {(view.kind === 'week' || view.kind === 'month') && <Animated.View entering={enter(3)}><Block icon="list" title={c('Daily log', 'السجل اليومي')}>
+      {(view.kind === 'week' || view.kind === 'month') && <Animated.View entering={enter(3)}><RetroWindow title={c('Daily log', 'السجل اليومي')} ar={ar} sprite="plate">
         <TableRow cells={[c('Day', 'اليوم'), c('kcal', 'سعرة'), c('Protein', 'بروتين'), c('Meals', 'وجبات')]} header />
         {[...view.summary.logged].reverse().slice(0, allRows ? undefined : 7).map(d =>
           <TableRow key={d.date} cells={[new Date(`${d.date}T12:00:00`).toLocaleDateString(ar ? 'ar' : 'en', { weekday: 'short', day: 'numeric', month: 'short' }), n(d.calories), g(d.proteinG), String(d.mealCount)]}
             highlight={target ? Math.abs(d.calories - target) > target * 0.1 : false} />)}
         {view.summary.logged.length > 7 && <Button label={allRows ? c('Show fewer', 'عرض أقل') : c(`Show all ${view.summary.logged.length}`, `عرض الكل (${view.summary.logged.length})`)} variant="text" onPress={() => setAllRows(!allRows)} />}
-      </Block></Animated.View>}
+      </RetroWindow></Animated.View>}
     </>}
 
     {/* Health: weight and body, under every period. */}
-    {data && <Animated.View entering={enter(4)}><Block icon="health" title={c('Health', 'الصحة')}>
+    {data && <Animated.View entering={enter(4)}><RetroWindow title={c('Health', 'الصحة')} ar={ar} sprite="apple">
       {trend ? <>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-          <AppText variant="figure" style={{ fontSize: 26, lineHeight: 30 }}>{kg(trend.latest)}</AppText>
-          {trend.change !== null && <AppText variant="caption" style={{ color: goodChange(trend.change) === true ? colors.successText : goodChange(trend.change) === false ? colors.accentText : colors.textSecondary }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+          <Num value={String(trend.latest)} size={4} ar={ar} /><AppText style={{ fontSize: 14, color: RETRO.dim }}>{c('kg', 'كغ')}</AppText>
+          {trend.change !== null && <AppText style={{ fontSize: 12, color: goodChange(trend.change) === true ? '#8CCB9A' : goodChange(trend.change) === false ? RING.fuel : RETRO.dim }}>
             {`${trend.change > 0 ? '+' : ''}${kg(trend.change)} ${windowStart ? c('in this period', 'في هذه الفترة') : c('since your first weigh-in', 'منذ أول وزن')}`}</AppText>}
         </View>
-        <LineChart color={series.protein} unit={c('kg', 'كغ')} label={c('Weight over time', 'الوزن مع الوقت')}
-          points={(windowStart && trend.points.length >= 2 ? trend.points : data.weights).map(w => ({ t: Date.parse(w.measuredAt), v: w.weightKg }))} />
-      </> : <AppText muted>{c('Add your weight in Nutrition & preferences to follow it here.', 'أضف وزنك في التغذية والتفضيلات لتتابعه هنا.')}</AppText>}
-      {body && <Property label="BMI" value={String(body.value)} note={bandNames[body.band]} />}
-      <Property label={c('Goal', 'الهدف')} value={profileGoal ? c(...goalNames[profileGoal]) : c('Not set', 'غير محدد')} />
-      {data.profile.goal?.targetWeightKg && <Property label={c('Target weight', 'الوزن المستهدف')} value={kg(Number(data.profile.goal.targetWeightKg))} />}
-      <Property label={c('Allergies', 'الحساسيات')} value={String(data.profile.allergies.length)} />
-      <Property label={c('Health conditions', 'الحالات الصحية')} value={String(data.profile.healthConditions.length)} />
+        <PixelColumns color="#8CCB9A" target={data.profile.goal?.targetWeightKg ? Number(data.profile.goal.targetWeightKg) : null} height={80}
+          values={(windowStart && trend.points.length >= 2 ? trend.points : data.weights).slice(-14).map(w => w.weightKg)} labels={[]} label={c('Weight over time', 'الوزن مع الوقت')} />
+      </> : <AppText style={{ color: RETRO.dim }}>{c('Add your weight in Nutrition & preferences to follow it here.', 'أضف وزنك في التغذية والتفضيلات لتتابعه هنا.')}</AppText>}
+      {body && <StatRow label="BMI" value={String(body.value)} note={bandNames[body.band]} ar={ar} />}
+      <StatRow label={c('Goal', 'الهدف')} value={profileGoal ? c(...goalNames[profileGoal]) : c('Not set', 'غير محدد')} ar />
+      {data.profile.goal?.targetWeightKg && <StatRow label={c('Target weight', 'الوزن المستهدف')} value={kg(Number(data.profile.goal.targetWeightKg))} ar={ar} />}
+      <StatRow label={c('Allergies', 'الحساسيات')} value={String(data.profile.allergies.length)} ar={ar} />
+      <StatRow label={c('Health conditions', 'الحالات الصحية')} value={String(data.profile.healthConditions.length)} ar={ar} />
       <Button label={c('Edit in Nutrition & preferences', 'تعديل في التغذية والتفضيلات')} variant="text" onPress={() => router.push('/health')} />
-    </Block></Animated.View>}
+    </RetroWindow></Animated.View>}
+    </>}
 
-    {/* A callout, Notion-style: where the numbers come from. */}
-    <View style={{ flexDirection: 'row', gap: 10, padding: 14, borderRadius: radii.md, backgroundColor: colors.surfaceMuted }}>
-      <Icon name="info" size={18} color={colors.textSecondary} />
-      <AppText variant="caption" muted style={uiStyles.grow}>{c('Totals come from meals you cook or log in Remi, using USDA values per ingredient. Days with nothing logged are left out of averages. Not medical advice.', 'الإجماليات من الوجبات التي تطبخها أو تسجّلها في ريمي، بقيم وزارة الزراعة الأمريكية لكل مكوّن. الأيام بلا تسجيل لا تدخل في المتوسطات. ليست نصيحة طبية.')}</AppText>
-    </View>
-  </Screen></View>;
-}
-
-/** A titled block on a card: an icon and heading, then its rows, the way a Notion page stacks blocks. */
-function Block({ icon, title, children }: { icon: IconName; title: string; children: React.ReactNode }) {
-  const { colors } = useRemyTheme();
-  return <Card style={{ gap: 12 }}>
-    <View style={[uiStyles.row, { gap: 8 }]}><Icon name={icon} size={18} color={colors.textSecondary} /><AppText variant="heading">{title}</AppText></View>
-    {children}
-  </Card>;
-}
-/** A property row: grey label on the leading side, the value on the trailing side, a hairline between rows. */
-function Property({ label, value, note, dot }: { label: string; value: string; note?: string; dot?: string }) {
-  const { colors } = useRemyTheme();
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36, borderTopWidth: 1, borderColor: colors.divider, paddingTop: 8 }}>
-    {dot && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />}
-    <AppText muted style={uiStyles.grow}>{label}</AppText>
-    {note && <AppText variant="caption" muted>{note}</AppText>}
-    <AppText variant="label" style={{ fontVariant: ['tabular-nums'] }}>{value}</AppText>
+    {/* A paper note on the wall: where the numbers come from. */}
+    <PixelPanel colors={KITCHEN.inside} style={{ flexDirection: 'row', gap: 10, padding: 12 }}>
+      <Icon name="info" size={18} color="#4A5285" />
+      <AppText variant="caption" style={[uiStyles.grow, { color: '#4A5285' }]}>{c('Totals come from meals you cook or log in Remi, using USDA values per ingredient. Days with nothing logged are left out of averages. XP, levels and quests reward logging and balance, never eating less. Not medical advice.', 'الإجماليات من الوجبات التي تطبخها أو تسجّلها في ريمي، بقيم وزارة الزراعة الأمريكية لكل مكوّن. الأيام بلا تسجيل لا تدخل في المتوسطات. الخبرة والمستويات والمهام تكافئ التسجيل والتوازن، لا تقليل الطعام. ليست نصيحة طبية.')}</AppText>
+    </PixelPanel>
+    </ScrollView>
   </View>;
 }
+
+/** A table row in a menu window: white figures on navy, the over-goal days in pink. */
 function TableRow({ cells, header, highlight }: { cells: string[]; header?: boolean; highlight?: boolean }) {
-  const { colors } = useRemyTheme();
-  return <View style={{ flexDirection: 'row', minHeight: header ? 28 : 36, alignItems: 'center', borderTopWidth: header ? 0 : 1, borderColor: colors.divider }}>
-    {cells.map((cell, i) => <AppText key={i} variant={header ? 'caption' : 'body'} muted={header}
-      style={{ flex: i === 0 ? 2 : 1, textAlign: i === 0 ? undefined : 'right', fontVariant: ['tabular-nums'], ...(highlight && i === 1 ? { color: colors.accentText } : {}) }}>{cell}</AppText>)}
-  </View>;
-}
-
-type Game = { goal: { calorieTarget: number | null; proteinTargetG: number | null }; byDate: Map<string, DayTotals>; week: { date: string; rings: ReturnType<typeof ringsFor> }[]; today: ReturnType<typeof ringsFor> };
-/**
- * The rings on a night panel, like a watch face: big rings for the chosen day with their numbers beside them, then the
- * week as small rings to tap through. The panel stays dark in both themes so the ring colours glow.
- */
-function RingsHero({ game, selected, today, onSelect, ar, c }: { game: Game; selected: string; today: string; onSelect: (date: string) => void; ar: boolean; c: (en: string, arabic: string) => string }) {
-  const { colors } = useRemyTheme(); const ringColors = useRingColors();
-  const ink = colors.onHero, mist = colors.onHeroMuted;
-  const rings = game.week.find(d => d.date === selected)?.rings ?? game.today;
-  const fmt = (v: number) => Math.round(v).toLocaleString('en');
-  const names: Record<RingKey, string> = { fuel: c('Fuel', 'الطاقة'), protein: c('Protein', 'البروتين'), fibre: c('Fibre', 'الألياف') };
-  const unit = (key: RingKey) => key === 'fuel' ? (game.goal.calorieTarget ? c('kcal', 'سعرة') : c('meals', 'وجبات')) : c('g', 'غ');
-  const dayName = selected === today ? c('Today', 'اليوم') : new Date(`${selected}T12:00:00`).toLocaleDateString(ar ? 'ar' : 'en', { weekday: 'long', day: 'numeric', month: 'short' });
-  // The rings live on the app's hero surface (lemon in light, cobalt in dark), like Home's header.
-  return <View style={{ backgroundColor: colors.hero, borderRadius: 28, padding: 20, gap: 20 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-      <ActivityRings key={selected} rings={rings} size={148} stroke={17} label={rings.map(r => `${names[r.key]} ${fmt(r.value)} / ${fmt(r.target)}`).join(', ')} />
-      <View style={{ flex: 1, gap: 12 }}>
-        <AppText variant="caption" style={{ color: mist }}>{dayName}</AppText>
-        {rings.map(r => <View key={r.key} style={{ gap: 1 }}>
-          {/* The ring's colour lives in its dot; the words stay in ink so they read on the hero. */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: ringColors[r.key] }} />
-            <AppText variant="label" style={{ color: ink, fontSize: 14 }}>{names[r.key]}</AppText>{r.closed ? <Icon name="check" size={14} color={ink} strokeWidth={2.4} /> : r.over ? <AppText variant="label" style={{ color: ink, fontSize: 14 }}>{c(' · over', ' · تجاوز')}</AppText> : null}
-          </View>
-          <AppText variant="figure" style={{ color: ink, fontSize: 22, lineHeight: 26 }}>{fmt(r.value)}<AppText style={{ color: mist, fontSize: 14 }}>{` / ${fmt(r.target)} ${unit(r.key)}`}</AppText></AppText>
-        </View>)}
-      </View>
-    </View>
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      {game.week.map(d => { const on = d.date === selected;
-        return <Pressable key={d.date} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={new Date(`${d.date}T12:00:00`).toLocaleDateString(ar ? 'ar' : 'en', { weekday: 'long' })}
-          onPress={() => { if (!on) feedback.select(); onSelect(d.date); }} hitSlop={4}
-          style={{ alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 4, borderRadius: 14, backgroundColor: on ? `${ink}1A` : 'transparent' }}>
-          <AppText variant="caption" style={{ color: on ? ink : mist, fontSize: 12 }}>{new Date(`${d.date}T12:00:00`).toLocaleDateString(ar ? 'ar' : 'en', { weekday: 'narrow' })}</AppText>
-          <ActivityRings rings={d.rings} size={34} stroke={4} animate={false} />
-        </Pressable>; })}
-    </View>
+  return <View style={{ flexDirection: 'row', minHeight: header ? 26 : 34, alignItems: 'center', borderTopWidth: header ? 0 : 1, borderColor: RETRO.inner }}>
+    {cells.map((cell, i) => <AppText key={i} maxFontSizeMultiplier={1.3}
+      style={{ flex: i === 0 ? 2 : 1, textAlign: i === 0 ? undefined : 'right', fontSize: header ? 12 : 14, fontWeight: header ? '700' : '400', color: header ? RETRO.dim : highlight && i === 1 ? STAT.fuel.color : RETRO.text, fontVariant: ['tabular-nums'] }}>{cell}</AppText>)}
   </View>;
 }

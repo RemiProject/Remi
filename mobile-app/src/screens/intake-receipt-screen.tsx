@@ -9,6 +9,8 @@ import { useAuth } from '@/providers/auth-provider';
 import { useLanguage } from '@/providers/language-provider';
 import { useBackendKitchen } from '@/providers/backend-kitchen-provider';
 import { parseReceipt, type ReceiptParse } from '@/domain/receipt-parser';
+import { parseSpokenItems } from '@/domain/spoken-items';
+import { VoiceInput } from '@/components/voice-input';
 import { amountValid, buildReview, groupByCategory, probableExpiry, RECEIPT_UNITS, submission, withFood, type ReceiptFoodOption, type ReviewLine, type Storage } from '@/domain/receipt-review';
 import { matchReceiptItems, receiveReceipt } from '@/services/receipt-api';
 import { scanReceipt } from '@/services/receipt-ocr';
@@ -62,9 +64,15 @@ function ReceiptBody() {
     try { await work(); } catch (failure) { setError(state === 'adding' ? t.saveFailed : state === 'saving' ? intakeError(failure) : t.matchFailed); }
     finally { guard.current = false; setBusy(''); }
   };
-  const review = async (printed: string[]) => {
-    const parse = parseReceipt(printed);
-    if (!parse.items.length) { setNotice(t.noFood); setShowTyped(true); setTyped(printed.join('\n')); return; }
+  const review = async (printed: string[]) => reviewParse(parseReceipt(printed), printed.join('\n'));
+  /** Typed text: receipt lines when it has prices, otherwise a plain list ("2 tomatoes, milk") read like speech. */
+  const reviewTyped = async (text: string) => {
+    const parse = parseReceipt(text.split(/\r?\n/));
+    return reviewParse(parse.items.length ? parse : parseSpokenItems(text.replace(/\r?\n/g, ', ')), text);
+  };
+  /** Receipt rows and spoken lists both arrive here as receipt-shaped items. */
+  const reviewParse = async (parse: ReceiptParse, text: string) => {
+    if (!parse.items.length) { setNotice(t.noFood); setShowTyped(true); setTyped(text); return; }
     setBusy('matching');
     const matches = await matchReceiptItems(parse.items.map(item => item.name));
     setLines(buildReview(parse, matches)); key.current = newKey();
@@ -106,11 +114,14 @@ function ReceiptBody() {
       <Button label={uploadedRef === photoRef && photoRef ? (ar ? 'حُفظت الصورة' : 'Image saved') : (ar ? 'حفظ صورة الإيصال' : 'Save receipt image')} variant="secondary" disabled={!photoRef || busy !== '' || picking || uploadedRef === photoRef}
         onPress={() => { void run('saving', async () => { if (photoRef) { await uploadKitchenImage(photoRef, 'RECEIPT'); setUploadedRef(photoRef); setNotice(ar ? 'حُفظت الصورة في أرشيف صور الأسرة.' : 'Saved to your household image archive.'); } }); }} />
     </View>
+    <VoiceInput prompt={ar ? 'قل ما اشتريته' : 'Say what you bought'} disabled={busy !== '' || picking}
+      example={ar ? 'مثال: «كيلو طماطم و٢ لتر لبن وعلبة جبنة»' : 'For example: "two kilos of tomatoes, a litre of milk and some basil"'}
+      onResult={text => { void run('matching', () => reviewParse(parseSpokenItems(text), text)); }} />
     {notice !== '' && <AppText accessibilityLiveRegion="polite">{notice}</AppText>}
     {error !== '' && <AppText accessibilityRole="alert">{error}</AppText>}
     {!showTyped ? <Button label={t.typeInstead} variant="text" onPress={() => setShowTyped(true)} /> : <>
       <FormField label={t.typeLabel} hint={t.typeHint} value={typed} onChangeText={setTyped} multiline editable={busy === ''} />
-      <Button label={busy === 'matching' ? t.matching : t.readText} variant="secondary" disabled={!typed.trim() || busy !== ''} onPress={() => { void run('matching', () => review(typed.split(/\r?\n/))); }} />
+      <Button label={busy === 'matching' ? t.matching : t.readText} variant="secondary" disabled={!typed.trim() || busy !== ''} onPress={() => { void run('matching', () => reviewTyped(typed)); }} />
     </>}
   </>;
 }

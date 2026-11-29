@@ -20,6 +20,12 @@ import { backendExpiryDays, backendFoodName, backendKitchenView, backendQuantity
 import { useRemyTheme } from '@/theme/provider';
 import HomeScreen from './home-screen';
 import { BackendHomeRecipeIdeas } from './backend-home-recipe-ideas';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { KitchenRoom } from '@/components/kitchen/kitchen-scene';
+import { placeOf, placeSummary, toUseFirst } from '@/domain/kitchen-places';
+import { kitchenSceneMessages } from '@/i18n/kitchen-scene';
+
+const VIEW_KEY = 'remi.kitchen.view';
 
 function useLabels() {
   const { language } = useLanguage();
@@ -67,7 +73,8 @@ function BackendFoodRow({ item, divider }: { item: InventoryReadItem; divider?: 
   </ActionRow>;
 }
 
-export function BackendKitchenScreen() {
+/** `initialView` is for tests; people get the drawn kitchen until they switch to the list, which is then remembered. */
+export function BackendKitchenScreen({ initialView = 'list' }: { initialView?: 'scene' | 'list' } = {}) {
   const { items, status, today, owner, additionNotice, additionNoticeKind, dismissAdded } = useBackendKitchen();
   const { language, t, rtl } = useLabels();
   const { colors } = useRemyTheme();
@@ -76,6 +83,12 @@ export function BackendKitchenScreen() {
   const [storage, setStorage] = useState('all');
   const [sort, setSort] = useState<'name' | 'expiry'>('expiry');
   const [priority, setPriority] = useState(false);
+  // Start with a scannable list; remember the optional room view.
+  const [view, setView] = useState<'scene' | 'list'>(initialView);
+  useEffect(() => { void AsyncStorage.getItem(VIEW_KEY).then(saved => { if (saved === 'list' || saved === 'scene') setView(saved); }).catch(() => {}); }, []);
+  const switchView = () => { const next = view === 'scene' ? 'list' : 'scene'; setView(next); void AsyncStorage.setItem(VIEW_KEY, next).catch(() => {}); };
+  const scene = kitchenSceneMessages[language];
+  const days = (item: InventoryReadItem) => backendExpiryDays(item, today);
   useFocusEffect(useCallback(() => {
     if (additionNotice == null || !owner) return;
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -84,13 +97,28 @@ export function BackendKitchenScreen() {
   }, [additionNotice, dismissAdded, owner]));
   const visible = backendKitchenView(items, query, storage, sort, priority, today, language);
   const storages = [...new Map(items.map(item => [item.storageId ?? item.backendStorageLocation, backendStorageLabel(item, language)])).entries()];
+  // The kitchen as a whole room, edge to edge, once there is food to show; empty, loading and error states keep the plain page.
+  if (view === 'scene' && status === 'ready' && items.length > 0) {
+    const results = query.trim() ? backendKitchenView(items, query, 'all', 'expiry', false, today, language) : [];
+    const notice = additionNotice != null && owner ? (additionNoticeKind === 'updated' ? stockActionMessages[language].updated : backendAddFoodMessages[language].added) : null;
+    const summary = placeSummary(items, days);
+    // The sign counts foods (stacks), the same way the places do, not batches.
+    return <KitchenRoom summary={summary} useFirst={toUseFirst(items, days)} days={days} language={language} total={Object.values(summary).reduce((n, place) => n + place.count, 0)}
+      query={query} onQuery={setQuery} results={results} notice={notice}
+      onOpen={place => router.push({ pathname: '/place/[place]', params: { place } })}
+      onPick={item => router.push({ pathname: '/place/[place]', params: { place: placeOf(item), item: item.id } })}
+      onList={switchView} onAdd={() => router.push('/food/manual')} />;
+  }
   return <Screen rtl={rtl} scrollRef={scrollRef}><PageHeader title={language === 'ar' ? 'مطبخي' : 'My kitchen'} subtitle={status === 'ready' ? `${inventoryNumberLabel(items.length.toLocaleString(language), language)} ${t.saved}` : undefined} subtitleDirection={rtl ? 'rtl' : undefined}
     action={<Button label={t.add} icon="add" disabled={status !== 'ready'} onPress={() => router.push('/food/manual')} />} />
     {additionNotice != null && owner && <Card style={{ backgroundColor: colors.successSurface }}><AppText accessibilityLiveRegion="polite" style={{ color: colors.successText }}>{additionNoticeKind === 'updated' ? stockActionMessages[language].updated : backendAddFoodMessages[language].added}</AppText></Card>}
     <BackendKitchenState />
     {status === 'ready' && <>
       {items.length === 0 ? <EmptyState title={t.empty} description={t.emptyBody} /> : <>
-        <SearchField value={query} onChangeText={setQuery} placeholder={t.search} accessibilityLabel={t.search} style={{ textAlign: rtl ? 'right' : 'left' }} />
+        <View style={[uiStyles.row, { gap: spacing.sm }]}>
+          <View style={uiStyles.grow}><SearchField value={query} onChangeText={setQuery} placeholder={t.search} accessibilityLabel={t.search} style={{ textAlign: rtl ? 'right' : 'left' }} /></View>
+          <Button label={view === 'scene' ? scene.list : scene.kitchen} icon={view === 'scene' ? 'list' : 'kitchen'} variant="text" onPress={switchView} />
+        </View>
           {/* Where it is kept, as the same text tabs the cookbook uses; then how to order it, in one row. */}
           <View style={{ gap: spacing.xs }}>
             <TextTabs tabs={[{ key: 'all', label: t.all }, ...storages.map(([key, label]) => ({ key, label }))]} value={storage} onChange={setStorage} rtl={rtl} />

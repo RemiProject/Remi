@@ -1,10 +1,12 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, usePathname } from 'expo-router';
 import { useAuth } from '@/providers/auth-provider';
 import { useOnboarding } from '@/providers/onboarding-provider';
 import { Tabs, TabList, TabTrigger, TabSlot, type TabTriggerSlotProps } from 'expo-router/ui';
 import { Keyboard, Platform, Pressable, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { useEffect, useState, type ComponentRef, type Ref } from 'react';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+// The Kitchen is a room drawn edge to edge: the status bar strip takes its wall colour.
+import { KITCHEN } from '@/components/kitchen/pixel';
 import { GlassView, isGlassEffectAPIAvailable } from 'expo-glass-effect';
 import { BlurView } from 'expo-blur';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -112,6 +114,7 @@ export default function TabLayout() {
   const onboarding = useOnboarding();
   const { width } = useWindowDimensions();
   const [keyboardUp, setKeyboardUp] = useState(false);
+  const pathname = usePathname(); const insets = useSafeAreaInsets();
   // The bar steps aside while the keyboard is up, so it never covers the field being typed in.
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardUp(true));
@@ -123,11 +126,13 @@ export default function TabLayout() {
   const tablet = width >= layout.tabletBreakpoint;
   const side = tablet ? Math.max(24, (width - 520) / 2) : 14;
   return <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, width: '100%', maxWidth: '100%', overflow: 'hidden', backgroundColor: colors.background }}>
+    <View pointerEvents="none" testID="tab-status-background" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: pathname === '/' ? colors.hero : pathname === '/kitchen' || pathname === '/nutrition' ? KITCHEN.wall : colors.background }} />
     <TabBarClearance.Provider value={TAB_BAR_CLEARANCE}><Tabs style={{ flex: 1, width: '100%', minWidth: 0 }}><TabSlot style={{ flex: 1, width: '100%', minWidth: 0 }} />
       <TabList pointerEvents={keyboardUp ? 'none' : 'auto'} style={barStyle(colors, side, ar, keyboardUp)}>
         <GlassMaterial colors={colors} mode={mode} />
         <TabTrigger name="home" href="/" asChild><TabButton icon="home">{ar ? 'الرئيسية' : 'Home'}</TabButton></TabTrigger>
         <TabTrigger name="kitchen" href="/kitchen" asChild><TabButton icon="kitchen">{ar ? 'المطبخ' : 'Kitchen'}</TabButton></TabTrigger>
+        <TabTrigger name="plan" href="/plan" asChild><TabButton icon="calendar">{ar ? 'الخطة' : 'Plan'}</TabButton></TabTrigger>
         <QuickAddButton label={ar ? 'إضافة سريعة' : 'Quick add'} />
         <TabTrigger name="nutrition" href="/nutrition" asChild><TabButton icon="nutrition">{ar ? 'التغذية' : 'Nutrition'}</TabButton></TabTrigger>
         <TabTrigger name="more" href="/more" asChild><TabButton icon="more">{ar ? 'المزيد' : 'More'}</TabButton></TabTrigger>

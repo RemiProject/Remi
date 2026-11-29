@@ -190,6 +190,7 @@ model Product {
   packageSize       Decimal             @db.Decimal(12, 3)
   packageUnit       Unit
   archivedAt        DateTime?           @db.Timestamptz(6)
+  label             Json?               @db.JsonB
   InventoryItem     InventoryItem[]
   food              Food                @relation(fields: [foodId], references: [id], onUpdate: NoAction)
   sources           ProductSource[]
@@ -198,6 +199,14 @@ model Product {
 
   @@unique([id, foodId], map: "Product_id_food_uq")
   @@index([foodId], map: "Product_food_ix")
+}
+
+/// Barcodes looked up outside the curated catalogue (Open Food Facts), cached once fetched. See migration 0035.
+model ProductLookup {
+  barcode   String   @id
+  found     Boolean
+  payload   Json?    @db.JsonB
+  fetchedAt DateTime @default(now()) @db.Timestamptz(6)
 }
 
 model ProductSource {

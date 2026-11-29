@@ -78,3 +78,39 @@ export class ReceiveReceiptResultType {
   @Field() replayed!: boolean;
   @Field(() => [ReceivedReceiptItemType]) items!: ReceivedReceiptItemType[];
 }
+
+export enum BarcodeSource { REMI = 'REMI', OPEN_FOOD_FACTS = 'OPEN_FOOD_FACTS' }
+registerEnumType(BarcodeSource, { name: 'BarcodeSource' });
+
+/** What a packaged product's own label says, per 100 g or 100 ml. Fields the label leaves out are null, never 0. */
+@ObjectType()
+export class BarcodeLabelType {
+  /** "100g" or "100ml". */
+  @Field() per!: string;
+  @Field(() => Float, { nullable: true }) calories?: number;
+  @Field(() => Float, { nullable: true }) proteinG?: number;
+  @Field(() => Float, { nullable: true }) carbsG?: number;
+  @Field(() => Float, { nullable: true }) fatG?: number;
+  @Field(() => Float, { nullable: true }) fiberG?: number;
+  @Field(() => Float, { nullable: true }) sugarG?: number;
+  @Field(() => Float, { nullable: true }) sodiumMg?: number;
+  @Field(() => Float, { nullable: true }) servingG?: number;
+  /** Credit line to show with the values, e.g. "Open Food Facts (ODbL)". */
+  @Field(() => String, { nullable: true }) source?: string;
+  @Field(() => String, { nullable: true }) sourceUrl?: string;
+}
+
+@ObjectType()
+export class BarcodeProductType {
+  @Field() barcode!: string;
+  @Field(() => BarcodeSource) source!: BarcodeSource | 'REMI' | 'OPEN_FOOD_FACTS';
+  @Field() name!: string;
+  @Field(() => String, { nullable: true }) nameAr!: string | null;
+  @Field(() => String, { nullable: true }) brand!: string | null;
+  @Field(() => DecimalScalar, { nullable: true }) packageSize!: string | null;
+  @Field(() => Unit, { nullable: true }) packageUnit!: Unit | string | null;
+  @Field(() => BarcodeLabelType, { nullable: true }) label!: BarcodeLabelType | null;
+  /** The catalogue food this product is, like a matched receipt line (stock, storage and alternatives included). */
+  @Field(() => ReceiptLineMatchType) match!: ReceiptLineMatchType;
+}
+

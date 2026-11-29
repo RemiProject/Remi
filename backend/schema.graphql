@@ -39,6 +39,37 @@ type AuthTokens {
   refreshToken: String!
 }
 
+type BarcodeLabelType {
+  calories: Float
+  carbsG: Float
+  fatG: Float
+  fiberG: Float
+  per: String!
+  proteinG: Float
+  servingG: Float
+  sodiumMg: Float
+  source: String
+  sourceUrl: String
+  sugarG: Float
+}
+
+type BarcodeProductType {
+  barcode: String!
+  brand: String
+  label: BarcodeLabelType
+  match: ReceiptLineMatchType!
+  name: String!
+  nameAr: String
+  packageSize: Decimal
+  packageUnit: Unit
+  source: BarcodeSource!
+}
+
+enum BarcodeSource {
+  OPEN_FOOD_FACTS
+  REMI
+}
+
 type CatalogFoodCategory {
   code: String!
   id: ID!
@@ -150,6 +181,30 @@ scalar Decimal
 input DeleteAccountInput {
   """The current password, to confirm it is really the account holder"""
   password: String!
+}
+
+type DevicePairingClaimType {
+  householdId: String
+
+  """Set once, when status is PAIRED."""
+  refreshToken: String
+  status: DevicePairingStatus!
+}
+
+enum DevicePairingStatus {
+  EXPIRED
+  PAIRED
+  WAITING
+}
+
+type DevicePairingType {
+  """Six digits the device shows; the person types them in the Remi app."""
+  code: String!
+  expiresInSeconds: Int!
+  pairingId: String!
+
+  """Kept on the device; proves it when claiming the session."""
+  secret: String!
 }
 
 enum DietaryPreference {
@@ -333,6 +388,7 @@ type InventoryConnectionType {
 type InventoryItemDetailType {
   estimatedExpiryAt: DateTime
   expiryEstimated: Boolean!
+  foodCategory: String
   foodId: ID!
   foodName: String!
   id: ID!
@@ -347,6 +403,7 @@ type InventoryItemDetailType {
 type InventoryItemType {
   estimatedExpiryAt: DateTime
   expiryEstimated: Boolean!
+  foodCategory: String
   foodId: ID!
   foodName: String!
   id: ID!
@@ -559,6 +616,9 @@ type Mutation {
   adjustStock(input: InventoryAdjustmentInput!): InventoryMutationResult!
   archiveRecipe(id: ID!): Boolean!
 
+  """Polled by the device until the code is entered in the app. Public."""
+  claimDevicePairing(pairingId: String!, secret: String!): DevicePairingClaimType!
+
   """
   Step 2 of 2: validates the uploaded bytes and records the image. Idempotent per storageKey.
   """
@@ -593,6 +653,11 @@ type Mutation {
   """Revoke every active session for the current user."""
   logoutAll: Boolean!
   markNotificationRead(id: String!): NotificationItemType!
+
+  """
+  Called from the Remi app: links the device showing this code to the household.
+  """
+  pairDevice(code: String!): PairedDeviceType!
   planMeal(input: PlanMealInputType!): PlannedMealType!
   receivePurchaseOrderItem(input: ReceivePurchaseOrderItemInputType!): PurchaseReceiptType!
   receiveReceipt(input: ReceiveReceiptInput!): ReceiveReceiptResultType!
@@ -633,6 +698,9 @@ type Mutation {
   setDietaryPreferences(input: SetDietaryPreferencesInputType!): MyProfileType!
   setGoal(input: SetGoalInputType!): UserGoalType!
   setHealthConditions(input: SetHealthConditionsInputType!): MyProfileType!
+
+  """Called by a Remi device to get a pairing code. Public."""
+  startDevicePairing(deviceName: String! = "Remi"): DevicePairingType!
   submitCookbookFeedback(input: SubmitCookbookFeedbackInput!): CookbookFeedback!
 
   """
@@ -756,6 +824,10 @@ type NutritionProfile {
 
   """Null when the source does not report it"""
   sugarG: Decimal
+}
+
+type PairedDeviceType {
+  deviceName: String!
 }
 
 type PasswordResetToken {
@@ -942,6 +1014,7 @@ type Query {
   nutritionOverview: NutritionOverviewType!
   predictions(after: String, first: Int! = 20, type: PredictionType!): PredictionConnectionType!
   previewRecipeImport(url: String!): RecipeImportPreviewType!
+  productByBarcode(barcode: String!): BarcodeProductType
 
   """
   Checks a scanned barcode against the caller's own safety profile. Null when the barcode is unknown.

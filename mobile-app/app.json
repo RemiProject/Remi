@@ -1,17 +1,20 @@
 {
   "expo": {
-    "name": "Remi",
-    "slug": "remi-cookbook",
-    "version": "3.0.0",
+    "name": "Remi V4",
+    "slug": "remi-v4",
+    "version": "4.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "remi-cookbook",
+    "scheme": "remi-v4",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/remi.icon",
-      "bundleIdentifier": "com.remi.cookbook.independent",
+      "bundleIdentifier": "com.remi.cookbook.v4",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CADisableMinimumFrameDurationOnPhone": true,
+        "NSMicrophoneUsageDescription": "Remi listens only while you hold the microphone button, so you can say the food you bought or ate instead of typing.",
+        "NSSpeechRecognitionUsageDescription": "Remi turns what you say into a list of foods on this phone. Your voice is not recorded or kept."
       },
       "entitlements": {
         "keychain-access-groups": [
@@ -27,7 +30,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.remi.cookbook.independent"
+      "package": "com.remi.cookbook.v4"
     },
     "web": {
       "output": "static",
@@ -45,12 +48,12 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFFDF4",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 180,
+          "backgroundColor": "#F8E45C",
+          "image": "./assets/images/splash-blank.png",
+          "imageWidth": 1,
           "dark": {
-            "backgroundColor": "#0B1030",
-            "image": "./assets/images/splash-icon-dark.png"
+            "backgroundColor": "#1734BE",
+            "image": "./assets/images/splash-blank.png"
           }
         }
       ],
@@ -93,6 +96,14 @@
         }
       ],
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Remi uses the camera to scan barcodes and photograph receipts, so you can add food without typing.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-audio",
         {
           "microphonePermission": false,
@@ -103,7 +114,7 @@
       [
         "expo-widgets",
         {
-          "groupIdentifier": "group.com.remi.cookbook.independent",
+          "groupIdentifier": "group.com.remi.cookbook.v4",
           "widgets": [
             {
               "name": "RemiRings",

@@ -16,8 +16,22 @@ export class AuthStore {
     this.snapshot = { ...this.snapshot, ...update };
     this.listeners.forEach(listener => listener());
   }
+  private rechecking = false;
   restore = async () => {
-    if (this.snapshot.busy) return;
+    if (this.snapshot.busy || this.rechecking) return;
+    // Returning to the app re-checks a signed-in session quietly, so screens keep their data.
+    // Only a real sign-out clears the user; a network blip keeps them signed in.
+    const signedIn = this.snapshot.ready ? this.snapshot.user?.id : undefined;
+    if (signedIn) {
+      this.rechecking = true;
+      try {
+        const user = await this.service().me();
+        if (this.snapshot.user?.id === signedIn) this.publish({ user });
+      } catch (error) {
+        if (isSignedOutError(error) && this.snapshot.user?.id === signedIn) this.publish({ user: null });
+      } finally { this.rechecking = false; }
+      return;
+    }
     this.publish({ busy: true, error: null });
     try { this.publish({ user: await this.service().me(), ready: true }); }
     catch (error) {

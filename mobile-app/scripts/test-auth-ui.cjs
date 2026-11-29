@@ -42,9 +42,10 @@ function screenHarness({ signup = false, service = {}, language = 'en', snapshot
     'expo-router': { router: { push: r => routes.push(r), replace: r => routes.push(r), back() {}, canGoBack: () => false } },
     '@/providers/auth-provider': { useAuth: () => auth },
     '@/providers/language-provider': { useLanguage: () => ({ language }) },
-    '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) },
+    '@/theme/tokens': { palette: { 'Lemon Yellow': '#F8E45C', 'Cobalt Blue': '#1734BE' } }, '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) },
     '@/components/ui/icon': { Icon: 'Icon' }, '@/components/ui/core': { ...Object.fromEntries(['AppText', 'Button', 'Card', 'Chip', 'PageHeader', 'Screen'].map(k => [k, k])), uiStyles: { wrap: {} } },
     '@/components/ui/form-field': { FormField: 'FormField' },
+    '@/components/brand': { Brand: 'Brand' },
     '@/components/auth-ui': { AuthAction: 'Button', AuthLink: 'Button', AuthInput: 'FormField', AuthNotice: 'AppText', AuthShell: 'Screen', AuthSocial: 'Social' },
     '@/services/auth': { getAuth: () => ({ registrationReferences: async () => refs, register: async () => ({ userId: user.id }), ...service }) },
     '@/services/auth-validation': { authErrorKey }, '@/i18n/auth': { authMessages },
@@ -144,6 +145,28 @@ test('auth store restores, logs in, clears state on logout failure, and can retr
   const restored = new AuthStore(() => service); await restored.restore(); assert.deepEqual(restored.getSnapshot().user, user);
   await store.logout(); assert.equal(store.getSnapshot().user, null); assert.equal(store.getSnapshot().error, 'logoutError');
   await store.restore(); assert.equal(store.getSnapshot().error, null);
+});
+
+test('returning to the app re-checks a signed-in session quietly and keeps the user through a network blip', async () => {
+  let next = async () => user;
+  const store = new AuthStore(() => ({ me: () => next(), logout: async () => {} }));
+  await store.restore(); assert.deepEqual(store.getSnapshot().user, user);
+  const busy = [];
+  store.subscribe(() => busy.push(store.getSnapshot().busy));
+  next = async () => { throw new Error('offline'); };
+  await store.restore();
+  assert.deepEqual(store.getSnapshot().user, user, 'a network error keeps the user signed in');
+  assert.equal(store.getSnapshot().error, null);
+  assert.ok(!busy.includes(true), 'the quiet re-check never marks auth busy, so screens keep their data');
+  let release; next = () => new Promise(resolve => { release = resolve; });
+  const recheck = store.restore();
+  await store.logout(); // the user signs out while the re-check is still waiting
+  release(user); await recheck;
+  assert.equal(store.getSnapshot().user, null, 'a late answer never signs a signed-out user back in');
+  const signedOut = new AuthStore(() => ({ me: () => next() }));
+  next = async () => user; await signedOut.restore();
+  next = async () => { throw { code: 'NO_SESSION' }; }; await signedOut.restore();
+  assert.equal(signedOut.getSnapshot().user, null, 'a real sign-out from the server still clears the user');
 });
 
 test('structured login reports why it failed while boolean login and the published state stay the same', async () => {

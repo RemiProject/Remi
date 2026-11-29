@@ -23,7 +23,7 @@ test('TabList is a direct child of Tabs, so the router can register its triggers
 test('every TabTrigger is a direct child of TabList, and each has a name and an href', () => {
   const list = childElements(tabs[0]).find(el => name(ts.isJsxElement(el) ? el.openingElement : el) === 'TabList');
   const triggers = childElements(list).filter(el => name(ts.isJsxElement(el) ? el.openingElement : el) === 'TabTrigger');
-  assert.equal(triggers.length, 4, 'home, kitchen, nutrition and more');
+  assert.equal(triggers.length, 5, 'home, kitchen, plan, nutrition and more');
   for (const trigger of triggers) {
     const attrs = (ts.isJsxElement(trigger) ? trigger.openingElement : trigger).attributes.properties.map(p => p.name?.getText(sf));
     assert.ok(attrs.includes('name') && attrs.includes('href'), 'trigger has name and href');

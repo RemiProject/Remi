@@ -69,7 +69,7 @@ export class InventoryLedgerService {
       }
       await tx.$executeRaw`SELECT set_config('app.inventory_ledger_write', 'true', true)`;
       const changed = await tx.$executeRaw`UPDATE "InventoryItem" SET "storageLocation" = ${input.storageLocation}::"StorageLocation", "estimatedExpiryAt" = ${expiry}::timestamptz, "expiryEstimated" = ${estimated}, "version" = "version" + 1, "updatedAt" = now() WHERE "id" = ${input.inventoryItemId}::uuid AND "householdId" = ${householdId}::uuid AND "version" = ${input.expectedVersion}`;
-      const rows = await tx.$queryRaw<Array<{ id: string; foodId: string; foodName: string; quantity: string; unit: Unit; storageLocation: string; estimatedExpiryAt: Date | null; expiryEstimated: boolean; purchaseDate: string | null; version: number }>>`SELECT i."id", i."foodId", f."name" AS "foodName", i."quantity"::text AS "quantity", i."unit"::text AS "unit", i."storageLocation"::text AS "storageLocation", i."estimatedExpiryAt", i."expiryEstimated", to_char(i."purchaseDate", 'YYYY-MM-DD') AS "purchaseDate", i."version" FROM "InventoryItem" i JOIN "Food" f ON f."id"=i."foodId" WHERE i."id"=${input.inventoryItemId}::uuid AND i."householdId"=${householdId}::uuid`;
+      const rows = await tx.$queryRaw<Array<{ id: string; foodId: string; foodName: string; foodCategory: string; quantity: string; unit: Unit; storageLocation: string; estimatedExpiryAt: Date | null; expiryEstimated: boolean; purchaseDate: string | null; version: number }>>`SELECT i."id", i."foodId", f."name" AS "foodName", c."name" AS "foodCategory", i."quantity"::text AS "quantity", i."unit"::text AS "unit", i."storageLocation"::text AS "storageLocation", i."estimatedExpiryAt", i."expiryEstimated", to_char(i."purchaseDate", 'YYYY-MM-DD') AS "purchaseDate", i."version" FROM "InventoryItem" i JOIN "Food" f ON f."id"=i."foodId" JOIN "FoodCategory" c ON c."id"=f."categoryId" WHERE i."id"=${input.inventoryItemId}::uuid AND i."householdId"=${householdId}::uuid`;
       const row = rows[0];
       if (!row) throw new DomainError('INVENTORY_ITEM_NOT_FOUND', 'This food is no longer in your kitchen.', 404);
       if (!changed && (row.storageLocation !== input.storageLocation || (row.estimatedExpiryAt?.getTime() ?? null) !== (expiry?.getTime() ?? null))) throw new DomainError('INVENTORY_CONFLICT', 'This food changed. Reload it before editing.', 409);
@@ -170,9 +170,9 @@ export class InventoryLedgerService {
     const afterId = decodeCursor(after);
     return this.transactions.run(async (tx) => {
       const rows = await tx.$queryRaw<Array<Record<string, unknown>>>`
-        SELECT i."id", i."foodId", f."name" AS "foodName", i."quantity"::text AS "quantity", i."unit"::text AS "unit",
+        SELECT i."id", i."foodId", f."name" AS "foodName", c."name" AS "foodCategory", i."quantity"::text AS "quantity", i."unit"::text AS "unit",
                i."storageLocation"::text AS "storageLocation", i."estimatedExpiryAt", i."expiryEstimated", to_char(i."purchaseDate", 'YYYY-MM-DD') AS "purchaseDate", i."version"
-        FROM "InventoryItem" i JOIN "Food" f ON f."id" = i."foodId"
+        FROM "InventoryItem" i JOIN "Food" f ON f."id" = i."foodId" JOIN "FoodCategory" c ON c."id" = f."categoryId"
         WHERE i."householdId" = ${householdId}::uuid AND i."archivedAt" IS NULL AND (${afterId}::uuid IS NULL OR i."id" > ${afterId}::uuid)
         ORDER BY i."id" LIMIT ${first + 1}`;
       const hasNextPage = rows.length > first;
@@ -186,9 +186,9 @@ export class InventoryLedgerService {
     const cursor = decodeTransactionCursor(after);
     return this.transactions.run(async (tx) => {
       const rows = await tx.$queryRaw<Array<Record<string, unknown>>>`
-        SELECT i."id", i."foodId", f."name" AS "foodName", i."quantity"::text AS "quantity", i."unit"::text AS "unit",
+        SELECT i."id", i."foodId", f."name" AS "foodName", c."name" AS "foodCategory", i."quantity"::text AS "quantity", i."unit"::text AS "unit",
                 i."storageLocation"::text AS "storageLocation", i."estimatedExpiryAt", i."expiryEstimated", to_char(i."purchaseDate", 'YYYY-MM-DD') AS "purchaseDate", i."version"
-         FROM "InventoryItem" i JOIN "Food" f ON f."id" = i."foodId"
+         FROM "InventoryItem" i JOIN "Food" f ON f."id" = i."foodId" JOIN "FoodCategory" c ON c."id" = f."categoryId"
          WHERE i."householdId" = ${householdId}::uuid AND i."id" = ${itemId}::uuid AND i."archivedAt" IS NULL`;
       if (!rows.length) throw new DomainError('INVENTORY_ITEM_NOT_FOUND', 'The selected inventory batch does not exist.', 404);
       const history = await tx.$queryRaw<TransactionHistoryRow[]>`

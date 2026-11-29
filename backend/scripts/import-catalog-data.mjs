@@ -119,15 +119,30 @@ try {
         "fatG" = EXCLUDED."fatG", "fiberG" = EXCLUDED."fiberG", "sugarG" = EXCLUDED."sugarG", "sodiumMg" = EXCLUDED."sodiumMg", "updatedAt" = now()`, [await food(r.food), ...v]);
   });
 
-  await eachRow('products.csv', await load('products.csv'), async (r) => {
+  /** The printed label as JSON, or null when the row has no label columns. Blank values are left out, never 0. */
+  const productLabel = (r) => {
+    if (!r.label_calories) return null;
+    if (!['100g', '100ml'].includes(r.label_per)) fail('label_per must be 100g or 100ml');
+    const label = { per: r.label_per };
+    for (const [column, key] of [['label_calories', 'calories'], ['label_protein_g', 'proteinG'], ['label_carbs_g', 'carbsG'], ['label_fat_g', 'fatG'],
+      ['label_fiber_g', 'fiberG'], ['label_sugar_g', 'sugarG'], ['label_sodium_mg', 'sodiumMg'], ['label_serving_g', 'servingG']]) {
+      if (r[column]) label[key] = Number(decimal(r[column], column));
+    }
+    if (r.name_ar) label.nameAr = r.name_ar;
+    if (r.source_url) { label.source = 'Open Food Facts (ODbL)'; label.sourceUrl = r.source_url; }
+    return JSON.stringify(label);
+  };
+  // products-mena.csv adds packaged foods from Egypt and the Middle East with their printed label (see data/sources/README.md).
+  for (const file of ['products.csv', 'products-mena.csv']) await eachRow(file, await load(file), async (r) => {
     if (!r.barcode || !r.name) fail('barcode and name are required');
+    if (!/^\d{8,14}$/.test(r.barcode)) fail('barcode must be 8 to 14 digits');
     if (!UNITS.has(r.package_unit)) fail(`package_unit must be one of ${[...UNITS].join(', ')}`);
     const contains = list(r.contains).map(category), mayContain = list(r.may_contain).map(category);
     if (contains.some((id) => mayContain.includes(id))) fail('a category cannot be in both contains and may_contain');
-    const [{ id }] = await q(`INSERT INTO "Product" (id, "foodId", brand, name, barcode, "packageSize", "packageUnit") VALUES ($1, $2, $3, $4, $5, $6, $7::"Unit")
+    const [{ id }] = await q(`INSERT INTO "Product" (id, "foodId", brand, name, barcode, "packageSize", "packageUnit", label) VALUES ($1, $2, $3, $4, $5, $6, $7::"Unit", $8)
       ON CONFLICT (barcode) WHERE barcode IS NOT NULL DO UPDATE SET "foodId" = EXCLUDED."foodId", brand = EXCLUDED.brand, name = EXCLUDED.name,
-        "packageSize" = EXCLUDED."packageSize", "packageUnit" = EXCLUDED."packageUnit" RETURNING id`,
-      [uuidv7(), await food(r.food), r.brand || null, r.name, r.barcode, decimal(r.package_size, 'package_size'), r.package_unit]);
+        "packageSize" = EXCLUDED."packageSize", "packageUnit" = EXCLUDED."packageUnit", label = EXCLUDED.label RETURNING id`,
+      [uuidv7(), await food(r.food), r.brand || null, r.name, r.barcode, decimal(r.package_size, 'package_size'), r.package_unit, productLabel(r)]);
     await q(`DELETE FROM "ProductSafetyTag" WHERE "productId" = $1`, [id]);
     for (const [kind, ids] of [['CONTAINS', contains], ['MAY_CONTAIN', mayContain]]) {
       for (const categoryId of ids) await q(`INSERT INTO "ProductSafetyTag" (id, "productId", "categoryId", kind) VALUES ($1, $2, $3, $4::"ProductTagKind")`, [uuidv7(), id, categoryId, kind]);

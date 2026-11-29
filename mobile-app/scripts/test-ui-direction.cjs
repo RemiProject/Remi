@@ -55,7 +55,7 @@ function fixture(language = 'ar') {
   const core = load('components/ui/core.tsx');
   const screen = load('screens/backend-kitchen-screen.tsx');
   const wrap = (id, element) => React.createElement('section', { id, style: { width: 560, padding: 12 } }, element);
-  const parts = [wrap('kitchen', React.createElement(screen.BackendKitchenScreen))];
+  const parts = [wrap('kitchen', React.createElement(screen.BackendKitchenScreen, { initialView: 'list' }))];
   for (const entry of [item, spoon]) {
     details = entry;
     // Render now because the provider stub deliberately selects one batch at a time.

@@ -69,6 +69,8 @@ async function app({ screen = 'verify', language = 'en', params = {}, canGoBack 
     '@/services/auth': { getAuth: () => ({ register: async input => { calls.push(['register', input]); await server.register?.(); return { userId: 'test-user' }; } }) },
     '@/services/feedback': require('./native-ui-fixture.cjs').fixtureModule('@/services/feedback'),
     '@/services/inventory-feature': { isBackendInventoryEnabled: () => true },
+    '@/components/brand': { Brand: 'Brand' },
+    '@/theme/tokens': { palette: {} },
     '@/services/auth-validation': { authErrorKey }, '@/services/auth-form': authForm, '@/services/email-verification': verification,
     '@/domain/email-verification': domain, '@/i18n/auth': { authMessages }, '@/i18n/email-verification': { emailVerificationMessages: messages },
   };
@@ -286,7 +288,7 @@ test('a failed session refresh while reading the mail does not change what is be
   h.type(t.code, '0123');
   offline = true;
   await h.store.restore();
-  assert.equal(h.store.getSnapshot().user, null);
+  assert.deepEqual(h.store.getSnapshot().user, account, 'a network error keeps the user signed in');
   assert.ok(h.texts().includes(t.sentTo(email)));
   assert.equal(h.find(t.code).props.value, '0123');
 });
@@ -395,6 +397,7 @@ test('the real code input stays left to right in Arabic while other inputs and t
       react: { useState: initial => [initial, () => {}] }, 'react/jsx-runtime': { jsx: element, jsxs: element },
       'react-native': { ...Object.fromEntries(['ActivityIndicator', 'KeyboardAvoidingView', 'Pressable', 'ScrollView', 'TextInput', 'View'].map(k => [k, k])), Platform: { OS: 'ios' } },
       'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' }, '@/components/ui/core': { AppText: 'AppText', Button: 'Button' }, '@/components/ui/icon': { Icon: 'Icon' }, './brand': { Brand: 'Brand' },
+      '@/services/inventory-feature': { isBackendInventoryEnabled: () => true },
       '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) }, '@/theme/fonts': { useRemyFonts: () => ({ body: 'System' }) },
       '@/providers/language-provider': { useLanguage: () => ({ language }) }, '@/i18n/auth': { authMessages },
     };

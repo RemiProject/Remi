@@ -112,7 +112,7 @@ test('list excludes all zero formats, retains exact positive quantities and omit
   const result = await h.repo.list();
   assert.equal(result.length, 1);
   assert.deepEqual(result[0], {
-    id: 'positive', foodId: 'tomato', name: 'Tomato', quantity: '0.001', unitId: 'kg', storageId: 'refrigerator',
+    id: 'positive', foodId: 'tomato', name: 'Tomato', category: null, quantity: '0.001', unitId: 'kg', storageId: 'refrigerator',
     backendUnit: 'KILOGRAM', backendStorageLocation: 'FRIDGE', readOnly: false, expirationDate: null, expiryEstimated: false, purchaseDate: null, version: 2,
   });
   for (const field of ['notes', 'photo', 'photoRef', 'categoryId', 'createdAt', 'updatedAt']) assert.equal(Object.hasOwn(result[0], field), false);

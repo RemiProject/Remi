@@ -1,0 +1,586 @@
+# Packaged foods sold in Egypt and the Middle East, from Open Food Facts (ODbL 1.0, https://world.openfoodfacts.org/data), fetched 2026-11-11.
+# Label values are per 100 g (or 100 ml) as printed; built by scripts/build-mena-products.mjs. See data/sources/README.md.
+barcode,name,brand,food,package_size,package_unit,contains,may_contain,label_per,label_calories,label_protein_g,label_carbs_g,label_fat_g,label_fiber_g,label_sugar_g,label_sodium_mg,label_serving_g,name_ar,country,source_url
+4065019004285,coffee creamy,Milsani,brewed coffee,400,GRAM,,,100g,556,2,58,35,,9.8,346,,,egypt,https://world.openfoodfacts.org/product/4065019004285
+8850124080202,Coffee Mate Smooth Creamy 450GR,Nestlé,brewed coffee,450,GRAM,,,100g,445,2,75.8,14.9,,12,60,,,egypt,https://world.openfoodfacts.org/product/8850124080202
+6223003803834,Golden oat,McVitie's,butter cookies,1,PIECE,,,100g,491,7.1,60.8,23.3,5.1,33,288,,,egypt,https://world.openfoodfacts.org/product/6223003803834
+6222024104920,Hobnobs,McVities,butter cookies,1,PIECE,,,100g,477,7.5,61,20,8.1,26,333,60,,egypt,https://world.openfoodfacts.org/product/6222024104920
+6223003806552,Mc Vitie’s,Mcvities,butter cookies,1,PIECE,,,100g,477,6.8,59,23,5.9,31,,100,,egypt,https://world.openfoodfacts.org/product/6223003806552
+08217189,white chocolate & cranberry cookie,merba,butter cookies,25,GRAM,,,100g,489,4.6,65.3,22.8,,43.3,234,100,,egypt,https://world.openfoodfacts.org/product/08217189
+6223003806569,digestive minis,McVities,butter cookies,60,GRAM,,,100g,477,7.2,63,21,3.6,17,542.544,,,egypt,https://world.openfoodfacts.org/product/6223003806569
+6222001100570,Vanilla Wafers,Bisco,butter cookies,1,PIECE,,,100g,550,4.5,61,32,0.15,20,76,100,,egypt,https://world.openfoodfacts.org/product/6222001100570
+6221073008012,Oat biscuits,Bimbo,butter cookies,1,PIECE,,,100g,460,6,61,21,4.9,19,249,100,,egypt,https://world.openfoodfacts.org/product/6221073008012
+6221073008043,Oat Biscuits,Bimbo,butter cookies,1,PIECE,,,100g,450.2,6,62,20,49,22,247,40,,egypt,https://world.openfoodfacts.org/product/6221073008043
+0725765711090,Verde Sugar Free Digestive,Verde,butter cookies,180,GRAM,,,100g,466.667,13.333,53.333,20,6.667,0,566.667,15,,egypt,https://world.openfoodfacts.org/product/0725765711090
+7622300876760,Original,Tuc,butter cookies,1,PIECE,,,100g,498.361,8.197,72.131,18.689,2.295,4.262,714.754,30.5,,egypt,https://world.openfoodfacts.org/product/7622300876760
+6222024104524,Date Biscuits,Ulker,butter cookies,1,PIECE,,,100g,386,3.8,64.1,12.3,1.6,19.3,,25,,egypt,https://world.openfoodfacts.org/product/6222024104524
+6223003804664,Digestives milk chocolate,McVitie's,butter cookies,200,GRAM,,,100g,495,6.7,62.2,23.6,,29.5,160,,,egypt,https://world.openfoodfacts.org/product/6223003804664
+8410175065414,Hero Baby biscuits 6+,Hero,butter cookies,1,PIECE,,,100g,424,11.4,71,10.5,,25.5,160,,,egypt,https://world.openfoodfacts.org/product/8410175065414
+6224009042333,pick ronesca,,butter cookies,1,PIECE,,,100g,295,4.9,34.9,14,0,0,,,,egypt,https://world.openfoodfacts.org/product/6224009042333
+9556995203601,Luxury cream wafers,,butter cookies,1,PIECE,,,100g,140,2,21,6,1,21,60,,,egypt,https://world.openfoodfacts.org/product/9556995203601
+6224000529024,Dolphin Tuna Solid,Dolphin,canned tuna,1,PIECE,,,100g,170,26,0,7,,,500,200,,egypt,https://world.openfoodfacts.org/product/6224000529024
+0032894020642,WHITE SOLID TUNA IN WATER & SALT WITH BRINE,CALIFORNIA GARDEN,canned tuna,185,GRAM,,,100g,103,23.9,0.52,0.6,,0,413,,,egypt,https://world.openfoodfacts.org/product/0032894020642
+6111246722176,6111246722176,Milkyfood,cheese spread,1,PIECE,,,100g,298,,,,,,,,,egypt,https://world.openfoodfacts.org/product/6111246722176
+80177173,Nutella,Ferrero,chocolate hazelnut spread,15,GRAM,,,100g,539,6.3,57.5,30.9,,56.3,42,15,,egypt,https://world.openfoodfacts.org/product/80177173
+8402001032592,Cacao en polvo,MERCADONA,cocoa powder,1000,GRAM,,,100g,383,6.9,79,2.6,7.4,69,8,100,,egypt,https://world.openfoodfacts.org/product/8402001032592
+90162602,Red Bull Energy Drink,Red Bull,cola,250,MILLILITER,,,100ml,463,0,11,0,,11,40,250,,egypt,https://world.openfoodfacts.org/product/90162602
+6223001366041,Pepsi cola,Pepsi,cola,2430,MILLILITER,,,100ml,27,0,7,0,0,7,10,,,egypt,https://world.openfoodfacts.org/product/6223001366041
+6223001367130,7up,7UP,cola,1,PIECE,,,100ml,29,0,7,0,0,7,27,320,,egypt,https://world.openfoodfacts.org/product/6223001367130
+6224011241366,Cola,V7,cola,1,PIECE,,,100ml,45,0,11,0,,11,0.667,300,,egypt,https://world.openfoodfacts.org/product/6224011241366
+5449000289216,Schweppes,Schweppes,cola,1,PIECE,,,100g,56,0,14,0,,14,1600,,,egypt,https://world.openfoodfacts.org/product/5449000289216
+5206542010698,Mojito,Green,cola,1,PIECE,,,100g,0,0,0.2,0,0,0,0,,,egypt,https://world.openfoodfacts.org/product/5206542010698
+6224008526520,Maxi,Maxi,cola,1,PIECE,,,100ml,43,0,11,0,,11,19,100,,egypt,https://world.openfoodfacts.org/product/6224008526520
+6224011241427,V Super Soda Diet Cola,V7,cola,300,MILLILITER,,,100ml,0.2,0,0,0,,0,0.8,300,,egypt,https://world.openfoodfacts.org/product/6224011241427
+6224008526506,Maxi Cola,Maxi,cola,1000,MILLILITER,,,100ml,42,0,10.7,0,0,10.7,4,,,egypt,https://world.openfoodfacts.org/product/6224008526506
+6223001360506,orange,Mirinda,cola,330,MILLILITER,,,100ml,50,0,13,0,0,13,9,,,egypt,https://world.openfoodfacts.org/product/6223001360506
+6223001360063,Pepsi,Pepsi,cola,1,PIECE,,,100g,12.813,0,3.438,0,0,3.438,,,,egypt,https://world.openfoodfacts.org/product/6223001360063
+6223001361046,Mountain Dew,,cola,1,PIECE,,,100g,48,0,12,0,0,12,6,,,egypt,https://world.openfoodfacts.org/product/6223001361046
+6221031490354,Cheetos Puffs Dangerously Cheesy,Cheetos,crackers,1,PIECE,,,100g,540,6,53,30,2,7,1030,10,شيتوس بافس,egypt,https://world.openfoodfacts.org/product/6221031490354
+7613031370641,Lion Caramel & Chocolate,Nestlé,granola,400,GRAM,,,100g,406.667,8.1,73.1,7.4,7,24.5,192,30,رقائق القمح بطعم الشوكولاتة والكراميل,egypt,https://world.openfoodfacts.org/product/7613031370641
+6221012003047,Breakfast cereals - crunchy chocolate flavour wheat cereal flakes,Coco pops,granola,480,GRAM,,,100g,380,10,79,2.6,4.5,22,331,30,,egypt,https://world.openfoodfacts.org/product/6221012003047
+6222014353116,Greek Mixed Berries Yoghurt,Juhayna,greek yogurt,1,PIECE,,,100g,88.889,6.667,12.778,1.5,0.222,,,180,,egypt,https://world.openfoodfacts.org/product/6222014353116
+6223000057704,Plain Halawa,Elrashidi El Mizan,halva,1,PIECE,,,100g,505,15,55,25,2.5,40,62.5,40,,egypt,https://world.openfoodfacts.org/product/6223000057704
+7622201694869,Halls cherry,Mondelez,hard candy,1,PIECE,,,100g,387,0,95,0,0,80,0,2.8,,egypt,https://world.openfoodfacts.org/product/7622201694869
+5000159031103,Maltesers cashier,Maltesers,hard candy,175,GRAM,,,100g,503.432,8.238,61.785,25.172,,52.632,,43.7,,egypt,https://world.openfoodfacts.org/product/5000159031103
+0070221008680,Chwin Gum,Mondelez group,hard candy,1,PIECE,,,100g,5,0,1,0,,1,0,1.9,,egypt,https://world.openfoodfacts.org/product/0070221008680
+8691216095496,Harbio happy cola: fizz,Haribo,hard candy,1,PIECE,,,100g,336.667,6.8,78,0.1,0,52.1,,,,egypt,https://world.openfoodfacts.org/product/8691216095496
+6291003000584,DELIGHTS,Tiffany,hard candy,1,PIECE,,,100g,462,6.9,60,26.7,1.5,13.9,,,,egypt,https://world.openfoodfacts.org/product/6291003000584
+6223007375122,Max Melloo,,hard candy,1,PIECE,,,100g,312,1.8,81.3,0.2,0.1,57.56,0,,,egypt,https://world.openfoodfacts.org/product/6223007375122
+7622210549440,Cadbury choco dwlight,Cadbury,hard candy,34,GRAM,,,100g,174,2.2,2.2,8.4,0.6,15,6.5,100,,egypt,https://world.openfoodfacts.org/product/7622210549440
+0010700519528,Fruit chews candy,Jolly Rancher,hard candy,58,GRAM,,,100g,379.31,0,86.207,5.172,0,65.517,43.103,58,,egypt,https://world.openfoodfacts.org/product/0010700519528
+6222027800188,Hommos americana,Americana,hummus,1,PIECE,,,100g,115.385,5.385,15.385,3.077,3.846,,,130,,egypt,https://world.openfoodfacts.org/product/6222027800188
+6223000495124,MAGNUM,MOLTO,ice cream,1,PIECE,,,100g,463,7.4,48,27,,,,68,,egypt,https://world.openfoodfacts.org/product/6223000495124
+6221007028024,نسكفيي ‏3×1,ت,instant coffee,1,PIECE,,,100g,438.889,2.778,78.333,12.778,2.778,53.333,222.222,18,,egypt,https://world.openfoodfacts.org/product/6221007028024
+6772504392632,Coffee Mix,Bonjorno,instant coffee,6,GRAM,,,100g,30,0.4,3.6,1.6,0.2,0.3,9.2,,,egypt,https://world.openfoodfacts.org/product/6772504392632
+5285000395140,Indomie SuperMi,indomie,instant noodles,120,GRAM,,,100g,427,9,64,15,3,4,,100,,egypt,https://world.openfoodfacts.org/product/5285000395140
+6223001057123,Confiture Fraise,Omnia,jam,800,GRAM,,,100g,256,0,64,0,1.5,62.5,0,,,egypt,https://world.openfoodfacts.org/product/6223001057123
+6224001105838,Lemon drink,Lamar,lemon juice,1000,MILLILITER,,,100ml,48,0,12,0,,11,0,,,egypt,https://world.openfoodfacts.org/product/6224001105838
+6223000038512,Mango Premium Drink,Faragello,mango juice,200,MILLILITER,,,100ml,48,0,12,0,0,12,0,100,,egypt,https://world.openfoodfacts.org/product/6223000038512
+6223006052161,Light Mayo,ADD-ME,mayonnaise,1,PIECE,,,100g,400,0,13.333,26.667,,,,15,,egypt,https://world.openfoodfacts.org/product/6223006052161
+6224000698799,Light Mayonnaise,Dixie Mills,mayonnaise,1,PIECE,,,100g,200,0,10,16.667,,3.333,666.667,30,,egypt,https://world.openfoodfacts.org/product/6224000698799
+5900617034809,Milk Chocolate Coconut Bar Vitamin,Go On Nutrition,milk chocolate,50,GRAM,,,100g,481,3.5,55,27,6.8,39,138,50,,egypt,https://world.openfoodfacts.org/product/5900617034809
+6223001877165,Treats Chocolate Milk,Almarai,milk chocolate,1,PIECE,,,100g,73,2.6,12.5,1.4,,12.5,53,,,egypt,https://world.openfoodfacts.org/product/6223001877165
+7622201750480,6000679,Mondelez,milk chocolate,256,GRAM,,,100g,527.964,5.6,61,28,2.4,60,47,100,,egypt,https://world.openfoodfacts.org/product/7622201750480
+4061458021951,Weisse Crisp,Choceur,milk chocolate,200,GRAM,,,100g,578,9.5,49,37,2.6,43,192,200,,egypt,https://world.openfoodfacts.org/product/4061458021951
+7622201519544,100% ALPINE MILK Milka SUSTAINABLY SOURCED COCOA 4,Milka,milk chocolate,1,PIECE,,,100g,570,6,49,38,4.6,47,,75,,egypt,https://world.openfoodfacts.org/product/7622201519544
+6221134010671,Twix wafer rolls,Wrigley,milk chocolate,22.5,GRAM,,,100g,508,7,65,24,1,54,118,11.25,توكس صبعين,egypt,https://world.openfoodfacts.org/product/6221134010671
+6221134010718,جالاكسي فلوت 2 صباع بالفانيليا,Galaxy,milk chocolate,22.5,GRAM,,,100g,515.556,7.111,62.222,26.667,0.889,53.333,106.667,11.25,,egypt,https://world.openfoodfacts.org/product/6221134010718
+5000159550802,TES Milky Way 12x Milky Wa Sx TM,Milky Way,milk chocolate,258,GRAM,,,100g,446.512,3.721,69.767,16.279,,65.116,255.814,21.5,,egypt,https://world.openfoodfacts.org/product/5000159550802
+6223006310759,Sahara Delights,Abuauf,milk chocolate,1,PIECE,,,100g,489.286,14.286,42.857,32.143,10.714,28.571,,28,,egypt,https://world.openfoodfacts.org/product/6223006310759
+5000159558853,SNICKERS Minis,Snickers,milk chocolate,1,PIECE,,,100g,490,8.7,60,23,,51,208,18,,egypt,https://world.openfoodfacts.org/product/5000159558853
+7622202350092,Mandolin,Wafee,milk chocolate,1,PIECE,,,100g,536.364,3.333,63.636,29.394,1.515,45.455,72.727,33,,egypt,https://world.openfoodfacts.org/product/7622202350092
+4751027951078,Milk Chocolate,RED Delight,milk chocolate,100.074,GRAM,,,100g,1.4,7.6,42,26,,10,136,,,egypt,https://world.openfoodfacts.org/product/4751027951078
+00989091,Fruit & NUT MIX,Marks & Spencer,mixed nuts,1,PIECE,,,100g,442,11,48.7,21.6,4.4,42,8,,,egypt,https://world.openfoodfacts.org/product/00989091
+6223000762042,El Bawadi Molasses,,molasses,1,PIECE,,,100g,288,0.1,72,0.2,0.1,72,88,100,,egypt,https://world.openfoodfacts.org/product/6223000762042
+6221033173217,Mustard,Heinz,mustard,1,PIECE,,,100g,100,5.2,8.2,4.7,2.5,3.7,1650,15,نبني,egypt,https://world.openfoodfacts.org/product/6221033173217
+6223003803827,Golden Oat,McVitie's,oatmeal cookies,1,PIECE,,,100g,471,7.3,61.4,20.3,6.1,25.5,332,,,egypt,https://world.openfoodfacts.org/product/6223003803827
+5201043112483,Iliaaa extra virgin olive oil,Iliaa,olive oil,1,PIECE,,,100g,823,0,0,91,,0,0,,,egypt,https://world.openfoodfacts.org/product/5201043112483
+4260646291132,Mayoka,Mayoka Juice,orange juice,1,PIECE,,,100g,61,,,15.99,,,84,,,egypt,https://world.openfoodfacts.org/product/4260646291132
+6222014336171,Cocktails Premium Quality,Juhayna,orange juice,1000,MILLILITER,,,100ml,48,1,12,0,,,0,,,egypt,https://world.openfoodfacts.org/product/6222014336171
+6222014330674,Juhayna coctail,Juhayna,orange juice,235,MILLILITER,,,100ml,48,1,12,0,,0,,,,egypt,https://world.openfoodfacts.org/product/6222014330674
+6222014335563,Pure Mango Peach juice,,orange juice,1,PIECE,,,100g,56,0.4,14,0.1,,0,,,,egypt,https://world.openfoodfacts.org/product/6222014335563
+6222014332760,Pure Orange Carrot Juice,,orange juice,1,PIECE,,,100g,52,0.7,13,0.2,0.16,0,,,,egypt,https://world.openfoodfacts.org/product/6222014332760
+6221024992513,Peanut Butter,Hero,peanut butter,1,PIECE,,,100g,190,7,10,15,,3,0,,,egypt,https://world.openfoodfacts.org/product/6221024992513
+6224008245261,peanut butter creamy,Lino,peanut butter,1,PIECE,,,100g,594,22,19,50,,,,32,,egypt,https://world.openfoodfacts.org/product/6224008245261
+6221031497933,Chips Lays Saveur chili et citron,Lay's,potato chips,1,PIECE,,,100g,496.667,8,51,29,5.333,1,533.333,30,,egypt,https://world.openfoodfacts.org/product/6221031497933
+6221031490309,Chips,Doritos,potato chips,1,PIECE,,,100g,492,6.6,58.5,25.4,3,4.2,,25,,egypt,https://world.openfoodfacts.org/product/6221031490309
+4810279004830,Mega chips hot,Mega Chips,potato chips,1,PIECE,,,100g,510,7,53,30,4,2,170,50,,egypt,https://world.openfoodfacts.org/product/4810279004830
+4810279008449,Mega chips,,potato chips,50,GRAM,,,100g,510,,53,30,,7.5,800,,,egypt,https://world.openfoodfacts.org/product/4810279008449
+6223009440699,Spuds salt flavored chips,Spuds,potato chips,1,PIECE,,,100g,530,6.5,49,32,4,0.5,,67,,egypt,https://world.openfoodfacts.org/product/6223009440699
+9557062321136,Jbs qtw,Mister Potato,potato chips,35,GRAM,,,100g,510,6.5,60,25,,1,492.5,40,,egypt,https://world.openfoodfacts.org/product/9557062321136
+6221031490699,Lays,chipsy شيبسي,potato chips,1,PIECE,,,100g,465,7.6,52,28,5,3.4,500,10,,egypt,https://world.openfoodfacts.org/product/6221031490699
+6222035228264,Big Chips Sour Cream & Onion,Big Chips,potato chips,1,PIECE,,,100g,530,7,55,28.5,3.8,,307,10,,egypt,https://world.openfoodfacts.org/product/6222035228264
+6222035228233,Tiger Excellence Balsamic Vinegar And Sea Salt,Tiger,potato chips,1,PIECE,,,100g,530,7,55,33,3.8,,165,10,,egypt,https://world.openfoodfacts.org/product/6222035228233
+6222035232421,Tiger Chips,Tiger,potato chips,68,GRAM,,,100g,530,7.7,55.3,31.1,0.3,3.5,1590,10,تايجر,egypt,https://world.openfoodfacts.org/product/6222035232421
+6221031003745,Crucnhy Chips Sweet Pepper,Crunchy,potato chips,1,PIECE,,,100g,500,8,50,30,,3,530,10,,egypt,https://world.openfoodfacts.org/product/6221031003745
+6221031003981,شيبسي جبنة متبلة,شبيب,potato chips,1,PIECE,,,100g,494.742,8,50,30,5,9,530,10,شيبسي جبنة متبلة,egypt,https://world.openfoodfacts.org/product/6221031003981
+6224000582197,Oat chips,Chill out,potato chips,1,PIECE,,,100g,50,0.5,6,2.48,0.34,0.06,,10,,egypt,https://world.openfoodfacts.org/product/6224000582197
+0733603091785,هنترز شيبس كيتل بالفلفل الحار 40جرام,Hunter's Gourmet,potato chips,1,PIECE,,,100g,533,6,56,31,4,2,700,100,,egypt,https://world.openfoodfacts.org/product/0733603091785
+6221031494192,Lay's,Lay's,potato chips,1,PIECE,,,100g,495,8.1,51.3,29,5.3,0.6,548,80,,egypt,https://world.openfoodfacts.org/product/6221031494192
+3161711001971,Fromage de France,BG SAS,processed cheese,300,GRAM,,,100g,339.388,15,0.8,30,,0.1,551,25,,egypt,https://world.openfoodfacts.org/product/3161711001971
+6223000756218,جبنة فيتا,,processed cheese,1,PIECE,,,100g,60,15,5,3,30,2,,,,egypt,https://world.openfoodfacts.org/product/6223000756218
+6222035227533,شيبسي سيتوس جبنه حلوه,balance,processed cheese,1,PIECE,,,100g,400,29.043,60.693,4.33,1.2,,571.429,70,,egypt,https://world.openfoodfacts.org/product/6222035227533
+6224010623729,Cream Cheese,Yopolis,processed cheese,1,PIECE,,,100g,205,2.4,3.9,20,,,,100,,egypt,https://world.openfoodfacts.org/product/6224010623729
+5900617014665,Extra thin rice cakes,Sante,rice cakes,110,GRAM,,,100g,100,2.162,20.811,0.541,,,,37,,egypt,https://world.openfoodfacts.org/product/5900617014665
+6223000680391,Oat rice cakes,King M,rice cakes,1,PIECE,,,100g,26,3.12,,,,,,100,,egypt,https://world.openfoodfacts.org/product/6223000680391
+7622201764555,Oreo Chocolate Creme Cookies Biscuit 36.8gm,Oreo,sandwich cookies,1,PIECE,,,100g,478.261,5.072,72.464,19.565,2.355,39.855,362.319,27.6,,egypt,https://world.openfoodfacts.org/product/7622201764555
+6222035243540,Blazo,Novy,sandwich cookies,32,GRAM,,,100g,551,4.67,54.2,26,15.2,54.2,0,10,,egypt,https://world.openfoodfacts.org/product/6222035243540
+6223000498309,Fresca Waffer Biscuits Covered With Chocolate,Edita,sandwich cookies,35,GRAM,,,100g,173,2.83,58.05,30.88,,,,,,egypt,https://world.openfoodfacts.org/product/6223000498309
+6223000228012,Stroopwafel milk honey,Class A,sandwich cookies,30,GRAM,,,100g,416.667,16.333,63.333,9.667,3,17,,30,,egypt,https://world.openfoodfacts.org/product/6223000228012
+6221031492051,Doritos Nacho Cheese,Doritos,tortilla chips,1,PIECE,,,100g,495,6.5,60,25,2.9,3,600,,,egypt,https://world.openfoodfacts.org/product/6221031492051
+6221031491474,Cheetos Flamin' Hot,Cheetos,tortilla chips,1,PIECE,,,100g,570,5,53,37,1,2,530,10,,egypt,https://world.openfoodfacts.org/product/6221031491474
+87303322,dasani,Dasani,water,1,PIECE,,,100g,0,0,0,0,0,0,120,,,egypt,https://world.openfoodfacts.org/product/87303322
+6223001360056,Aquafina Natural Water,,water,1500,MILLILITER,,,100ml,0,0,0,0,,0,0,,,egypt,https://world.openfoodfacts.org/product/6223001360056
+5449000098504,Somali Dasani Water,,water,1,PIECE,,,100g,0,0,0,0,,0,0,,,egypt,https://world.openfoodfacts.org/product/5449000098504
+6223000430026,Brown Whole Wheat Toast,Rich Bake,white bread,1,PIECE,,,100g,267,11,49,3,4,3,360,20,,egypt,https://world.openfoodfacts.org/product/6223000430026
+6223001878001,Milk,Almarai,whole milk,1,PIECE,,,100g,60.5,2.8,4.9,3.1,,,,200,,egypt,https://world.openfoodfacts.org/product/6223001878001
+6223001874294,Full Cream Milk,Almarai,whole milk,1,PIECE,,,100g,60.5,0,4.9,3.1,,0,0,,,egypt,https://world.openfoodfacts.org/product/6223001874294
+6222014310898,Juhayna mix Strawberry milk,,whole milk,200,MILLILITER,,,100ml,144,6,10.5,3,0,0,0,,,egypt,https://world.openfoodfacts.org/product/6222014310898
+6223001874317,Milk Almarai,Almarai,whole milk,1000,MILLILITER,,,100ml,43,2.8,4.7,1.5,,,,200,,egypt,https://world.openfoodfacts.org/product/6223001874317
+6224000432195,حليب بالشوكولاته مزارع دينا,,whole milk,1,PIECE,,,100g,332,13.5,62.5,7.5,,31.5,,,,egypt,https://world.openfoodfacts.org/product/6224000432195
+6223001872924,Natural Yoghurt,Almarai,yogurt,1,PIECE,,,100g,63.524,3.5,6.2,3.1,,,,105,,egypt,https://world.openfoodfacts.org/product/6223001872924
+6223002389636,"Cookies And Cream, Concentrated Yogurt, Drink",Dan GoPro Hipro,yogurt,260,MILLILITER,,,100ml,71.923,7.692,6.923,1.5,,0,,260,,egypt,https://world.openfoodfacts.org/product/6223002389636
+6223007520331,Full Fat Natural Yogurt,Almarai,yogurt,1,PIECE,,,100g,66.7,3.5,6.2,3.1,,,,100,,egypt,https://world.openfoodfacts.org/product/6223007520331
+6222014351396,Zabado,juhayna,yogurt,440,GRAM,,,100g,74.091,2.727,12.5,1.5,,,,440,,egypt,https://world.openfoodfacts.org/product/6222014351396
+6222014352195,Greek Yogurt 2% Fat,Juhayna,yogurt,1,PIECE,,,100g,67.222,8.333,4,2,,,,180,,egypt,https://world.openfoodfacts.org/product/6222014352195
+9300652803020,Almond,So Good,almond milk,1000,MILLILITER,,,100ml,29,0.6,3.6,1.4,0.3,3.4,32,250,,saudi-arabia,https://world.openfoodfacts.org/product/9300652803020
+0063667090012,Boisson aux Amandes,natura,almond milk,946,MILLILITER,,,100ml,60,1,8,3,,7,0,,,lebanon,https://world.openfoodfacts.org/product/0063667090012
+5411188112709,Geröstete Mandel Ohne Zucker,alpro,almond milk,1000,MILLILITER,,,100ml,15,0.5,0,1.1,0.3,0,150,100,,united-arab-emirates,https://world.openfoodfacts.org/product/5411188112709
+9312231001215,Organic Almond Unsweetened,Pure Harvest,almond milk,1000,MILLILITER,,,100ml,29.446,0.6,2.92,1.72,0.4,1.4,45.2,250,,united-arab-emirates,https://world.openfoodfacts.org/product/9312231001215
+0858385007240,Organic Almond Milk,,almond milk,1,PIECE,,,100g,24,0.5,3.1,1.1,0.4,3,40,,,jordan,https://world.openfoodfacts.org/product/0858385007240
+6271002221111,Kdd Apple Juice 180ml,KDD,apple juice,180,MILLILITER,,,100ml,50,0,12,0,0,12,5,,,kuwait,https://world.openfoodfacts.org/product/6271002221111
+6281007055321,عصير المراعي تفاح,Almarai,apple juice,200,MILLILITER,,,100ml,46,0,11,0,0.25,11,,,,oman,https://world.openfoodfacts.org/product/6281007055321
+5010525320687,Apple Juice Drink,Morrisons,apple juice,1,PIECE,,,100ml,20.667,0,4.933,0,0,4.4,0,150,,oman,https://world.openfoodfacts.org/product/5010525320687
+6073000051970,عصير تفاح,mazoon,apple juice,200,MILLILITER,,,100ml,54,0,13,0,0.5,12,0,,عصير تفاح,oman,https://world.openfoodfacts.org/product/6073000051970
+0076950450479,Purely Peppermint,Yogi Tea,brewed black tea,24.097,GRAM,,,100g,360,29,49,5.7,7.9,4.4,0,24,,united-arab-emirates,https://world.openfoodfacts.org/product/0076950450479
+6212900002112,Hibiscus Tea,,brewed black tea,1,PIECE,,,100g,0,0,0,0,0,0,0,,,bahrain,https://world.openfoodfacts.org/product/6212900002112
+8445290224507,Premium instant white mocha,Starbucks,brewed coffee,1,PIECE,,,100g,383.333,14.583,71.25,4.167,1.667,63.333,,24,,kuwait,https://world.openfoodfacts.org/product/8445290224507
+8850124020000,Coffee mate Original,Nestlé,brewed coffee,400,GRAM,,,100g,546,2,56.6,34.6,0,8.7,230,6,,bahrain,https://world.openfoodfacts.org/product/8850124020000
+0070177173395,Twinings Pure Green Tea,Twinings,brewed green tea,1,PIECE,,,100g,1,0,0.2,0,,0,0,,,lebanon,https://world.openfoodfacts.org/product/0070177173395
+3228022970195,Fresh Butter Unsalted,Président,butter,400,GRAM,,,100g,745,0.7,1,82,0,1,12,,,saudi-arabia,https://world.openfoodfacts.org/product/3228022970195
+5740900884304,لور باك 200غ,Lurpak,butter,200,GRAM,,,100g,747,0.6,0.7,82,,0.7,5,250,,lebanon,https://world.openfoodfacts.org/product/5740900884304
+8901262010016,Amul Pasteurized Butter,Amul,butter,100,GRAM,,,100g,724,1,0,80,0,0,836,100,,kuwait,https://world.openfoodfacts.org/product/8901262010016
+5740900864405,Butter (Unsalted),Lurpak,butter,400,GRAM,,,100g,747,0.6,0.7,82,0,0.7,5,10,,qatar,https://world.openfoodfacts.org/product/5740900864405
+8906009504131,Ghee,Chitale,butter,1,PIECE,,,100ml,815.3,0.1,0.1,90.5,0.5,0,5.6,100,,united-arab-emirates,https://world.openfoodfacts.org/product/8906009504131
+6281007033176,Almarai Natural Butter,Almarai,butter,200,GRAM,,,100g,750,0,0,80,0,0,0,10,,bahrain,https://world.openfoodfacts.org/product/6281007033176
+8410376023831,Digestive,gullón,butter cookies,400,GRAM,,,100g,430,6.2,68,16,6.5,0.5,346,400,,saudi-arabia,https://world.openfoodfacts.org/product/8410376023831
+8690526055640,Eti Wafe'up extra Hazelnut Wafer,Eti,butter cookies,29,GRAM,,,100g,544.828,12.759,48.276,33.448,3.448,33.448,220.69,29,,saudi-arabia,https://world.openfoodfacts.org/product/8690526055640
+5000396008784,Digestive (Biscuits) (Light),McVitie's,butter cookies,250,GRAM,,,100g,450,7.2,70.6,14.5,3.7,19.6,388,60,داجستيف لايت 250غ في 60 غرام 270 سعرة حرارية,saudi-arabia,https://world.openfoodfacts.org/product/5000396008784
+50396238,Mc Vities Digestives,McVitie's,butter cookies,250,GRAM,,,100g,482.759,6.897,62.069,20.69,3.448,15.517,500,58,,saudi-arabia,https://world.openfoodfacts.org/product/50396238
+7622201747152,RITZ,Ritz,butter cookies,1,PIECE,,,100g,510.101,6.566,63.131,26.263,1.818,7.576,429.293,19.8,,saudi-arabia,https://world.openfoodfacts.org/product/7622201747152
+5000396001730,Digestives,McVitie's,butter cookies,400,GRAM,,,100g,481,7.1,62.9,21.3,0.5,16.5,213.6,,,saudi-arabia,https://world.openfoodfacts.org/product/5000396001730
+8996001301715,Coffee Joy,Mayora,butter cookies,39,GRAM,,,100g,500,8.333,70.833,18.75,0,16.667,375,24,,saudi-arabia,https://world.openfoodfacts.org/product/8996001301715
+8410376062090,sugar Free Chocolate Wafer,Gullón,butter cookies,1,PIECE,,,100g,500,4.333,70,22,3.333,1.667,66.667,30,,saudi-arabia,https://world.openfoodfacts.org/product/8410376062090
+6281105473065,Sesame biscuits,Ulker,butter cookies,70,GRAM,,,100g,472,10.345,65.517,17.241,6.897,13.793,280,29,,saudi-arabia,https://world.openfoodfacts.org/product/6281105473065
+6291003087158,Breaksta,Tiffany,butter cookies,13,GRAM,,,100g,523.077,7.692,61.538,30.769,2.308,46.154,53.846,13,,saudi-arabia,https://world.openfoodfacts.org/product/6291003087158
+3017760000062,Véritable Petit Beurre Pocket,LU,butter cookies,300,GRAM,,,100g,440,8,76,12,3,23,551,25,,lebanon,https://world.openfoodfacts.org/product/3017760000062
+8410376024326,Digestive Choco,GALLETAS GULLON S.A.,butter cookies,270,GRAM,,,100g,449,7,63,21,6,0.5,260,13.5,,lebanon,https://world.openfoodfacts.org/product/8410376024326
+8410376057270,gilon zero sugar choc tablet,GALLETAS GULLON S.A.,butter cookies,150,GRAM,,,100g,451,6.6,60,24,6.3,1.3,140,12.5,,lebanon,https://world.openfoodfacts.org/product/8410376057270
+5000396014877,Digestive biscuits,McVities,butter cookies,200,GRAM,,,100g,496,6.061,60.606,24.242,4.242,25.758,300,66,,lebanon,https://world.openfoodfacts.org/product/5000396014877
+8410376078060,Gullón tea biscuit-petit no sugar added,Gullón,butter cookies,1,PIECE,,,100g,401,7.4,73,11,5.3,0.6,312,5.8,,lebanon,https://world.openfoodfacts.org/product/8410376078060
+8412170011434,Galletas Sin Gluten María,Noglut,butter cookies,180,GRAM,,,100g,499,5.6,72,13,6,20,150,25.5,,lebanon,https://world.openfoodfacts.org/product/8412170011434
+5901414201210,Leibniz Zoo Original,Bahlsen,butter cookies,100,GRAM,,,100g,445,7.9,75,12,,23,440,30,,lebanon,https://world.openfoodfacts.org/product/5901414201210
+6291003203527,Break Chocolate Fingers,Break,butter cookies,31,GRAM,,,100g,496,8,64,24,2.4,48,96,25,,lebanon,https://world.openfoodfacts.org/product/6291003203527
+5281028460020,Lucky 555 Biscuits,,butter cookies,82,GRAM,,,100g,395,7,72,8,,21,0,,,lebanon,https://world.openfoodfacts.org/product/5281028460020
+0709993306099,digestives,Natureland,butter cookies,1,PIECE,,,100g,60,1,9,2.5,1,2,55,,,kuwait,https://world.openfoodfacts.org/product/0709993306099
+6271008620451,Traditional Sandwich Biscuits,Kitco,butter cookies,45,GRAM,,,100g,484.444,6.667,58.444,25.111,1.111,3.333,200,45,,kuwait,https://world.openfoodfacts.org/product/6271008620451
+4017100125362,Leibniz zoo,Leibniz,butter cookies,100,GRAM,,,100g,448,9.3,71,13,58,21,187,,,qatar,https://world.openfoodfacts.org/product/4017100125362
+6281033213023,ag butter cokies box ten,americana cake,butter cookies,454,GRAM,,,100g,480,6,70,20,2,30,110,,,oman,https://world.openfoodfacts.org/product/6281033213023
+6291003081934,Happy Break,Tiffany,butter cookies,16,GRAM,,,100g,500,6.25,62.5,25,2.5,37.5,112.5,16,,oman,https://world.openfoodfacts.org/product/6291003081934
+8850580200381,Sando Italian Recipe Chocolate Wafer,Mayora,butter cookies,32,GRAM,,,100g,500,6.25,65.625,25,3.125,25,250,32,,oman,https://world.openfoodfacts.org/product/8850580200381
+9310072000282,Tim Tam,Arnott's,butter cookies,200,GRAM,,,100g,523.723,0.8,65.1,26.8,1.8,46,28.916,18.3,,united-arab-emirates,https://world.openfoodfacts.org/product/9310072000282
+5000396014822,Digestives Milk Chocolate,McVitie's,butter cookies,200,GRAM,,,100g,441.176,6.7,62.5,23.6,3,28.5,376,100,,united-arab-emirates,https://world.openfoodfacts.org/product/5000396014822
+4823077646287,Lovita Blondie Brownie Lemon,Roshen,butter cookies,1,PIECE,,,100g,472,4.8,58.7,25.4,,22.7,118,19,,united-arab-emirates,https://world.openfoodfacts.org/product/4823077646287
+9501100040107,Abu walad,,butter cookies,1,PIECE,,,100g,500,7.6,66.4,22.4,2.1,29.2,364,,,united-arab-emirates,https://world.openfoodfacts.org/product/9501100040107
+7640155340502,Double Chocolate Hazelnut Biscuits,Rhythm 108,butter cookies,135,GRAM,,,100g,441,6.2,43,26,6.5,23,268,32,,united-arab-emirates,https://world.openfoodfacts.org/product/7640155340502
+6291007902181,Digestive Sugar Free Biscuits,Britannia,butter cookies,200,GRAM,,,100g,448.276,6.897,58.621,20.69,3.448,0,500,29,,united-arab-emirates,https://world.openfoodfacts.org/product/6291007902181
+7622201746667,Biscuit Bran,Belvita,butter cookies,56,GRAM,,,100g,450,8.214,60.714,19.286,9.286,20.714,289.286,28,,united-arab-emirates,https://world.openfoodfacts.org/product/7622201746667
+7640155340533,Vegan coconut crunch,Rhythm 108,butter cookies,135,GRAM,,,100g,473,5.2,40,31,6.4,22,640,32,,united-arab-emirates,https://world.openfoodfacts.org/product/7640155340533
+8690504011408,petit beurre biscuits,Ülker,butter cookies,450,GRAM,,,100g,113,4,18,3.6,2,5.2,,,,united-arab-emirates,https://world.openfoodfacts.org/product/8690504011408
+5410126116168,"Lotus (Caramelised Biscuits, 156g)",Lotus,butter cookies,156,GRAM,,,100g,480,4.8,72,19.2,,38.4,368,6.25,,united-arab-emirates,https://world.openfoodfacts.org/product/5410126116168
+3560070894550,Bâtonnets Chocolat au lait,Carrefour BIO,butter cookies,125,GRAM,,,100g,534,6.7,58,30,2.6,35,156,25,,jordan,https://world.openfoodfacts.org/product/3560070894550
+5000396001136,Bourbon Creams,McVitie's,butter cookies,200,GRAM,,,100g,488,5.1,66.1,21.6,,30.3,384,,,jordan,https://world.openfoodfacts.org/product/5000396001136
+6291003000157,Natural wheat biscuit,Tiffany Digestive,butter cookies,400,GRAM,,,100g,490,7.692,67.436,21.538,4.359,17.179,448.718,,,jordan,https://world.openfoodfacts.org/product/6291003000157
+6253501822433,Bessan,Lubek,butter cookies,33,GRAM,,,100g,140,3,19,6,2,6,130,,,jordan,https://world.openfoodfacts.org/product/6253501822433
+0891980000049,Nyakers swedish ginger snaps almond flavor,nyåkers - IKEA,butter cookies,150,GRAM,,,100g,130,1,20,5,,11,0,,,jordan,https://world.openfoodfacts.org/product/0891980000049
+0607297169795,Pepero Funzels (chocolate covered biscuit sticks),Lotte,butter cookies,30,GRAM,,,100g,466.667,10,73.333,16.667,3.333,26.667,450,30,,bahrain,https://world.openfoodfacts.org/product/0607297169795
+6281022118063,اكتيفيا لبن قليل الدسم,Activia,buttermilk,180,MILLILITER,,,100ml,40,3,5,1,0,0,0,180,,kuwait,https://world.openfoodfacts.org/product/6281022118063
+6073000050157,Laban,Mazoon,buttermilk,1,PIECE,,,100ml,58,3.8,4.4,3,,4.4,50,100,,oman,https://world.openfoodfacts.org/product/6073000050157
+6194029100415,Thon entier à l'huile d'olive vierge,El Manar,canned tuna,160,GRAM,,,100g,339,24,0,27,,0,440,,تن كامل بزيت الزيتون البكر,qatar,https://world.openfoodfacts.org/product/6194029100415
+6073000050669,Spread Cheese,Mazoon,cheese spread,1,PIECE,,,100g,330,6,2,33,,0,385,100,,oman,https://world.openfoodfacts.org/product/6073000050669
+3251350126002,Abu walad 8 portion,Abu Al Walad,cheese spread,120,GRAM,,,100g,243,25,0,20.5,0,,720,,,jordan,https://world.openfoodfacts.org/product/3251350126002
+3560071090838,Cookie maxi choco chocolate chips and chunks*,Carrefour,chocolate chip cookies,225,GRAM,,,100g,497,5.4,60,25,3.7,36,268,19,,qatar,https://world.openfoodfacts.org/product/3560071090838
+6291003013003,Chunko’s,Tiffany,chocolate chip cookies,1,PIECE,,,100g,483.333,5.833,70.417,19.583,,31.667,237.5,24,,oman,https://world.openfoodfacts.org/product/6291003013003
+4044782320174,Protein cookie,Weider,chocolate chip cookies,90,GRAM,,,100g,461,24,43,22,,21,284,90,,bahrain,https://world.openfoodfacts.org/product/4044782320174
+80176800,Nutella 750g,Ferrero,chocolate hazelnut spread,750,GRAM,,,100g,533.33,6,57.33,30.67,0,56,428,40,,saudi-arabia,https://world.openfoodfacts.org/product/80176800
+0009800800056,nutella & GO! with Breadsticks,Nutella,chocolate hazelnut spread,52,GRAM,,,100g,500,7.692,65.385,25,3.846,44.231,250,52,,saudi-arabia,https://world.openfoodfacts.org/product/0009800800056
+80135876,Nutella Hazelnut Spread with Cocoa,Nutella,chocolate hazelnut spread,400,GRAM,,,100g,539,6.3,57.5,30.9,0,56.3,43,15,,lebanon,https://world.openfoodfacts.org/product/80135876
+8000500193389,Nutella,Nutella,chocolate hazelnut spread,1000,GRAM,,,100g,533,6.3,57.5,30.9,3,56.3,168,,,kuwait,https://world.openfoodfacts.org/product/8000500193389
+8052575090902,Nocciolata,Tigoni Di Asiago,chocolate hazelnut spread,1,PIECE,,,100g,540,8.133,54,32,3.333,51,,15,,kuwait,https://world.openfoodfacts.org/product/8052575090902
+5202474070410,сисини течен шоколад ночиолатас парчета лешник стевия 0410,Sisinni,chocolate hazelnut spread,380,GRAM,,,100g,530,6.3,48,41,4.7,0,4,,,jordan,https://world.openfoodfacts.org/product/5202474070410
+5281034011223,Milk Shake Chocolate,DANWAY Iceberg,chocolate milk,1,PIECE,,,100g,101,3.4,14,3.5,,14,0,,,lebanon,https://world.openfoodfacts.org/product/5281034011223
+6073000050874,UHT FULL FAT STRAWBERRY MILK,mazoon,chocolate milk,200,MILLILITER,,,100ml,88,3.3,12.1,3,0,6.2,50,200,حليب بنكهة الفراولة طول الأجل,oman,https://world.openfoodfacts.org/product/6073000050874
+6281007060370,ALMARAI STRAWBERRY MILK 225ML,Almarai,chocolate milk,225,MILLILITER,,,100ml,76.88,3.28,10.66,2.26,,,,,,oman,https://world.openfoodfacts.org/product/6281007060370
+6073000051611,Fresh Milk Chocolate Flavour,Mazoon,chocolate milk,200,MILLILITER,,,100ml,81,3.4,9.9,3.3,0,4.5,0,200,حليب طازج بنكهة الشوكولاتة,oman,https://world.openfoodfacts.org/product/6073000051611
+6073000050898,Chocolate Flavour Milk,mazoon,chocolate milk,200,MILLILITER,,,100ml,92,3.3,13,3,0,6.2,0,,حليب بنكهة الشوكولاتة,oman,https://world.openfoodfacts.org/product/6073000050898
+6073000051635,Fresh Milk Strawberries Flavored,mazoon,chocolate milk,200,MILLILITER,,,100ml,74,3,8.8,3.1,0,4.5,0,,حليب طازج بنكهة الفراولة,oman,https://world.openfoodfacts.org/product/6073000051635
+6291016024027,Milk Chocolate,Lacnor,chocolate milk,1,PIECE,,,100ml,79,3,10,3,0,10,36,180,,united-arab-emirates,https://world.openfoodfacts.org/product/6291016024027
+6271002118411,Milk chocolate,KDD,chocolate milk,125,MILLILITER,,,100ml,83,3.3,12.6,20,0.58,11.11,,100,,united-arab-emirates,https://world.openfoodfacts.org/product/6271002118411
+6251003252079,Strawberry milk,,chocolate milk,1,PIECE,,,100g,90,2.5,10,3,,6,0,,,jordan,https://world.openfoodfacts.org/product/6251003252079
+7613287431943,Nesquik Cocoa,Nestlé,cocoa powder,300,GRAM,,,100g,382,5.1,78,3.6,7.7,75,176,,,saudi-arabia,https://world.openfoodfacts.org/product/7613287431943
+7613287413048,Nestle Nesquick,Nesquik,cocoa powder,500,GRAM,,,100g,382,5.1,78,3.6,7.7,74.7,176,500,نسكويك,saudi-arabia,https://world.openfoodfacts.org/product/7613287413048
+5000312000694,Cadbury Cocoa Powder,Cadbury,cocoa powder,125,GRAM,,,100g,416,23,14,21,34,2,24,,,lebanon,https://world.openfoodfacts.org/product/5000312000694
+5000312000687,Original drinking chocolate,Cadbury,cocoa powder,1,PIECE,,,100g,404,6.4,76,5.8,9.3,73,8,,,lebanon,https://world.openfoodfacts.org/product/5000312000687
+0034000052127,Hershey’s Cocoa في ١٠٠ غرام 409 سعرة حرارية,Hershey's,cocoa powder,230,GRAM,,,100g,409,19.6,57.9,11,33.2,1.8,21,100,,united-arab-emirates,https://world.openfoodfacts.org/product/0034000052127
+8690632242422,Nesquik 420g,Nestlé,cocoa powder,420,GRAM,,,100g,390,5.5,78,4,8.5,73,132,,,united-arab-emirates,https://world.openfoodfacts.org/product/8690632242422
+6281012033178,Suntop orange 125ml,sun top,cola,125,MILLILITER,,,100ml,58,0,14,0,0,14,0,,,saudi-arabia,https://world.openfoodfacts.org/product/6281012033178
+6288004001030,Milaf cola,Milaf,cola,240,MILLILITER,,,100ml,39,0,9,0,0,8,14,100,ميلاف كولا,saudi-arabia,https://world.openfoodfacts.org/product/6288004001030
+6287034100010,Carbonated Drink (Cola),Kinza,cola,250,MILLILITER,,,100ml,44.5,0,11,0,0,11,5,100,,saudi-arabia,https://world.openfoodfacts.org/product/6287034100010
+5449000014535,Sprite 330 ml,Sprite,cola,330,MILLILITER,,,100ml,19.091,0,4.545,0,0,4.545,15.455,330,,kuwait,https://world.openfoodfacts.org/product/5449000014535
+0012000801655,Pepsi mini,Pepsi,cola,1,PIECE,,,100g,42,0,11,0,0,11,1.81,,,kuwait,https://world.openfoodfacts.org/product/0012000801655
+8906080601750,Paper Boat tasty apple,Paper Boat,cola,1,PIECE,,,100g,58.8,0,14.7,0,,14.6,0,,,kuwait,https://world.openfoodfacts.org/product/8906080601750
+5206542007612,green cola,green,cola,1,PIECE,,,100g,0,0,0.03,0,0,0,0,,,qatar,https://world.openfoodfacts.org/product/5206542007612
+6287034100942,kinza Carbonated Drink (Blackcurrant) 250 ml,Kinza,cola,250,MILLILITER,,,100ml,56.8,0,14.2,0,0,14.2,43,100,,qatar,https://world.openfoodfacts.org/product/6287034100942
+5206542010391,Pomegranate Ginger & Lime,green mocktails,cola,1,PIECE,,,100g,5,0,0.8,0,,0.8,12,,,oman,https://world.openfoodfacts.org/product/5206542010391
+0012000052590,Mountain dew,Mountain Dew,cola,1,PIECE,,,100ml,47,0,12,0,0,12,13,100,,oman,https://world.openfoodfacts.org/product/0012000052590
+5449000000996,Coca-Cola,COCA-COLA SERVICES SA/NV,cola,330,MILLILITER,,,100ml,42.4,0,10.6,0,,10.6,0,330,كوكاكولا,united-arab-emirates,https://world.openfoodfacts.org/product/5449000000996
+5449000131805,Coca-Cola Zero Sugar,Coca-Cola,cola,330,MILLILITER,,,100ml,0,0,0,0,,0,10,330,,united-arab-emirates,https://world.openfoodfacts.org/product/5449000131805
+6291109600381,Unfiltered Ginger Brew 2yrs prod,Up,cola,330,MILLILITER,,,100ml,44,0,9,0,0,8.5,0,,,united-arab-emirates,https://world.openfoodfacts.org/product/6291109600381
+0012000800085,Pepsi,Cola,cola,1,PIECE,,,100g,29.167,0,7.5,0,,7.5,,,,united-arab-emirates,https://world.openfoodfacts.org/product/0012000800085
+5449000060303,Ginger ale,Schweppes,cola,300,MILLILITER,,,100ml,36,0,9.1,0,0,9.1,0,,,united-arab-emirates,https://world.openfoodfacts.org/product/5449000060303
+6281012033314,Sun cola,Vitamizu,cola,1,PIECE,,,100ml,20,0,4.9,0,,4.7,,250,,bahrain,https://world.openfoodfacts.org/product/6281012033314
+8410376037319,Cracker! (Classic),Gullón,crackers,300,GRAM,,,100g,473,6.7,70,18,2.2,6,800,,,qatar,https://world.openfoodfacts.org/product/8410376037319
+8690504056201,Salted Stick Crackers,Ülker,crackers,30,GRAM,,,100g,400,11.667,73.333,6.333,2.667,0,1730,30,,qatar,https://world.openfoodfacts.org/product/8690504056201
+3701239903212,Graines de folie épices cajun,Michel & Augustin,crackers,95,GRAM,,,100g,575,20,23,43,8.6,8.9,720,,,qatar,https://world.openfoodfacts.org/product/3701239903212
+5000197154239,Prawn Crackers,Sharwood's,crackers,60,GRAM,,,100g,514,2,64.6,27.1,1.7,7,680,30,,united-arab-emirates,https://world.openfoodfacts.org/product/5000197154239
+0750515030190,Sky Flakes Fit Oat Fiber Cracker,M.Y. San,crackers,25,GRAM,,,100g,464,8,68,16,8,8,708,25,,bahrain,https://world.openfoodfacts.org/product/0750515030190
+5760466738040,Puck spreadable processed cream cheese analogue 500g,Puck,cream cheese,500,GRAM,,,100g,324,8.8,1.5,31,,1.5,1023,100,,saudi-arabia,https://world.openfoodfacts.org/product/5760466738040
+7622210624697,Light philadelphia,Philadelphia,cream cheese,180,GRAM,,,100g,146.66,7.33,5.33,10.66,,5,48,30,,saudi-arabia,https://world.openfoodfacts.org/product/7622210624697
+7622210624840,Philadelphia Original,Philadelphia,cream cheese,180,GRAM,,,100g,142.607,5.33,4.66,20.33,0.1,4.667,300,30,,saudi-arabia,https://world.openfoodfacts.org/product/7622210624840
+3073781177107,Kiri,Kiri,cream cheese,400,GRAM,,,100g,241,9,4,21,0,3,0,,,lebanon,https://world.openfoodfacts.org/product/3073781177107
+5760466738095,Arla cream cheese spread,Arla,cream cheese,240,GRAM,,,100g,317,9,1.5,30,0,1.5,401,100,جبن زجاجي بوك,united-arab-emirates,https://world.openfoodfacts.org/product/5760466738095
+5711953090059,20000067 Puck Cream Cheesr Olive,,cream cheese,200,GRAM,,,100g,239,4.1,3.2,23,,3,182,,,united-arab-emirates,https://world.openfoodfacts.org/product/5711953090059
+6281183000023,7days croissant,7DAYS,croissant,55,GRAM,,,100g,467.273,7.273,45.455,29.091,1.818,14.545,130.909,55,,saudi-arabia,https://world.openfoodfacts.org/product/6281183000023
+6223000490617,XL Chocolate Croissant,Molto,croissant,1,PIECE,,,100g,467,8,49,27,1.5,18,159,36,,jordan,https://world.openfoodfacts.org/product/6223000490617
+6281100084044,Cheese croissant,L'Usine,croissant,60,GRAM,,,100g,240,7,24,13,0.6,7,243,60,,bahrain,https://world.openfoodfacts.org/product/6281100084044
+3046920028004,Lindt Excellence 70% Cocoa Intense Dark Chocolate,Lindt,dark chocolate,100,GRAM,,,100g,566,9.5,35,41,12.2,30,0.008,12,,lebanon,https://world.openfoodfacts.org/product/3046920028004
+3046920028721,Dark absolute 99% cacao,LINDT SPRUNGLI SAS,dark chocolate,50,GRAM,,,100g,567,14.2,9,49,0,0.49,24,50,,lebanon,https://world.openfoodfacts.org/product/3046920028721
+4000417626011,Fine Extra Dark Chocolate 70%,Ritter Sport,dark chocolate,100,GRAM,,,100g,615.385,7.692,38.462,48.718,7.692,25.641,7.692,39,,qatar,https://world.openfoodfacts.org/product/4000417626011
+0859686004006,dark chocolate almond & sea salt,barkTHINS,dark chocolate,133,GRAM,,,100g,516.129,9.677,48.387,38.71,9.677,35.484,80.645,31,,qatar,https://world.openfoodfacts.org/product/0859686004006
+4820005195848,Dark Chocolate &quot;Millennium Favorite&quot; Brut 80%,Millennium,dark chocolate,100,GRAM,,,100g,573,10.1,31.1,45.3,,19.3,0,,,united-arab-emirates,https://world.openfoodfacts.org/product/4820005195848
+7630486400167,Dark chocolate,Canderel,dark chocolate,1,PIECE,,,100g,130,6.4,17,29,6.667,3,20,,,jordan,https://world.openfoodfacts.org/product/7630486400167
+6291100213320,Date Syrup,Date Crown,date syrup,400,GRAM,,,100g,322.8,2.4,78.5,0.1,5.1,73.3,,,,united-arab-emirates,https://world.openfoodfacts.org/product/6291100213320
+8716200674942,rainbow milk can 160 ml,Rainbow,evaporated milk,170,GRAM,,,100g,146,6.9,10.3,8.5,0,10.3,100,28,حليب ابو قوس,saudi-arabia,https://world.openfoodfacts.org/product/8716200674942
+7613036425292,Condensed milk Squeezy,Nestlé,evaporated milk,450,GRAM,,,100g,322,7.5,54.5,8.1,0,54.5,100,,,kuwait,https://world.openfoodfacts.org/product/7613036425292
+5902891280644,Carmen whitener Coffee and Tea,Mokate,evaporated milk,200,GRAM,,,100g,524,0.5,63,30,,40,140,100,,jordan,https://world.openfoodfacts.org/product/5902891280644
+5711953031144,Cubed White Cheese Greek Style,Puck,feta cheese,200,GRAM,,,100g,840,14.3,0.2,21,0,0.2,,,,jordan,https://world.openfoodfacts.org/product/5711953031144
+6281007046466,المراعي زبادي بالفراوله,Almarai,fruit yogurt,150,GRAM,,,100g,114,4,16.9,3.3,,16,24.3,,,saudi-arabia,https://world.openfoodfacts.org/product/6281007046466
+3451790886256,Dairy dessert UHT sterilised - blueberries,Elle & Vire,fruit yogurt,500,GRAM,,,100g,95,2.2,16.3,2.3,0,12.8,36,125,,lebanon,https://world.openfoodfacts.org/product/3451790886256
+3451790397868,Fruits Cerise Cherry,Elle & Vire,fruit yogurt,500,GRAM,,,100g,76,2.2,16.3,2.3,0,12.8,40,125,,lebanon,https://world.openfoodfacts.org/product/3451790397868
+3451790397622,Fruits Abricot Apricot,ELVIR SA,fruit yogurt,500,GRAM,,,100g,95,2.2,16.3,2.3,0,12.9,40,125,,lebanon,https://world.openfoodfacts.org/product/3451790397622
+3451790019685,MYRTILLE BLUEBERRY,Elle & Vire,fruit yogurt,500,GRAM,,,100g,140,4.1,14.1,7.5,0,13.5,60,125,,lebanon,https://world.openfoodfacts.org/product/3451790019685
+6073000050393,Creamy Mixed Berry,mazoon,fruit yogurt,140,GRAM,,,100g,147,4.4,23,3,0,15.2,0,,زبادي بالتوت المُشكّل,oman,https://world.openfoodfacts.org/product/6073000050393
+6281018143741,NADA GRK DRNKNG YOG STRWBRRY /CRL 330ML,Nada,fruit yogurt,330,MILLILITER,,,100ml,94,8.2,11.9,1.5,,11.9,43,100,,united-arab-emirates,https://world.openfoodfacts.org/product/6281018143741
+0032894010919,Egyptian Recipe Fava Beans,California Garden,ful medames,450,GRAM,,,100g,92.308,5.385,14.615,0.769,4.615,0.769,392.308,130,فول مدمس بالخلطة المصرية ( حدائق كاليفورنيا),oman,https://world.openfoodfacts.org/product/0032894010919
+5711953023095,Natural Gouda Cheese Slices,Puck,gouda cheese,1,PIECE,,,100g,353,24,0.1,28,0,0,680,19,,united-arab-emirates,https://world.openfoodfacts.org/product/5711953023095
+5900020045348,Fitness Granola Crunchy Oat,Nestlé,granola,300,GRAM,,,100g,417.778,8.5,68.1,10.9,6.3,19.9,0.26,,,saudi-arabia,https://world.openfoodfacts.org/product/5900020045348
+3387390335859,Nesquik,CEREAL PARTNERS FRANCE,granola,375,GRAM,,,100g,377,8.5,75.2,2.8,8.6,22.4,88,30,,saudi-arabia,https://world.openfoodfacts.org/product/3387390335859
+5053827185226,hony nut,Kellogg's,granola,375,GRAM,,,100g,398,6,82,4.5,,35,300,100,,saudi-arabia,https://world.openfoodfacts.org/product/5053827185226
+8595229918615,Crunchy Granola Triple Chocolate,Emco,granola,340,GRAM,,,100g,467,11,64,18,3.636,22,8,55,,saudi-arabia,https://world.openfoodfacts.org/product/8595229918615
+4003994110010,Corn flakes,Cornflakes,granola,250,GRAM,,,100g,378,7,84,0.9,,8,453.2,,,saudi-arabia,https://world.openfoodfacts.org/product/4003994110010
+4003994112427,Kelloggs corn flakes the original,Kellogg's Corn Flakes,granola,750,GRAM,,,100g,378,7,84,0.9,3,8,440,,,saudi-arabia,https://world.openfoodfacts.org/product/4003994112427
+8594017140573,Emco Musli With Fruit Pieces Crunchy,Emco,granola,375,GRAM,,,100g,400,6.2,63,12,6.5,31,40,,,saudi-arabia,https://world.openfoodfacts.org/product/8594017140573
+8594017142515,Musli,Emco,granola,1,PIECE,,,100g,435,8.3,63,13,,19,32,,,saudi-arabia,https://world.openfoodfacts.org/product/8594017142515
+8594017140597,Crunchy Muesli With Nuts & Raisins,Emco,granola,375,GRAM,,,100g,446,9.1,58,19,,16,32,,,saudi-arabia,https://world.openfoodfacts.org/product/8594017140597
+7613287366726,Fitness,Fitness,granola,1,PIECE,,,100g,372,9.3,28.7,16,74.2,13.8,444,,,lebanon,https://world.openfoodfacts.org/product/7613287366726
+5010029221084,weetabix protein crunch,Weetabix,granola,450,GRAM,,,100g,379,20,66,2.5,6.1,22,110,100,,lebanon,https://world.openfoodfacts.org/product/5010029221084
+50127030,Kelloggs sultana bran,Kellogg's,granola,500,GRAM,,,100g,349,9.3,68,2,,30,232,,,lebanon,https://world.openfoodfacts.org/product/50127030
+5900617037152,Sante gold granola,sante,granola,1,PIECE,,,100g,469,9.8,61,18,6.3,15,176,100,,kuwait,https://world.openfoodfacts.org/product/5900617037152
+5000127061828,Kelloggs all-bran flakes,Kellogg Europe Trading Ltd,granola,375,GRAM,,,100g,358,11,65,2.2,17,14,264,30,,kuwait,https://world.openfoodfacts.org/product/5000127061828
+5053827185806,Corn Flakes,Kellogg's,granola,1,PIECE,,,100g,378,7,84,0.9,,8,452,,,kuwait,https://world.openfoodfacts.org/product/5053827185806
+6221012003030,Coco Pops Chocos,Kellog’s,granola,1,PIECE,,,100g,399,11,83,2.8,6.4,22,250,30,,kuwait,https://world.openfoodfacts.org/product/6221012003030
+3387390339499,Nestle original fitness new recipe cereal,Nestlé,granola,375,GRAM,,,100g,366,9.4,72.2,2.1,10.7,8.8,224,30,,qatar,https://world.openfoodfacts.org/product/3387390339499
+5900020039316,Gold Corn flakes,Nestlé,granola,1,PIECE,,,100g,380,7.9,79.9,2.3,4.3,9.9,432,,,qatar,https://world.openfoodfacts.org/product/5900020039316
+3033710061983,Nestle chocapic strong chocolate taste,,granola,375,GRAM,,,100g,384,8.5,73.8,4.4,7.7,22.4,88,30,,qatar,https://world.openfoodfacts.org/product/3033710061983
+7613034389138,Nestle honey cheerios,,granola,375,GRAM,,,100g,377,8.9,72.5,3.7,9.1,22.2,252,30,,oman,https://world.openfoodfacts.org/product/7613034389138
+5000127049307,Crunchy Nut,Kellogg's,granola,500,GRAM,,,100g,396.667,6,83.333,4.667,2.667,36.667,306.667,30,,united-arab-emirates,https://world.openfoodfacts.org/product/5000127049307
+8410076800442,Nature valley crunchy oats and berries,Nature Valley,granola,42,GRAM,,,100g,452.38,7.38,71.42,16.9,6.1,30.2,268,42,,united-arab-emirates,https://world.openfoodfacts.org/product/8410076800442
+5059319024882,Kelloggs coco pops original,Kellogg's,granola,330,GRAM,,,100g,385,6,86,2,,17,243.33,30,,united-arab-emirates,https://world.openfoodfacts.org/product/5059319024882
+7613287366665,Chocolate cereal,Nesquik,granola,150,GRAM,,,100g,373,8.4,73.6,3,8.5,22.4,180,100,,jordan,https://world.openfoodfacts.org/product/7613287366665
+0617950115021,White Oats,العلالي,granola,1,PIECE,,,100g,389,14,70,5.9,10.8,1.1,78,40,,jordan,https://world.openfoodfacts.org/product/0617950115021
+7613287366702,Nesquik Creals,Nesquik,granola,450,GRAM,,,100g,373,8.4,73.6,3,9,22.4,180,,,jordan,https://world.openfoodfacts.org/product/7613287366702
+8410076801364,Nature valley crunchy oats and apple,,granola,1,PIECE,,,100g,452.38,7.61,71.42,16.66,2.7,12,131,,,bahrain,https://world.openfoodfacts.org/product/8410076801364
+4751019538744,"CACAO, COCONUT & CHIA SEEDS MUESLI",graci,granola,1,PIECE,,,100g,466,17,38,25,13,1.6,0,,,bahrain,https://world.openfoodfacts.org/product/4751019538744
+8682530220879,Granola white chocolate with pistachio,Kellogg's,granola,1,PIECE,,,100g,492,7.7,59,24,4.8,23,0,,,bahrain,https://world.openfoodfacts.org/product/8682530220879
+6073000050126,mazoon GRAPE JUICE 200ml,mazoon,grape juice,200,MILLILITER,,,100ml,70,0.21,17.3,0,0.43,16.7,0,,,oman,https://world.openfoodfacts.org/product/6073000050126
+6281018131786,Greek Yoghurt 0% Fat Plain,nada,greek yogurt,1,PIECE,,,100g,63,10,5,0.3,0,5,0.043,160,,saudi-arabia,https://world.openfoodfacts.org/product/6281018131786
+3451790011856,Dairy dessert Mon Grec - Strawberry and lemon,Elle & Vire,greek yogurt,500,GRAM,,,100g,140,4.1,14.1,7.5,0,13.7,56,125,,lebanon,https://world.openfoodfacts.org/product/3451790011856
+6281018130987,زبادي يوناني قليل الدسم,nada,greek yogurt,160,GRAM,,,100g,102,7,14,2,,14,65,100,,kuwait,https://world.openfoodfacts.org/product/6281018130987
+6281007045780,Full Fat Greek Style Yoghurt,Almarai,greek yogurt,150,GRAM,,,100g,138.667,6.8,8.8,8.4,0,8.7,95,150,,oman,https://world.openfoodfacts.org/product/6281007045780
+5021638001059,Rachel's Organic Greek style Rhubarb,Rachel's,greek yogurt,1,PIECE,,,100g,128,3.1,12.7,7.1,,12.2,40,,,united-arab-emirates,https://world.openfoodfacts.org/product/5021638001059
+6281018130246,Greek Style Yoghurt,nada,greek yogurt,1,PIECE,,,100g,111,7,5,7,,,,100,,united-arab-emirates,https://world.openfoodfacts.org/product/6281018130246
+6281007049658,Greek Style Yoghurt Blueberry,Almarai,greek yogurt,1,PIECE,,,100g,160.714,5.867,15.333,7.2,0.067,14.667,80.667,150,,united-arab-emirates,https://world.openfoodfacts.org/product/6281007049658
+5027952012986,4 Seeded Brioche Burger Buns,ST. PIERRE,hamburger bun,62.5,GRAM,,,100g,313,9.9,48,8.5,2.2,14,480,62.5,,saudi-arabia,https://world.openfoodfacts.org/product/5027952012986
+6281007042871,Burger Buns (Sesame Seeds),L'usine (Almarai),hamburger bun,400,GRAM,,,100g,264.179,10.448,52.239,1.493,2.985,5.97,240.299,67,الوزين البرجر باسمسم,qatar,https://world.openfoodfacts.org/product/6281007042871
+4088600564128,VILLAGE BAKERY SLICED SEEDED* BURGER BUNS THE GROE,Aldi Village Bakery,hamburger bun,1,PIECE,,,100g,266,10,44.6,4.8,2.6,5.4,394,50,,oman,https://world.openfoodfacts.org/product/4088600564128
+7610400068369,Chocolat Lindor Hazelnut Lindt (100G),Lindt,hard candy,100,GRAM,,,100g,612,5.3,43,46,,42,0,,,saudi-arabia,https://world.openfoodfacts.org/product/7610400068369
+4009900482806,Wrigley's Extra Peppermint,Wrigley's,hard candy,1,PIECE,,,100g,149,0,62,0,,0,0,,,saudi-arabia,https://world.openfoodfacts.org/product/4009900482806
+7622201695323,Halls Plain Hard Candy - Extra Strong Flavor,Mondelez,hard candy,22.4,GRAM,,,100g,387,0,96,0,0,80,20,,,lebanon,https://world.openfoodfacts.org/product/7622201695323
+5060309490785,Gummy Drops,:Diablo,hard candy,75,GRAM,,,100g,218,4,78,0.2,0,0.1,112,,,kuwait,https://world.openfoodfacts.org/product/5060309490785
+5012035952396,Maoam Joystixx,Maoam,hard candy,140,GRAM,,,100g,404,1.3,84,6.9,0,59,787,11,,kuwait,https://world.openfoodfacts.org/product/5012035952396
+7622201680558,Mini Roc assortiment,Côte d'Or,hard candy,1,PIECE,,,100g,552,6.4,50,35,4.9,45,92,,,kuwait,https://world.openfoodfacts.org/product/7622201680558
+8683130003817,MAGNUM GCC WHITE NF 100ml,Magnum White,hard candy,1,PIECE,,,100g,348.868,6.658,30.626,22.636,1.065,29.294,79.894,,,kuwait,https://world.openfoodfacts.org/product/8683130003817
+6291003085895,Faro Hazelnut Wafers,السعر 1.25 ريال,hard candy,45,GRAM,,,100g,495,7.5,60,27.5,2.5,32.5,90,40,,kuwait,https://world.openfoodfacts.org/product/6291003085895
+5010238297115,Fruit Pastilles,Rowntree's,hard candy,266,GRAM,,,100g,82,0.1,20,0.1,1,17.3,0,66.5,,qatar,https://world.openfoodfacts.org/product/5010238297115
+8935001725572,bneshty mentos qwte,Mentos,hard candy,1,PIECE,,,100g,171,0,70,0,1.7,0,10,,,qatar,https://world.openfoodfacts.org/product/8935001725572
+3179142040186,Nappage caramel goût beurre salé,Vahiné,hard candy,190,GRAM,,,100g,322,2,74,2,0,57,260,,,qatar,https://world.openfoodfacts.org/product/3179142040186
+80050278,Ferrero Rocher t3,Ferrero,hard candy,37.5,GRAM,,,100g,603,8.2,48.4,43,,39.9,60,37.5,,united-arab-emirates,https://world.openfoodfacts.org/product/80050278
+4610274540063,Scandic Strawberry Mints,Scandic,hard candy,14,GRAM,,,100g,220,0,94,0,0,0,0,1,,united-arab-emirates,https://world.openfoodfacts.org/product/4610274540063
+8801069417387,Mentos lemon & mint,Mentos,hard candy,240,MILLILITER,,,100ml,16,0,4,0,,4,7.2,,,united-arab-emirates,https://world.openfoodfacts.org/product/8801069417387
+8901393020557,Tubes mini,Chupa Chups,hard candy,1,PIECE,,,100g,349.65,0,73.427,1.399,0,55.944,,,,united-arab-emirates,https://world.openfoodfacts.org/product/8901393020557
+0070221008703,Spearmint,Trident,hard candy,1,PIECE,,,100g,5,0,1,0,0,1,0,1.9,,united-arab-emirates,https://world.openfoodfacts.org/product/0070221008703
+3088545004018,Acacia Honey,Family Michaud,honey,500,GRAM,,,100g,320,0,80,0,,80,8,100,,qatar,https://world.openfoodfacts.org/product/3088545004018
+6299200055710,Natural Honey,Al Habibi,honey,1,PIECE,,,100g,336,0.2,80.6,0,0,80.6,0,,,oman,https://world.openfoodfacts.org/product/6299200055710
+4023300850300,Langnese Pure Bee Honey,Langnese,honey,1,PIECE,,,100g,300,2.5,75,0.5,,75,,,,united-arab-emirates,https://world.openfoodfacts.org/product/4023300850300
+9300677002446,Organic Raw Australian Honey,Capilano,honey,340,GRAM,,,100g,338,0.3,83.1,0,0,82.5,15,15,,united-arab-emirates,https://world.openfoodfacts.org/product/9300677002446
+6281007056236,حمص المراعي,Almarai,hummus,250,GRAM,,,100g,218,6,14,14,4.6,2,444,50,,kuwait,https://world.openfoodfacts.org/product/6281007056236
+0617241011148,Mezete go hummus 02g,,hummus,92,GRAM,,,100g,240,7,25,14,,1,,,,united-arab-emirates,https://world.openfoodfacts.org/product/0617241011148
+0617241003488,Hummus Tahini,Kasih,hummus,135,GRAM,,,100g,200,6,10,16,4,1,420,100,,jordan,https://world.openfoodfacts.org/product/0617241003488
+5283024603357,Peach ice tea zero sugar,Lipton,iced tea,1,PIECE,,,100g,1,,,,,,,320,,lebanon,https://world.openfoodfacts.org/product/5283024603357
+0012000059490,PEACH ICE TEA,Lipton,iced tea,1,PIECE,,,100g,400,0,0.1,0,0,0,,100,,united-arab-emirates,https://world.openfoodfacts.org/product/0012000059490
+8850124037350,Nescafe 3 in 1 classic,Nescafé,instant coffee,20,GRAM,,,100g,423,1,11,12.2,3.5,11,50,20,,saudi-arabia,https://world.openfoodfacts.org/product/8850124037350
+7891000361917,NESCAFÉ CLASSIC,Nescafé,instant coffee,195,GRAM,,,100g,0,0,0,0,0,0,0,,,saudi-arabia,https://world.openfoodfacts.org/product/7891000361917
+8996001414033,Cappuccino no added sugar,TORA BIKA,instant coffee,1,PIECE,,,100g,80,1,11,2.5,0,2,40,,,saudi-arabia,https://world.openfoodfacts.org/product/8996001414033
+8445290145215,Nescafe Gold,Nescafé,instant coffee,1,PIECE,,,100g,405,9.4,,9.8,5.1,50.9,380,100,,lebanon,https://world.openfoodfacts.org/product/8445290145215
+8992696526051,Nescafe cappuccino,Nestlé,instant coffee,225,MILLILITER,,,100ml,64,2.7,10.5,1.3,,,,225,,united-arab-emirates,https://world.openfoodfacts.org/product/8992696526051
+6294003598303,Cappuccino,Nescafé,instant coffee,19,GRAM,,,100g,419,2.7,76.7,10.5,,59.8,332,,,jordan,https://world.openfoodfacts.org/product/6294003598303
+7613036844475,Nescafe 3in1 Brown Sugar,Nestlé,instant coffee,1,PIECE,,,100g,439,2,77,13.3,2,58.5,256,100,,jordan,https://world.openfoodfacts.org/product/7613036844475
+0089686120714,Instant Noodles Mi Goreng,indomie,instant noodles,80,GRAM,,,100g,475,8.75,61.25,21.25,5,10,1300,80,,saudi-arabia,https://world.openfoodfacts.org/product/0089686120714
+0089686120226,Indomie instant noodles vegetable flavor,indomie,instant noodles,78,GRAM,,,100g,453.33,10.66,61.33,18.66,2,9,900,75,اندومي بالخضار,saudi-arabia,https://world.openfoodfacts.org/product/0089686120226
+0089686120073,Indomie instant noodles baladi chicken flavor,indomie,instant noodles,70,GRAM,,,100g,452.8,11.42,61.42,17.14,2.86,2.86,1840,70,,qatar,https://world.openfoodfacts.org/product/0089686120073
+8801045999906,Nudelsuppe Jin Ramen Mild Noodle Soup,Otoki,instant noodles,120,GRAM,,,100g,420.8,10.2,65.3,13.2,,2.6,1570,120,,qatar,https://world.openfoodfacts.org/product/8801045999906
+0089686120196,Indomie instant noodles special chicken flavor,indomie,instant noodles,75,GRAM,,,100g,468,10.66,60,20,2.667,4,1600,75,,qatar,https://world.openfoodfacts.org/product/0089686120196
+8906013030947,X-press Instant Noodles Vegetable Flavour 70g,Wai Wai,instant noodles,70,GRAM,,,100g,481,10,63,21,2,1.5,1620,,,oman,https://world.openfoodfacts.org/product/8906013030947
+8994963002251,Spicy Black 90g,indomie,instant noodles,1,PIECE,,,100g,453.333,7.333,62.222,18.889,2.444,7.111,1058.222,90,,united-arab-emirates,https://world.openfoodfacts.org/product/8994963002251
+0089686122046,Indomie beef flavor noodles,,instant noodles,1,PIECE,,,100g,458.33,8.33,61.66,20,,,,60,,united-arab-emirates,https://world.openfoodfacts.org/product/0089686122046
+5285000390640,Indomie instant noodles baladi chicken flavor,indomie,instant noodles,70,GRAM,,,100g,452.85,11.42,61.42,17.14,2,3,0,,,united-arab-emirates,https://world.openfoodfacts.org/product/5285000390640
+5285000390589,Indomie instant noodles fried noodles,,instant noodles,80,GRAM,,,100g,475,8.75,61.25,21.25,3,6,400,,,united-arab-emirates,https://world.openfoodfacts.org/product/5285000390589
+4820179256581,REEVA Vegetable flavour Instant noodles,Reeva,instant noodles,1,PIECE,,,100g,400,7.3,50,18.3,2.7,4,2006,75,,united-arab-emirates,https://world.openfoodfacts.org/product/4820179256581
+0084380957543,Apricot Fruit Spread,ST DALFOUR,jam,284,GRAM,,,100g,200,0,50,0,,45,25,20,,lebanon,https://world.openfoodfacts.org/product/0084380957543
+3469671255053,La fraise confiture bio,,jam,1,PIECE,,,100g,216,0.5,52.4,0.2,1,52,0,,,qatar,https://world.openfoodfacts.org/product/3469671255053
+3045320015782,Strawberry (Jam),Bonne Maman,jam,370,GRAM,,,100g,260,0,65,0,0,65,0,20,,bahrain,https://world.openfoodfacts.org/product/3045320015782
+6221024270192,Hero Mixed Fruits Jam,Hero,jam,1,PIECE,,,100g,48,0,12,0,0,10,,,,bahrain,https://world.openfoodfacts.org/product/6221024270192
+5060337220118,Honey & ginger kefir,biotiful,kefir,250,MILLILITER,,,100ml,63.6,3.32,6.8,2.56,,5.2,34.8,250,,united-arab-emirates,https://world.openfoodfacts.org/product/5060337220118
+3350033872257,Jus de citron,Monoprix Bio,lemon juice,1,PIECE,,,100g,21,0,1.5,0,,1.5,0,,,qatar,https://world.openfoodfacts.org/product/3350033872257
+6291109603559,GINGER SHOT LEMON & HONEY,the ginger people,lemon juice,1,PIECE,,,100ml,95.1,0.5,23.2,0,,,,30,,united-arab-emirates,https://world.openfoodfacts.org/product/6291109603559
+5000193730574,Slimline Lemonade,Schweppes,lemon juice,2000,MILLILITER,,,100ml,2,0,0,0,0,0,12,250,,united-arab-emirates,https://world.openfoodfacts.org/product/5000193730574
+0627735268309,Basmati Rice,Great Value,long grain rice,1,PIECE,,,100g,150,3.333,32.5,1.25,0.833,,,120,,kuwait,https://world.openfoodfacts.org/product/0627735268309
+8906089153052,Basmati Rice,Zaara,long grain rice,5000,GRAM,,,100g,375,6.7,77,0.5,1.4,0.6,105,100,,qatar,https://world.openfoodfacts.org/product/8906089153052
+8680417214232,rice,Mahmood rice,long grain rice,4500,GRAM,,,100g,363,8.6,78,0.4,6.5,0,0,100,,oman,https://world.openfoodfacts.org/product/8680417214232
+3700663001129,Mayonnaise,nod,mayonnaise,180,GRAM,,,100g,698,1.8,5.4,74,,0,760,,,qatar,https://world.openfoodfacts.org/product/3700663001129
+6281003122041,Mayonnaise,,mayonnaise,1,PIECE,,,100g,100,0,68,11,0.4,0,,,,bahrain,https://world.openfoodfacts.org/product/6281003122041
+6290090033406,Heinz Classic Mayonnaise,Heinz,mayonnaise,225,MILLILITER,,,100ml,365.2,0.1,12.4,35,0.1,2.7,320,,,bahrain,https://world.openfoodfacts.org/product/6290090033406
+80052760,Kinder Bueno,Kinder,milk chocolate,43,GRAM,,,100g,575,8.6,52,37,2,41,107,21.5,كيندر بوينو كاكو بالحليب,saudi-arabia,https://world.openfoodfacts.org/product/80052760
+5900951311505,SNICKERS,MARS POLSKA SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ,milk chocolate,50,GRAM,,,100g,489,8.6,60,23,3.2,51,208,50,,saudi-arabia,https://world.openfoodfacts.org/product/5900951311505
+5000159559485,Twix,Twix,milk chocolate,50,GRAM,,,100g,493,4.6,65,24,1.2,48,160,50,,saudi-arabia,https://world.openfoodfacts.org/product/5000159559485
+5000159555715,Maltesers,Maltesers,milk chocolate,37,GRAM,,,100g,503,8.5,62,24,1.2,53,152,37,,saudi-arabia,https://world.openfoodfacts.org/product/5000159555715
+5000159459228,Twix Twin,Mars Wrigley,milk chocolate,50,GRAM,,,100g,493,4.4,65,24,1.6,49,160,100,,saudi-arabia,https://world.openfoodfacts.org/product/5000159459228
+7896423423822,Snickers,Snickers,milk chocolate,45,GRAM,,,100g,473.333,8.667,60,22.222,2.667,55.556,213.333,45,,saudi-arabia,https://world.openfoodfacts.org/product/7896423423822
+6294003539153,Kit Kat,KitKat,milk chocolate,17.7,GRAM,,,100g,502.825,7.91,59.887,24.859,,45.763,56.5,17.7,,saudi-arabia,https://world.openfoodfacts.org/product/6294003539153
+7622210956163,s ib m Oreo Brownie,Milka,milk chocolate,100,GRAM,,,100g,552,6.7,51,35,4.4,44,192,20,,saudi-arabia,https://world.openfoodfacts.org/product/7622210956163
+5000159461122,Snickers,Mars Wrigley Confectionery UK Limited,milk chocolate,50,GRAM,,,100g,481,8.6,60.5,22.5,4.3,51.8,251.5,50,سنيكرز,saudi-arabia,https://world.openfoodfacts.org/product/5000159461122
+6221134004922,alphonso mango drink,sun top,milk chocolate,36,GRAM,,,100g,547.222,6.389,55.556,33.333,1.667,55.556,80.25,36,,saudi-arabia,https://world.openfoodfacts.org/product/6221134004922
+7896423487657,Snickers,Snickers,milk chocolate,30,GRAM,,,100g,490,8.333,56.667,23.333,2.667,53.333,800,30,,saudi-arabia,https://world.openfoodfacts.org/product/7896423487657
+6294017130551,kitkat two fingers,Kit Kat,milk chocolate,20.5,GRAM,,,100g,508,5.4,63.1,25.5,1.951,22.683,0.02,41,كتكات,saudi-arabia,https://world.openfoodfacts.org/product/6294017130551
+6291003088193,Breaktime,Tiffany,milk chocolate,13,GRAM,,,100g,523.077,7.692,61.538,30.769,2.308,46.154,692.308,13,,saudi-arabia,https://world.openfoodfacts.org/product/6291003088193
+7622202312977,Milka Strawberry,Milka,milk chocolate,1,PIECE,,,100g,573.333,4.444,53.333,37.778,0.889,53.333,97.778,22.5,,lebanon,https://world.openfoodfacts.org/product/7622202312977
+5281028424633,Unica Dark,ghandour,milk chocolate,1,PIECE,,,100g,495,8.7,54,27.8,1.1,27.8,150,,,lebanon,https://world.openfoodfacts.org/product/5281028424633
+5281028465735,Unica Original thimar,Gandour,milk chocolate,18,GRAM,,,100g,516.667,3.889,57.778,30,1.111,37.778,150,18,,lebanon,https://world.openfoodfacts.org/product/5281028465735
+6291003011849,Choco chip cookies,Tiffany,milk chocolate,400,GRAM,,,100g,482.5,5.75,70.5,19.75,3.25,31.75,235,,,kuwait,https://world.openfoodfacts.org/product/6291003011849
+6291003081668,Fiori Caramel,Fiori,milk chocolate,1,PIECE,,,100g,474,5.7,65.4,21,1.4,62.7,156,,,kuwait,https://world.openfoodfacts.org/product/6291003081668
+7610400074155,Extra dark chocolate with a smooth melting filling,Lindt & Sprüngli (Schweiz) AG,milk chocolate,100,GRAM,,,100g,648.485,4.8,35,53,5.7,31,12,25,,qatar,https://world.openfoodfacts.org/product/7610400074155
+3270190174936,Extra Thin Milk Chocolate,Carrefour Sélection,milk chocolate,100,GRAM,,,100g,570,9.1,49,37,2.1,48,92,100,,qatar,https://world.openfoodfacts.org/product/3270190174936
+8000500253687,bueno mini,Kinder,milk chocolate,108,GRAM,,,100g,574.074,8.6,52,37,2,41,1.7,5.4,,qatar,https://world.openfoodfacts.org/product/8000500253687
+4000415856601,White Chocolate,Schogetten,milk chocolate,100,GRAM,,,100g,551,5.4,58,33,,58,104,5.555,,qatar,https://world.openfoodfacts.org/product/4000415856601
+80310891,Kinder Joy,,milk chocolate,20,GRAM,,,100g,550,8.2,56.5,32,,51,127.2,20,,united-arab-emirates,https://world.openfoodfacts.org/product/80310891
+5410081202555,Chocolat au lait,Côte d'Or,milk chocolate,47,GRAM,,,100g,528,7.8,56,30,3.3,54,132,47,,united-arab-emirates,https://world.openfoodfacts.org/product/5410081202555
+0850027880280,FEASTABLES PEANUT BUTTER,MR BEAST,milk chocolate,59.534,GRAM,,,100g,266.667,10,48.333,36.667,3.333,42,333.333,30,,united-arab-emirates,https://world.openfoodfacts.org/product/0850027880280
+6294001819226,Snickers,Snickers,milk chocolate,25,GRAM,,,100g,124,,12.4,6.2,,12.4,,25,,united-arab-emirates,https://world.openfoodfacts.org/product/6294001819226
+4823077617041,roshen,Roshen,milk chocolate,1,PIECE,,,100g,497,5.7,56.2,27.4,,45.7,144,,,jordan,https://world.openfoodfacts.org/product/4823077617041
+7630486400136,MILK CHOCOLATE,canderel,milk chocolate,1,PIECE,,,100g,479,7.1,9,31.5,2.4,8.5,56,,,jordan,https://world.openfoodfacts.org/product/7630486400136
+6291003084034,Break,Tiffany,milk chocolate,20,GRAM,,,100g,495,5,65,25,1.5,50,215,20,,jordan,https://world.openfoodfacts.org/product/6291003084034
+6251136020736,Dattelsirup,Durra,molasses,1,PIECE,,,100g,262,0,76,0,0,75,0,,,jordan,https://world.openfoodfacts.org/product/6251136020736
+8412170017603,Calci Avena,Santiveri,oat milk,1000,MILLILITER,,,100ml,45,1.3,7.7,0.8,0.7,5,16,200,,lebanon,https://world.openfoodfacts.org/product/8412170017603
+8423352107036,"Leche de Avena, Ecológica",LIQUATS VEGETALS S.A.,oat milk,1000,MILLILITER,,,100ml,48,1.6,8.5,0.7,0.7,4.5,12,,,jordan,https://world.openfoodfacts.org/product/8423352107036
+8410376033267,zero sin azúcares añadidos,GALLETAS GULLON S.A.,oatmeal cookies,410,GRAM,,,100g,438,7.7,65,18,5.5,0.7,300,13.7,,saudi-arabia,https://world.openfoodfacts.org/product/8410376033267
+5000108478119,Quaker White Oats,Quaker,oats,500,GRAM,,,100g,374,11,60,8,9,1.1,400,40,,saudi-arabia,https://world.openfoodfacts.org/product/5000108478119
+5000108022824,Quick Cooking White Oats,Quaker,oats,500,GRAM,,,100g,375,11,67.5,8,9,1.25,3,40,,qatar,https://world.openfoodfacts.org/product/5000108022824
+6291108070215,QUAKER Whole Oats,Quaker,oats,1000,GRAM,,,100g,392.5,13,65,8,10,1,7,40,,jordan,https://world.openfoodfacts.org/product/6291108070215
+8410269133050,Extra Virgin Olive Oil,,olive oil,1,PIECE,,,100g,900,0,0,100,0,0,0,,,kuwait,https://world.openfoodfacts.org/product/8410269133050
+8426563547981,Aceite de oliva virgen extra,Zahmed,olive oil,1000,MILLILITER,,,100ml,822,0,0,91,,0,0,,,united-arab-emirates,https://world.openfoodfacts.org/product/8426563547981
+6281026164004,Al Rabie Orange drink 250 ml,Al Rabie,orange juice,250,MILLILITER,,,100ml,48,0,12,0,,12,10,250,,saudi-arabia,https://world.openfoodfacts.org/product/6281026164004
+3456300014280,Pur jus citron vert,Jardin biologique,orange juice,2580,MILLILITER,,,100ml,35,0.5,1.7,0.8,,1.7,0,,,qatar,https://world.openfoodfacts.org/product/3456300014280
+6281007056021,Farm’s select,Almarai,orange juice,1000,MILLILITER,,,100ml,35,0.5,8,0,,8,,,,oman,https://world.openfoodfacts.org/product/6281007056021
+6073000052014,عصير توت المُشكّل,Mazoon Dairy,orange juice,200,MILLILITER,,,100ml,57,0.1,14.14,0,0.5,13.25,0,,عصير توت المُشكّل,oman,https://world.openfoodfacts.org/product/6073000052014
+6291100932016,Just Orange. Rise And Shine,Barakat,orange juice,1,PIECE,,,100ml,35,1,9,0,1,8,0,250,,oman,https://world.openfoodfacts.org/product/6291100932016
+6073000054421,نكتار المانجو و العنب,mazoon,orange juice,200,MILLILITER,,,100ml,109,0.86,26,0,0,23,0,,نكتار المانجو و العنب,oman,https://world.openfoodfacts.org/product/6073000054421
+6073000054483,Guava and grape nectar,mazoon,orange juice,200,MILLILITER,,,100ml,103,0,25,0,0,21,0,200,نكتار الجوافة و العنب,oman,https://world.openfoodfacts.org/product/6073000054483
+8410707000197,Zumo Juver Disfruta Melocot. 1L,Juver,orange juice,1000,MILLILITER,,,100ml,21,0.4,4.4,0.1,0.5,3.8,4,,,united-arab-emirates,https://world.openfoodfacts.org/product/8410707000197
+6281012033185,Sun top orange,Sun top,orange juice,250,MILLILITER,,,100ml,58,0,14,0,0,14,0,,,united-arab-emirates,https://world.openfoodfacts.org/product/6281012033185
+6281034900366,Vimto,,orange juice,1,PIECE,,,100g,52,0,12.9,0,,12.8,,,,united-arab-emirates,https://world.openfoodfacts.org/product/6281034900366
+6281007070775,المراعي عصير فواكه مشكله,Almarai,orange juice,1,PIECE,,,100ml,52.5,0,12.5,0,0.5,12,2950,200,,united-arab-emirates,https://world.openfoodfacts.org/product/6281007070775
+6281007070737,عصير المراعي برتقال,Almarai,orange juice,1,PIECE,,,100ml,46,0.5,11,0,0.2,10.5,4.3,200,,united-arab-emirates,https://world.openfoodfacts.org/product/6281007070737
+3038351480100,Panzani Lasagne wheat pasta,Panzani,pasta,500,GRAM,,,100g,361,12,72,2,3.6,3.7,0,,,saudi-arabia,https://world.openfoodfacts.org/product/3038351480100
+0857183005380,Banza Rigatoni Made from Chickpeas,Banza,pasta,226.796,GRAM,,,100g,339.286,19.643,60.714,5.357,12.5,1.786,17.857,56,,saudi-arabia,https://world.openfoodfacts.org/product/0857183005380
+8003740120313,Pâtes Italiennes Penne Rigate Bio -1881 Pasta Berruto - Confezione 500g,Arrighi,pasta,500,GRAM,,,100g,348,12,71,1.1,3,3.5,4,,,saudi-arabia,https://world.openfoodfacts.org/product/8003740120313
+3229820786346,Spaghetti Blé et Petit Epeautre,Bjorg,pasta,500,GRAM,,,100g,350,11.5,69,1.5,5,3,0,,,lebanon,https://world.openfoodfacts.org/product/3229820786346
+8003740031886,Penne rigate,Arrighi,pasta,500,GRAM,,,100g,343,12,63.5,2.8,8,3.5,,,,lebanon,https://world.openfoodfacts.org/product/8003740031886
+8410179007519,Fusilli,Borges,pasta,500,GRAM,,,100g,359,13,72,1.5,,2.5,0,,,oman,https://world.openfoodfacts.org/product/8410179007519
+6271003052264,Macaroni No. 26,Kuwait Flour Mills & Bakeries Co. (KFMB),pasta,500,GRAM,,,100g,348,15.1,69,1.9,2.8,4.6,1.1,100,,jordan,https://world.openfoodfacts.org/product/6271003052264
+6281014110020,Peanut butter,Goody,peanut butter,510,GRAM,,,100g,205,8.7,3.8,17.4,2.1,3.8,120,32,,saudi-arabia,https://world.openfoodfacts.org/product/6281014110020
+9310885115517,100% Natural Crunchy Peanut Butter,Mayver's,peanut butter,375,GRAM,,,100g,714.627,25,13.5,49,8,4,255,20,,saudi-arabia,https://world.openfoodfacts.org/product/9310885115517
+0641995008109,Peanut butter,American Classic,peanut butter,340.194,GRAM,,,100g,627,27.33,19.53,48.95,4.11,13.5,333.86,100,,oman,https://world.openfoodfacts.org/product/0641995008109
+5011835101058,Smooth Peanut Butter,Whole Earth,peanut butter,340,GRAM,,,100g,593.333,26.3,9.2,54.5,6.5,4.2,393,100,,united-arab-emirates,https://world.openfoodfacts.org/product/5011835101058
+5060309494561,Crunchy Peanut Butter (Sugar Free),Diablo,peanut butter,340,GRAM,,,100g,624,23,13,51,,9,374,100,,jordan,https://world.openfoodfacts.org/product/5060309494561
+0717273508521,Natural Creamy Peanut Butter Spread,American Garden,peanut butter,454,GRAM,,,100g,593.75,21.875,25,46.875,,9.375,437.5,,,jordan,https://world.openfoodfacts.org/product/0717273508521
+9501100305046,Lebanese plain bread,Dahabi,pita bread,180,GRAM,,,100g,296.667,9.667,63.333,0.667,3,5.667,320.333,30,,oman,https://world.openfoodfacts.org/product/9501100305046
+0789673000042,Rye Wraps,Mountain Bread Pty Ltd,pita bread,200,GRAM,,,100g,288,10.4,55.6,1.6,2.4,2,390.4,25,,united-arab-emirates,https://world.openfoodfacts.org/product/0789673000042
+8426944000296,Premium Potato Chips,Torres,potato chips,1,PIECE,,,100g,560,4.6,50,37,4.2,0.5,433,100,,saudi-arabia,https://world.openfoodfacts.org/product/8426944000296
+6281036110107,Tomato ketchup chips,Lay's,potato chips,1,PIECE,,,100g,525,6.667,49.167,33.333,4.167,4.167,500,,,saudi-arabia,https://world.openfoodfacts.org/product/6281036110107
+5053990101597,098383 Sour Cream & Onion Potato Chips,Pringles,potato chips,165,GRAM,,,100g,517,6.3,56,29,3.5,2.1,472,100,,lebanon,https://world.openfoodfacts.org/product/5053990101597
+5053990101573,Pringles Original,Pringles,potato chips,165,GRAM,,,100g,528,6.2,54,31,4.1,0.9,393,30,,lebanon,https://world.openfoodfacts.org/product/5053990101573
+6281036115003,Laysiu Salt,Lay's,potato chips,1,PIECE,,,100g,134,1.7,12,8.9,1,0.2,145,,,kuwait,https://world.openfoodfacts.org/product/6281036115003
+6281036247407,Cheetos crunchy flamin hot,,potato chips,210,GRAM,,,100g,553.33,5.33,53.33,33.33,,2.333,676.67,30,,kuwait,https://world.openfoodfacts.org/product/6281036247407
+6271001310502,Kitco stix lightly salted,,potato chips,1,PIECE,,,100g,492,8,62.8,25.2,6.4,0.4,315.2,25,,kuwait,https://world.openfoodfacts.org/product/6271001310502
+6281036110602,Potato Chips French Cheese,Lay's,potato chips,1,PIECE,,,100g,524,6.8,48.4,34,,2,192,,ليز بالجبنة الفرنسية,kuwait,https://world.openfoodfacts.org/product/6281036110602
+9556345008573,مياو مياو مقرمشات بالروبيان 60 جرام,Miaow Miaow,potato chips,60,GRAM,,,100g,430,5.333,76,11.667,3.333,7.667,1280,30,,kuwait,https://world.openfoodfacts.org/product/9556345008573
+6271001250181,Nice Hot and Spicy,Kitco,potato chips,25,GRAM,,,100g,516,6.8,53.2,33.6,7.6,1.6,466,25,,kuwait,https://world.openfoodfacts.org/product/6271001250181
+6281036115300,Lay’s salt and vinegar,,potato chips,48,GRAM,,,100g,528,6.4,48,34.4,4,0.8,832,,,kuwait,https://world.openfoodfacts.org/product/6281036115300
+5000237138069,Chips,Tyrells,potato chips,150,GRAM,,,100g,472,6.2,51,26,5.5,0.92,160,30,,qatar,https://world.openfoodfacts.org/product/5000237138069
+8901491000192,Doritod cheese flavor,20rs,potato chips,50,GRAM,,,100g,508,7.7,61.6,25.7,,3.5,709,,,qatar,https://world.openfoodfacts.org/product/8901491000192
+8901725007096,Potato Chips Salted,Bingo,potato chips,21.4,GRAM,,,100g,553,7,54.7,34.9,,0.7,573,,,qatar,https://world.openfoodfacts.org/product/8901725007096
+9501100014122,Chips Oman,Oman,potato chips,15,GRAM,,,100g,553.333,6,53.333,35.333,4.667,0.667,500,15,,oman,https://world.openfoodfacts.org/product/9501100014122
+9501100017512,Sohar chips,Sohar chips,potato chips,100,GRAM,,,100g,516,2.8,68,26,3.6,2,1096,25,,oman,https://world.openfoodfacts.org/product/9501100017512
+0733603091778,Hand Cooked Potato Chips Sea Salt,Hunter's Gourmet,potato chips,40,GRAM,,,100g,533,6,58,31,,2,180,,,oman,https://world.openfoodfacts.org/product/0733603091778
+9501100019547,Salad chips,Salad Chips,potato chips,22,GRAM,,,100g,490.909,2.727,72.727,20.909,3.636,1.818,224,22,,oman,https://world.openfoodfacts.org/product/9501100019547
+9501033112438,Potato ripples crunch Sour cream & onion flavour,All Mudhish,potato chips,150,GRAM,,,100g,540,6.667,53.333,33.333,6.667,3.333,240,15,,oman,https://world.openfoodfacts.org/product/9501033112438
+5701397301330,Kettle Cooked Salt & Vinegar Chips,OK snacks a/s,potato chips,150,GRAM,,,100g,480,6.3,51,28,,1.4,590,30,,united-arab-emirates,https://world.openfoodfacts.org/product/5701397301330
+6281036110206,Lay’s,Lay's,potato chips,1,PIECE,,,100g,528.571,7.143,50,34.286,3.571,2.143,857.143,,,united-arab-emirates,https://world.openfoodfacts.org/product/6281036110206
+6281036005403,mxXx,Lay's,potato chips,1,PIECE,,,100g,496,8,56,27.2,4,2,464,,,jordan,https://world.openfoodfacts.org/product/6281036005403
+9501100019462,Chips oman,,potato chips,22,GRAM,,,100g,563.636,5.909,54.545,35,4.545,0.909,500,22,,bahrain,https://world.openfoodfacts.org/product/9501100019462
+9501033112629,Potato ripples crunch,,potato chips,1,PIECE,,,100g,540,6.667,53.333,33.333,4,4.667,786.667,,,bahrain,https://world.openfoodfacts.org/product/9501033112629
+0031146200030,Salad snack,nong shim,potato chips,1,PIECE,,,100g,139,2.3,22,4.7,0.5,0.3,48,25,,bahrain,https://world.openfoodfacts.org/product/0031146200030
+3800205871972,Bruschette chips,Maretti,potato chips,1,PIECE,,,100g,453,9.1,71,14,3.3,5.5,,,,bahrain,https://world.openfoodfacts.org/product/3800205871972
+4800016661006,roller coaster,Jack 'n Jill,potato chips,24,GRAM,,,100g,533.333,6.667,56.667,30,0,3.333,800,30,,bahrain,https://world.openfoodfacts.org/product/4800016661006
+8908022304002,Banana Chips,Mathews Snacks,potato chips,100,GRAM,,,100g,518,2.4,59,34,,1.6,,,,bahrain,https://world.openfoodfacts.org/product/8908022304002
+9501100016638,Chips,,potato chips,1,PIECE,,,100g,111,1,8,20,88,0,8800,,,bahrain,https://world.openfoodfacts.org/product/9501100016638
+5060042647439,Crisps,Tyrrells,potato chips,150,GRAM,,,100g,491,5.2,51.8,27.2,5.5,0.6,320,,,bahrain,https://world.openfoodfacts.org/product/5060042647439
+2010100142294,Chips,,potato chips,1,PIECE,,,100g,133,1.6,13.2,8.2,1.1,0.2,200,,,bahrain,https://world.openfoodfacts.org/product/2010100142294
+62810487,قشطه المراعي,Almarai,processed cheese,1,PIECE,,,100g,310,2,4,32,0,4,62,50,,saudi-arabia,https://world.openfoodfacts.org/product/62810487
+3272770013994,Goat cheese.asq,Chavroux,processed cheese,150,GRAM,,,100g,153,8.7,2.5,12,,2.5,400,,,lebanon,https://world.openfoodfacts.org/product/3272770013994
+3073780450386,Sandwich Processed Cheese Slices,La Vache qui rit,processed cheese,200,GRAM,,,100g,257,15.5,6,19,0,6,670,20,,qatar,https://world.openfoodfacts.org/product/3073780450386
+5290036003297,Puck halloumi cheese,Puck,processed cheese,1,PIECE,,,100g,302.7,21,4,22.5,0.1,2.5,1070,,,oman,https://world.openfoodfacts.org/product/5290036003297
+8718444725206,Edam,Président,processed cheese,150,GRAM,,,100g,316,25.3,0,23,,0,800,,,united-arab-emirates,https://world.openfoodfacts.org/product/8718444725206
+6084012090475,Cheddar Cheese,Kraft,processed cheese,190,GRAM,,,100g,224,18.8,3.2,15.2,,0.2,0,,,bahrain,https://world.openfoodfacts.org/product/6084012090475
+5010578008013,YORKSHIRE COTTAGE CHEESE,Longley Farm,processed cheese,1,PIECE,,,100g,84.8,10.3,2.2,6,,2.1,320,,,bahrain,https://world.openfoodfacts.org/product/5010578008013
+6281007023979,Cream Cheese 24P,Almarai,processed cheese,1,PIECE,,,100g,333.333,6.667,3.333,33.333,0,3.333,423.333,30,,bahrain,https://world.openfoodfacts.org/product/6281007023979
+3073780963404,Kiri Al jarra,Kiri,processed cheese,1,PIECE,,,100g,275,5,4,26.5,,2,212,,,bahrain,https://world.openfoodfacts.org/product/3073780963404
+6281048105580,Puck Cheese Triangles,PUCK,processed cheese,1,PIECE,,,100g,280,7.2,5.2,25,1,0.1,,,,bahrain,https://world.openfoodfacts.org/product/6281048105580
+5000128789745,Coop irresistible manchego,Coop,processed cheese,175,GRAM,,,100g,495,25,4.8,38,0,1.7,672,30,,bahrain,https://world.openfoodfacts.org/product/5000128789745
+5024121805127,Strawberry rice cake clouds,Organix,rice cakes,1,PIECE,,,100g,383,6.5,86,0.9,3,8.6,28,,,united-arab-emirates,https://world.openfoodfacts.org/product/5024121805127
+6291014101232,Peanuts,,roasted peanuts,1,PIECE,,,100g,684.615,30.769,15.385,53.846,7.692,3.846,328.246,13,,saudi-arabia,https://world.openfoodfacts.org/product/6291014101232
+7032069761076,Snack mix nuts,REMA 1000,roasted peanuts,170,GRAM,,,100g,559,19,30,39,6.1,6.1,600,170,,jordan,https://world.openfoodfacts.org/product/7032069761076
+3183280017085,Sea Salt,La Baleine,salt,600,GRAM,,,100g,0,0,0,0,0,0,39300,,,lebanon,https://world.openfoodfacts.org/product/3183280017085
+87158304,Iodized Pure Salt,,salt,1,PIECE,,,100g,10,,,,,,,,,united-arab-emirates,https://world.openfoodfacts.org/product/87158304
+7622201765286,Oreo Cookies,Oreo,sandwich cookies,36.8,GRAM,,,100g,481.875,4.707,72.473,19.565,1.875,39.864,271.739,36.8,,saudi-arabia,https://world.openfoodfacts.org/product/7622201765286
+6291003045790,break Tiffany,Tiffany,sandwich cookies,1,PIECE,,,100g,499,6.3,64,24.3,2.3,46.2,95,12.5,بريك,saudi-arabia,https://world.openfoodfacts.org/product/6291003045790
+3850102323036,kras Wafers,Kraś,sandwich cookies,38,GRAM,,,100g,526.316,5.263,57.895,28.947,2.632,36.842,36.842,38,,saudi-arabia,https://world.openfoodfacts.org/product/3850102323036
+80001355,"Sandwich Chocolate, Chocolate",Loacker,sandwich cookies,25,GRAM,,,100g,505,8,60,25,,26,140,25,,saudi-arabia,https://world.openfoodfacts.org/product/80001355
+7622210120854,Choco Prince,LU,sandwich cookies,28.5,GRAM,,,100g,480,6.1,66,20,4,40,172,28.5,,lebanon,https://world.openfoodfacts.org/product/7622210120854
+54074200,Gâteau Nouba,LU,sandwich cookies,17.5,GRAM,,,100g,508,7,37,25,3.1,37,280,17.5,,lebanon,https://world.openfoodfacts.org/product/54074200
+5902978004163,Elitesse,Skawa,sandwich cookies,20,GRAM,,,100g,533,5.8,58,30,,41,72,20,,kuwait,https://world.openfoodfacts.org/product/5902978004163
+6281100357902,ulker choco al amir,ULKER,sandwich cookies,564,GRAM,,,100g,491,6.8,62.2,23.3,2.9,22.1,344,23.5,,oman,https://world.openfoodfacts.org/product/6281100357902
+8697439305725,Wafers - Crunchy & Cream Cocoa Rich Flavour,Toren,sandwich cookies,1,PIECE,,,100g,484.5,7.8,62.8,24.5,2.5,29.4,,50,,oman,https://world.openfoodfacts.org/product/8697439305725
+8697439300409,Wafers Black & White Extra Creamy Flavour,,sandwich cookies,1,PIECE,,,100g,485.4,6.5,63.3,25.3,2,43.3,0,,,jordan,https://world.openfoodfacts.org/product/8697439300409
+6111245470054,hala,,sunflower oil,1,PIECE,,,100g,900,0,,100,0,0,0,,,saudi-arabia,https://world.openfoodfacts.org/product/6111245470054
+8901088200721,Coconut oil,,sunflower oil,1,PIECE,,,100g,900,0,0,100,0,0,0,,,saudi-arabia,https://world.openfoodfacts.org/product/8901088200721
+6281039701012,TOMATO PASTE,saudia,tomato paste,135,GRAM,,,100g,80,4.3,13.9,0.2,2.3,8.7,271,100,,saudi-arabia,https://world.openfoodfacts.org/product/6281039701012
+9501033113015,TOMATO PASTE,Al Mudhish,tomato paste,70,GRAM,,,100g,70,4.64,17.4,0.8,4.65,11,400,,,qatar,https://world.openfoodfacts.org/product/9501033113015
+0617950600701,Alalali Tomato Paste,Al Alali,tomato paste,130,GRAM,,,100g,75.758,3.636,16.061,0,3.636,13.03,284.848,33,,jordan,https://world.openfoodfacts.org/product/0617950600701
+6281036564108,Doritos Nacho Cheese,Doritos,tortilla chips,48,GRAM,,,100g,513.333,8,60,27,5.667,2.333,0,30,,kuwait,https://world.openfoodfacts.org/product/6281036564108
+6281035000034,Nova water 40x330ml,NOVA,water,1,PIECE,,,100ml,0,0,0,0,,0,1.7,1000,,saudi-arabia,https://world.openfoodfacts.org/product/6281035000034
+0012000014338,water,Aquafina,water,500,MILLILITER,,,100ml,0,0,0,0,0,0,0.3,500,,saudi-arabia,https://world.openfoodfacts.org/product/0012000014338
+0012000014383,bottle,Aquafina,water,1,PIECE,,,100g,1,2,2,0,,0,0,,هیچ امتو,saudi-arabia,https://world.openfoodfacts.org/product/0012000014383
+6281101220762,Berain Water,,water,1,PIECE,,,100g,0,0,0,0,0,0,,,,saudi-arabia,https://world.openfoodfacts.org/product/6281101220762
+54493506,Arwa Drinking Water,Arwa,water,1,PIECE,,,100g,0,0,0,0,,0,720,,,saudi-arabia,https://world.openfoodfacts.org/product/54493506
+5283007434053,Tannourine Mineral Water,,water,1,PIECE,,,100ml,0,0,0,0,,0,0.4,1000,,lebanon,https://world.openfoodfacts.org/product/5283007434053
+0788930470833,Eau minérale naturelle,Sannine,water,1,PIECE,,,100ml,0,0,0,0,,0,1,1000,,lebanon,https://world.openfoodfacts.org/product/0788930470833
+5285008060132,Eau minérale 0.6L,Nestlé,water,1,PIECE,,,100g,0,0,0,0,,0,0,,,lebanon,https://world.openfoodfacts.org/product/5285008060132
+5283007434206,Tannourine natural spring mineral water,Tannourine,water,1,PIECE,,,100g,0,0,0,0,,0,0,,,lebanon,https://world.openfoodfacts.org/product/5283007434206
+54493704,Arwa,Arwa,water,1,PIECE,,,100g,0,0,0,0,0,0,1.8,,أروى,kuwait,https://world.openfoodfacts.org/product/54493704
+6271006018083,Water,National Canned Food Products Company,water,2400,MILLILITER,,,100ml,0,0,0,0,0,0,70,,,kuwait,https://world.openfoodfacts.org/product/6271006018083
+6271021090002,Bottled drinking water,ABC food,water,1500,MILLILITER,,,100ml,0,0,0,0,0,0,1,1500,,kuwait,https://world.openfoodfacts.org/product/6271021090002
+6271100120101,Abraaj water,,water,1,PIECE,,,100g,0,0,0,0,0,0,,,,kuwait,https://world.openfoodfacts.org/product/6271100120101
+3057640253133,Natural mineral water اس تالبرجت,Volvic,water,1,PIECE,,,100g,0,0,0,0,0,0,0,,,kuwait,https://world.openfoodfacts.org/product/3057640253133
+6271100120170,Water,,water,1,PIECE,,,100g,0,0,0,0,,0,2000,,,kuwait,https://world.openfoodfacts.org/product/6271100120170
+5449000084071,arwa,ArwaCoca Cola,water,1500,MILLILITER,,,100ml,0,0,0,0,,0,0,,,qatar,https://world.openfoodfacts.org/product/5449000084071
+6291100850068,Al ain pure natural bottled water,Al ain,water,1500,MILLILITER,,,100ml,0,0,0,0,0,0,32,1500,,qatar,https://world.openfoodfacts.org/product/6291100850068
+0705632061237,Water,,water,1,PIECE,,,100g,0,0,0,0,0,0,,,,qatar,https://world.openfoodfacts.org/product/0705632061237
+3068320109596,Evian Mineral Water,Evian,water,500,MILLILITER,,,100ml,0,0,0,0,,0,0.28,,,united-arab-emirates,https://world.openfoodfacts.org/product/3068320109596
+6291100850044,Al ain water,Al ain,water,500,MILLILITER,,,100ml,0,0,0,0,,0,,,,united-arab-emirates,https://world.openfoodfacts.org/product/6291100850044
+6291001000012,Water,,water,1,PIECE,,,100g,0,0,0,0,,0,0.04,,,united-arab-emirates,https://world.openfoodfacts.org/product/6291001000012
+6291001000029,Masafi,Masafi,water,500,MILLILITER,,,100ml,0,0,0,0,0,0,0,,,united-arab-emirates,https://world.openfoodfacts.org/product/6291001000029
+6291100850037,Al Ain Pure Natural Bottled Water (330 ML),,water,1,PIECE,,,100g,0,0,0,0,,0,0,,,united-arab-emirates,https://world.openfoodfacts.org/product/6291100850037
+6291021210712,Oasis Bottled Drinking Water,Oasis,water,500,MILLILITER,,,100ml,0,0,0,0,,0,,,,united-arab-emirates,https://world.openfoodfacts.org/product/6291021210712
+6297000611006,Water,Mai dubai,water,1500,MILLILITER,,,100ml,0,0,0,0,0,0,0,,,united-arab-emirates,https://world.openfoodfacts.org/product/6297000611006
+6297000611075,Mai Dubai,Mai Dubai,water,330,MILLILITER,,,100ml,0,0,0,0,0,0,0,330,,united-arab-emirates,https://world.openfoodfacts.org/product/6297000611075
+6291021210514,Bottled Drinking Water,Oasis,water,1500,MILLILITER,,,100ml,0,0,0,0,0,0,0,,,united-arab-emirates,https://world.openfoodfacts.org/product/6291021210514
+6291100300013,EMIRATES,,water,1,PIECE,,,100g,0,0,0,0,0,0,,,,united-arab-emirates,https://world.openfoodfacts.org/product/6291100300013
+9015340103534,Twist and drink,Neobulle,water,200,MILLILITER,,,100ml,26,0,6.4,0,,6.4,0,200,,jordan,https://world.openfoodfacts.org/product/9015340103534
+5032722312920,Organic Rye Bread Chia & Flax Seed,Biona Organic,white bread,500,GRAM,,,100g,211,6,32,3.9,11,2.9,492,72,,saudi-arabia,https://world.openfoodfacts.org/product/5032722312920
+6281007047654,Sliced Bread Bran,Almarai,white bread,615,GRAM,,,100g,256.667,10,43.333,4,6.667,4,383.333,30,,saudi-arabia,https://world.openfoodfacts.org/product/6281007047654
+6281100081029,SLICED BREAD BROWN,Lustine,white bread,1,PIECE,,,100g,256.667,10,46.667,3.333,5.667,5,266.667,30,,saudi-arabia,https://world.openfoodfacts.org/product/6281100081029
+6281007036849,Sliced Bread Milk,l'usine,white bread,600,GRAM,,,100g,280,10,50,6.667,6.667,20,713.333,60,,kuwait,https://world.openfoodfacts.org/product/6281007036849
+0627735266060,100% Whole Wheat Bread,Great Value,white bread,1,PIECE,,,100g,253.968,9.524,47.619,3.175,3.175,3.175,444.444,63,,kuwait,https://world.openfoodfacts.org/product/0627735266060
+0627735265926,100% Whole Wheat Bagels,Great Value,white bread,450,GRAM,,,100g,266.667,10.667,53.333,2,2.667,5.333,386.667,75,,kuwait,https://world.openfoodfacts.org/product/0627735265926
+0627735269238,Lin et quiinoa,Great Value,white bread,1,PIECE,,,100g,280,10.667,42.667,9.333,5.333,6.667,360000,75,,kuwait,https://world.openfoodfacts.org/product/0627735269238
+0627735269221,Grains anciens pain,Great Value,white bread,600,GRAM,,,100g,280,10.667,42.667,8,5.333,6.667,346.667,75,,kuwait,https://world.openfoodfacts.org/product/0627735269221
+5027952015321,Brioche Hot Dog Roll Imp,St.Pierre,white bread,1,PIECE,,,100g,320,10,51.111,7.778,2.444,11.111,340,45,,qatar,https://world.openfoodfacts.org/product/5027952015321
+0789673000028,Oat Wraps,MOUNTAIN BREAD™,white bread,199.864,GRAM,,,100g,284,10,54.8,1.6,2.8,2.4,392,25,,oman,https://world.openfoodfacts.org/product/0789673000028
+7311311021169,Tortilla Original Large 6pk,Santa Maria,white bread,371,GRAM,,,100g,302,8.3,55,4.9,2.5,2,1.4,62,,united-arab-emirates,https://world.openfoodfacts.org/product/7311311021169
+5202175002192,Wraps el sabor,Family time,white bread,320,GRAM,,,100g,280.1,9.5,46,4.7,7.9,1.4,268,,,united-arab-emirates,https://world.openfoodfacts.org/product/5202175002192
+6281007044417,Sliced Bread white,Almarai,white bread,1,PIECE,,,100g,263.333,10,50,3.333,,,,30,,united-arab-emirates,https://world.openfoodfacts.org/product/6281007044417
+6281100084013,CHEESE PUFF,lusine,white bread,70,GRAM,,,100g,378.571,10,35.714,21.429,1.429,8.571,238.571,70,,united-arab-emirates,https://world.openfoodfacts.org/product/6281100084013
+6254000086173,Bread,Reef green,white bread,1,PIECE,,,100g,233.333,8.667,43.333,4.333,9,,74,30,,jordan,https://world.openfoodfacts.org/product/6254000086173
+6253341502212,Brown Bread,Alyoum,white bread,1,PIECE,,,100g,236.8,8.667,44.133,2.867,,,,30,,jordan,https://world.openfoodfacts.org/product/6253341502212
+6253341502229,White toast bread,Alyoum,white bread,600,GRAM,,,100g,242.733,8.567,46.6,2.467,0.9,2.933,178.5,30,خبز توست ابيص,jordan,https://world.openfoodfacts.org/product/6253341502229
+6254000086067,High protein bread,REEF,white bread,1,PIECE,,,100g,3333.333,1500,4000,366.667,933.333,0,8200,30,,jordan,https://world.openfoodfacts.org/product/6254000086067
+6281074975539,Riz,Basmati,white rice,500,GRAM,,,100g,160,2,25,2,5,,,100,,saudi-arabia,https://world.openfoodfacts.org/product/6281074975539
+0627735270722,Brown Rice - Long Grain - Great Value,Great Value,white rice,1,PIECE,,,100g,355.556,6.667,77.778,2.222,2.222,,,45,,kuwait,https://world.openfoodfacts.org/product/0627735270722
+3174660584457,Sucre et stévia,Béghin Say,white sugar,500,GRAM,,,100g,398,0,99.6,0,,99.6,0,,,qatar,https://world.openfoodfacts.org/product/3174660584457
+5010115934386,Fairtrade Unrefined Demerara Pure Cane Sugar imp,Tate & Lyle,white sugar,500,GRAM,,,100g,402,0.5,100,0,0,100,5.2,15,,jordan,https://world.openfoodfacts.org/product/5010115934386
+6281007032261,Almarai milk full fat,Almarai,whole milk,1000,MILLILITER,,,100ml,62,3.04,5.12,3.28,0,5.08,50,250,حليب مراعي كامل الدسم,saudi-arabia,https://world.openfoodfacts.org/product/6281007032261
+6281057010011,نادك حليب 1 لتر,nadec,whole milk,1000,MILLILITER,,,100ml,58,3.1,4.7,3,0,4.7,50,100,,saudi-arabia,https://world.openfoodfacts.org/product/6281057010011
+6281007120401,المراعي حليب,Almarai,whole milk,2000,MILLILITER,,,100ml,60.8,3.12,4.8,3.2,,4.8,51.6,250,,saudi-arabia,https://world.openfoodfacts.org/product/6281007120401
+6281007033565,Almarai lacto free milk full fat,Almarai,whole milk,1000,MILLILITER,,,100ml,61.2,3.12,4.8,3.24,0,4.8,51.6,250,,saudi-arabia,https://world.openfoodfacts.org/product/6281007033565
+6281007038898,المراعي حليب شوكولاتة صغي,Almarai,whole milk,150,MILLILITER,,,100ml,78.66,3.13,12.66,1.33,0.333,12.667,50,150,,saudi-arabia,https://world.openfoodfacts.org/product/6281007038898
+6281039105018,Saudia whole milk,Saudia,whole milk,1,PIECE,,,100g,60,3,5,3,0,5,,200,,saudi-arabia,https://world.openfoodfacts.org/product/6281039105018
+5285001101801,Candia Lait Uht Demi Ecreme,Candia,whole milk,1000,MILLILITER,,,100ml,46,3.3,5,0,,0,0,250,,lebanon,https://world.openfoodfacts.org/product/5285001101801
+5285001101757,GrandLait Lait Entier,Candia,whole milk,1,PIECE,,,100g,63.5,3.1,5.8,3.1,0,5.8,0,,,lebanon,https://world.openfoodfacts.org/product/5285001101757
+6271002112518,KDD Chocolate Low Fat Milk,kdd,whole milk,250,MILLILITER,,,100ml,80,3,12,2,1,11,75,250,,kuwait,https://world.openfoodfacts.org/product/6271002112518
+6271011201036,Milk,kdcow,whole milk,250,MILLILITER,,,100ml,60,3.1,4.7,3.1,,4.7,50,,,kuwait,https://world.openfoodfacts.org/product/6271011201036
+6281007023115,حليب المراعي صغير,Almarai,whole milk,180,MILLILITER,,,100ml,61.111,3.333,,3.333,0,5,51.667,180,,kuwait,https://world.openfoodfacts.org/product/6281007023115
+6271003141029,Dried full milk,Kuwait,whole milk,1,PIECE,,,100g,504,25.5,37,28.2,0,37,,15,,kuwait,https://world.openfoodfacts.org/product/6271003141029
+6281007060356,Almarai Double Chocolate Milk,Almarai,whole milk,225,MILLILITER,,,100ml,88.44,3.37,13.33,2.4,1,28,203,225,,kuwait,https://world.openfoodfacts.org/product/6281007060356
+6073000051512,Fresh Milk Full Fat,مزون للألبان,whole milk,200,MILLILITER,,,100ml,57,3,4.7,3,,4.7,43000,100,حليب طازج,oman,https://world.openfoodfacts.org/product/6073000051512
+2200011479941,Saffron Milk Cake,Lulu Bakery,whole milk,280,GRAM,,,100g,270,5,39,10,0,22,240,100,,oman,https://world.openfoodfacts.org/product/2200011479941
+6073000051550,Milk Low Fat Mazoon 200ml,Mazoon,whole milk,1,PIECE,,,100ml,44,3,4.7,1.5,,1.5,,200,,oman,https://world.openfoodfacts.org/product/6073000051550
+6073000050829,Mazoon Fresh Milk Full Fat,Mazoon,whole milk,1000,MILLILITER,,,100ml,57,3,4.7,3,,4.7,43,100,,oman,https://world.openfoodfacts.org/product/6073000050829
+8716200675048,Rainbow,ابو قوس,whole milk,160,GRAM,,,100g,148,14,4,8.5,0,0,,,,united-arab-emirates,https://world.openfoodfacts.org/product/8716200675048
+6281007042338,Low Fat Milk,Almarai,whole milk,1,PIECE,,,100g,43.2,3.4,4.9,1.1,,4.9,51.6,,,jordan,https://world.openfoodfacts.org/product/6281007042338
+6281039160918,Saudia chocolate milk,,whole milk,1000,MILLILITER,,,100ml,90,3,13,3,,,,,,jordan,https://world.openfoodfacts.org/product/6281039160918
+6281007042345,Long Life Fat Free Milk,Almarai,whole milk,1000,MILLILITER,,,100ml,37.1,3.4,4.9,0.1,,4.9,51600,,,jordan,https://world.openfoodfacts.org/product/6281007042345
+6281057012244,حليب نادك كبير,,whole milk,1,PIECE,,,100g,58,3.1,4.7,3,0,4.7,50,,,bahrain,https://world.openfoodfacts.org/product/6281057012244
+8690504153849,Milk Chocolate Hazelnut Oyster,,whole milk,1,PIECE,,,100g,563,10,50,36,,50,3600,,,bahrain,https://world.openfoodfacts.org/product/8690504153849
+3350033902602,Pain burger complet maxi,Monoprix,whole wheat bread,1,PIECE,,,100g,250,12,40,3.2,6.4,4.7,440,,,qatar,https://world.openfoodfacts.org/product/3350033902602
+6281007110402,المراعي لبن,Almarai,yogurt,2000,MILLILITER,,,100ml,62.4,3.2,4.64,3.44,0,4.64,50.4,250,,saudi-arabia,https://world.openfoodfacts.org/product/6281007110402
+6281007040655,زبادي المراعي,Almarai,yogurt,170,GRAM,,,100g,70.58,4.11,6.17,3.23,0.311,3.633,39.79,170,,saudi-arabia,https://world.openfoodfacts.org/product/6281007040655
+6281007023122,لبن المراعي,Almarai,yogurt,1,PIECE,,,100g,62.22,3.16,4.61,3.44,,4.611,53.89,180,لبن المراعي صغير,saudi-arabia,https://world.openfoodfacts.org/product/6281007023122
+6281057001118,نادك زبادي,Nadec,yogurt,1,PIECE,,,100g,54,3.8,6.2,3,0,6.2,0,170,,saudi-arabia,https://world.openfoodfacts.org/product/6281057001118
+6297001083482,Balade farms kefir,,yogurt,1,PIECE,,,100g,55,3,4,3,0,4,50,,,kuwait,https://world.openfoodfacts.org/product/6297001083482
+6073000050171,Mazoon UP,Mazoon,yogurt,200,MILLILITER,,,100ml,24,1.6,2.2,0.8,0,0,0,,مزون أب,oman,https://world.openfoodfacts.org/product/6073000050171
+6073000050997,روب طازج كامل الدسم,Mazoon,yogurt,90,GRAM,,,100g,65,3.8,5.7,3,0,5.7,0,,روب طازج,oman,https://world.openfoodfacts.org/product/6073000050997
+6073000050980,Fresh yoghurt,Mazoon,yogurt,1,PIECE,,,100g,65,3.8,5.7,3,0,5.7,50,,,oman,https://world.openfoodfacts.org/product/6073000050980
+6073000052410,Fresh Laban,mazoon,yogurt,1000,MILLILITER,,,100ml,58,3.8,4.4,3,,0.004,50,,لبن طازج,oman,https://world.openfoodfacts.org/product/6073000052410
+6073000051727,Mazoon UP,mazoon,yogurt,330,MILLILITER,,,100ml,24,1.6,2.2,0.8,0,0,0,,مزون أب,oman,https://world.openfoodfacts.org/product/6073000051727
+6291030400142,Laban,Al Rawabi,yogurt,1,PIECE,,,100g,71.941,4.2,6.4,3.2,,,87,100,,oman,https://world.openfoodfacts.org/product/6291030400142
+4002334117757,Fru Fru Mango Yogurt,Bauer,yogurt,150,GRAM,,,100g,82,2.9,17.3,0.1,,15.3,,,,united-arab-emirates,https://world.openfoodfacts.org/product/4002334117757
+6291044110358,Safa Laban Up 200 ml,Laban Up,yogurt,200,MILLILITER,,,100ml,29,2,3.4,0.8,,3.3,,,صفا لبن أب 200 مل,united-arab-emirates,https://world.openfoodfacts.org/product/6291044110358
+6281018143949,NADA GREEK YOGHURT drink plain 330ml,nada,yogurt,330,MILLILITER,,,100ml,68,9.1,4.5,1.5,0,4.5,65,100,شراب ندى زبادي يوناني 30 بروتين,united-arab-emirates,https://world.openfoodfacts.org/product/6281018143949
+6281007063067,Fresh Yoghurt,Almarai,yogurt,1,PIECE,,,100g,70.58,4.11,6.17,3.23,0.1,10.5,115,170,,united-arab-emirates,https://world.openfoodfacts.org/product/6281007063067
+4002334118518,Yogurt Drink,Movenpick,yogurt,1,PIECE,,,100ml,170,8,28,2.8,,25,,200,,jordan,https://world.openfoodfacts.org/product/4002334118518
+6281022132403,الصافي زبادي يوناني توت,AlSafi,yogurt,1,PIECE,,,100g,141,5.1,17,7.6,0.2,16,40,100,,jordan,https://world.openfoodfacts.org/product/6281022132403
+6253503430032,Yogurt,طيبة,yogurt,1,PIECE,,,100g,60,3,4.7,3,,,,,,jordan,https://world.openfoodfacts.org/product/6253503430032
+6281007027380,Almarai fresh yogurt full fat,Almarai,yogurt,1,PIECE,,,100g,70.58,4.11,6.17,3.23,0.059,6.176,67.65,170,,bahrain,https://world.openfoodfacts.org/product/6281007027380
+6281018130154,زبادي ندى,,yogurt,1,PIECE,,,100g,62,3.1,5.5,3.1,0,5.5,43,,,bahrain,https://world.openfoodfacts.org/product/6281018130154
+6281007023221,ALMARAI FRESH LABAN STRAWBERRY 180ML,al MARAI,yogurt,180,MILLILITER,,,100ml,86.66,3.11,16.11,1.11,0.056,16.111,47.22,180,,bahrain,https://world.openfoodfacts.org/product/6281007023221

@@ -1,0 +1,6 @@
+{
+  "name": "remi-speech",
+  "version": "1.0.0",
+  "private": true,
+  "description": "On-device speech to text (Apple Speech) for saying the food you bought or ate."
+}

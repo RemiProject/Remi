@@ -13,6 +13,7 @@ import { CreateHouseholdHandler } from './application/commands/create-household/
 import { InviteMemberHandler } from './application/commands/invite-member/invite-member.handler.js';
 import { LeaveHouseholdHandler } from './application/commands/leave-household/leave-household.handler.js';
 import { LoginHandler } from './application/commands/login/login.handler.js';
+import { IssueDeviceSessionHandler } from './application/commands/issue-device-session/issue-device-session.handler.js';
 import { LogoutAllHandler } from './application/commands/logout-all/logout-all.handler.js';
 import { LogoutHandler } from './application/commands/logout/logout.handler.js';
 import { RefreshAccessTokenHandler } from './application/commands/refresh-access-token/refresh-access-token.handler.js';
@@ -47,6 +48,9 @@ import { SendHouseholdInvitationEmailHandler } from './infrastructure/handlers/s
 import { SendPasswordChangedEmailHandler } from './infrastructure/handlers/send-password-changed-email.handler.js';
 import { SendPasswordResetEmailHandler } from './infrastructure/handlers/send-password-reset-email.handler.js';
 import { PasswordResetLookupHandler } from './infrastructure/handlers/password-reset-lookup.handler.js';
+import { EmailVerificationCodeLookupHandler } from './infrastructure/handlers/email-verification-code-lookup.handler.js';
+import { ProcessEmailVerificationCodeLookupHandler } from './application/commands/process-email-verification-code-lookup/process-email-verification-code-lookup.handler.js';
+import { VerificationEmailService } from './application/services/verification-email.service.js';
 import { VerifyPasswordResetCodeHandler } from './application/commands/verify-password-reset-code/verify-password-reset-code.handler.js';
 import { ProcessPasswordResetLookupHandler } from './application/commands/process-password-reset-lookup/process-password-reset-lookup.handler.js';
 import { SendVerificationEmailHandler } from './infrastructure/handlers/send-verification-email.handler.js';
@@ -62,9 +66,11 @@ import { InvitationResolver } from './presentation/resolvers/invitation.resolver
 
 const CommandHandlers = [
   RequestEmailVerificationCodeHandler,
+  ProcessEmailVerificationCodeLookupHandler,
   VerifyEmailCodeHandler,
   RegisterHandler,
   LoginHandler,
+  IssueDeviceSessionHandler,
   RefreshAccessTokenHandler,
   LogoutHandler,
   LogoutAllHandler,
@@ -96,6 +102,7 @@ const OutboxHandlers = [
   SendVerificationEmailHandler,
   SendPasswordResetEmailHandler,
   PasswordResetLookupHandler,
+  EmailVerificationCodeLookupHandler,
   SendPasswordChangedEmailHandler,
   SendHouseholdInvitationEmailHandler,
 ];
@@ -110,6 +117,7 @@ const OutboxHandlers = [
     EmailVerificationCodeService,
     { provide: EMAIL_VERIFICATION_CODE_REPOSITORY, useClass: PrismaEmailVerificationCodeRepository },
     PasswordResetCodeService,
+    VerificationEmailService,
     { provide: PASSWORD_RESET_CODE_REPOSITORY, useClass: PrismaPasswordResetCodeRepository },
     LinkBuilder,
     { provide: USER_REPOSITORY, useClass: PrismaUserRepository },
