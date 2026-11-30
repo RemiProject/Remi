@@ -15,6 +15,7 @@ export function authErrorKey(error: unknown): string {
   if (codes.includes('TOO_MANY_REQUESTS') || e?.status === 429) return 'rateLimit';
   if (codes.includes('STORAGE')) return 'storageError';
   if (codes.includes('BAD_REQUEST')) return 'validationError';
+  if (e?.status !== undefined && e.status >= 500) return 'serverError';
   return 'connectionError';
 }
 export function isEmailNotVerifiedError(error: unknown) {

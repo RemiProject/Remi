@@ -26,6 +26,8 @@ function harness() {
     '@/theme/provider': { useRemyTheme: () => ({ colors: { border: '#ddd', primary: '#293E7A' } }) },
     '@/theme/fonts': { useRemyFonts: () => ({ body: 'System' }) },
     '@/providers/language-provider': { useLanguage: () => ({ language: 'en' }) },
+    '@/services/inventory-feature': { isBackendInventoryEnabled: () => true },
+    'react-native-svg': { __esModule: true, default: 'Svg', Path: 'Path' },
     '@/providers/auth-provider': { useAuth: () => ({ restore: async () => {} }) },
     '@/i18n/auth': { authMessages }, '@/services/auth-form': { passwordRules }, '@/services/auth-validation': { authErrorKey },
     '@/services/auth': { getAuth: () => ({ resetPassword: async (token, password) => requests.push({ token, password }) }) },
@@ -57,7 +59,7 @@ test('responsive shell scrolls, avoids keyboard, constrains desktop width, and s
   const scroll = shell.find(n => n.type === 'ScrollView');
   assert.equal(scroll.props.keyboardShouldPersistTaps, 'handled');
   assert.equal(shell.find(n => n.type === 'KeyboardAvoidingView').props.behavior, 'padding');
-  const container = shell.find(n => n.type === 'View' && n.props.style?.maxWidth === 460);
+  const container = shell.find(n => n.type === 'View' && n.props.style?.maxWidth === 440);
   assert.equal(container.props.style.width, '100%');
   // The same responsive rules fit narrow phones and cap wide screens.
   for (const viewport of [320, 375, 430, 1024]) assert.ok(Math.min(viewport - 40, container.props.style.maxWidth) <= viewport - 40);

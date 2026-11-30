@@ -101,6 +101,16 @@ out of the planner screen, so the planner and onboarding share one implementatio
 | Planner | `src/screens/connected-planner-screen.tsx` (uses shared `planMeal`) |
 | Tests | `scripts/test-plan-shopping.cjs`, `scripts/test-onboarding.cjs`, plus updated `scripts/test-backend-kitchen.cjs` and `scripts/test-kitchen.cjs` |
 
+## Current mobile presentation
+
+The connected Meal Plan route (`/plan`) uses a compact centered header, a weekly calendar surface, a localized daily summary, four compact meal categories, and a shopping-list handoff. The selected date and planned-meal indicators are derived from the server-backed plan data; the calendar uses local date keys.
+
+The connected Shopping List route uses the same compact header, a server-backed progress summary, compact add/import/quick-list actions, search, completion filters, aisle grouping, and item overflow actions. Progress is calculated from the active list's actual purchase statuses, rather than the current filter results. Ingredient import remains inventory-aware and duplicate-safe as described above.
+
+The inline composer accepts one deterministic entry at a time, for example `Milk 1 L`, `Eggs 6 pcs`, `Tomatoes 500 g`, `لبن ١ لتر`, or `بيض ٦`. It normalizes Arabic digits, recognizes a small explicit unit vocabulary, searches the real catalogue, requires one exact catalogue match, and uses the existing idempotent add-to-list mutation. Unknown or ambiguous catalogue names remain in the detailed composer rather than creating an unlinked shopping item.
+
+Known limits: meal actions currently expose view and removal only because the connected API surface used by this app does not provide an audited mutation for moving a planned meal, changing its type, or changing servings. The recipe and shopping composers remain in-screen forms; a shared native bottom-sheet implementation has not been introduced. Physical Android visual validation is required before claiming device-level acceptance.
+
 ## Verification
 
 - `tsc --noEmit` and `eslint src` pass. `node --test scripts/test-*.cjs` gives 429 passed

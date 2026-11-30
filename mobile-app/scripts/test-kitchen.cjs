@@ -109,7 +109,7 @@ function preferenceHarness(saved, failRead = false) {
   const react = {
     createContext: () => ({ Provider: 'Provider' }), useCallback: (fn) => fn,
     useEffect: (fn) => { effect ??= fn; },
-    useState: (initial) => { const index = cursor++; if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial; return [slots[index], (value) => { slots[index] = value; }]; },
+    useState: (initial) => { const index = cursor++; if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial; return [slots[index], (value) => { slots[index] = typeof value === 'function' ? value(slots[index]) : value; }]; },
     useRef: (initial) => { const index = cursor++; if (!(index in slots)) slots[index] = { current: initial }; return slots[index]; },
   };
   const storage = {
@@ -138,7 +138,7 @@ test('shared language hydrates/persists without touching inventory; failed write
   assert.equal(harness.data.get('remi.cookbook.preferences.language'), 'en');
   harness.setFailWrite(true);
   await harness.render().setLanguage('ar');
-  assert.equal(harness.render().language, 'en');
+  assert.equal(harness.render().language, 'ar');
   assert.equal(harness.render().error, true);
   assert.equal(harness.data.get('remi.cookbook.inventory'), 'untouched-inventory');
   const restarted = preferenceHarness(harness.data.get('remi.cookbook.preferences.language'));
@@ -165,8 +165,10 @@ test('app/menu catalogs cover all existing feature destinations in both language
 test('Settings selector persists English-Arabic-English and updates More, feature notices, Health and tabs without restart',async()=>{
  const {appMessages,featureMessages,menuGroupLabels}=require('../src/i18n/app.ts');const {menuItems,featureGroups}=require('../src/data/feature-menu.ts');const {homeMessages}=require('../src/i18n/home.ts');
  const preference=preferenceHarness('en');preference.render();preference.mount();await tick();let feature='settings';let pathname='/';
- const core=Object.fromEntries(['AppText','Button','Chip','Card','PageHeader','SectionHeader','Screen','ActionRow','Badge','Segmented'].map(name=>[name,name]));core.uiStyles={wrap:{},stack:{}};core.TabBarClearance={Provider:'TabBarClearanceProvider'};
+ const core=Object.fromEntries(['AppText','Button','Chip','Card','PageHeader','SectionHeader','Screen','ActionRow','Badge','Segmented','ListGroup','IconTile'].map(name=>[name,name]));core.uiStyles={wrap:{},stack:{}};core.TabBarClearance={Provider:'TabBarClearanceProvider'};
  const mocks={'@/components/feel-controls':{FeelControls:'FeelControls'},'react':{...require('react'),useState:()=>[false,()=>{}],useEffect:()=>{}},'expo-glass-effect':{GlassView:'GlassView',isGlassEffectAPIAvailable:()=>false},'expo-blur':{BlurView:'BlurView'},'react-native-reanimated':{__esModule:true,default:{View:'View'},Easing:{bezier:()=>()=>0},useAnimatedStyle:()=>({}),useReducedMotion:()=>false,useSharedValue:v=>({value:v,get:()=>v,set:()=>{}}),withTiming:v=>v},'react-native':{Platform:{OS:'web',select:o=>o.web??o.default},View:'View',Pressable:'Pressable',StyleSheet:{create:value=>value},useWindowDimensions:()=>({width:390,height:844,scale:1,fontScale:1})},'react-native-safe-area-context':{SafeAreaView:'SafeAreaView',useSafeAreaInsets:()=>({top:59,bottom:34,left:0,right:0})},'expo-router':{router:{},usePathname:()=>pathname,useLocalSearchParams:()=>({feature})},'@/providers/auth-provider':{useAuth:()=>({user:null})},'@/providers/onboarding-provider':{useOnboarding:()=>({status:'ready',record:null})},'expo-router/ui':Object.fromEntries(['Tabs','TabList','TabTrigger','TabSlot'].map(name=>[name,name])),
+ '@/components/brand':{Brand:'Brand'},
+ '@/components/kitchen/pixel':{KITCHEN:{wall:'#fff'}},
  '@/providers/language-provider':{useLanguage:()=>preference.render()},'@/theme/provider':{useRemyTheme:()=>({colors:{hero:'hero',background:'paper'},appearance:'system',setAppearance(){}})},'@/theme/tokens':{spacing:{},radii:{},layout:{}},'@/components/ui/core':core,'./ui/core':core,'@/components/ui/icon':{Icon:'Icon'},'@/data/feature-menu':{menuItems,featureGroups},'@/i18n/app':{appMessages,featureMessages,menuGroupLabels},'@/i18n/inventory':{inventoryMessages},'@/i18n/home':{homeMessages},'@/data/food-images':{sourcedImageCredits:[]},'@/data/app-version':{APP_VERSION:'3.0.0'}};
  function load(file){const exports={};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;new Function('require','exports',code)(id=>mocks[id]??require(id),exports);return exports;}
  mocks['@/components/language-controls']=load('src/components/language-controls.tsx');mocks['@/components/foundation-screen']=load('src/components/foundation-screen.tsx');
@@ -174,19 +176,21 @@ test('Settings selector persists English-Arabic-English and updates More, featur
  mocks['@/screens/planner-screen']={__esModule:true,default:'PlannerScreen'};
  mocks['@/screens/recipes-screen']={__esModule:true,default:'RecipesScreen'};
  mocks['@/screens/profile-screen']={__esModule:true,default:'ProfileScreen'};
+ mocks['@/screens/about-screen']={__esModule:true,default:'AboutScreen'};
  mocks['@/components/backend-connection']={BackendConnection:'BackendConnection'};
  mocks['@/i18n/cooking']=require('../src/i18n/cooking.ts');mocks['@/components/appearance-controls']={AppearanceControls:'AppearanceControls'};
  for (const [file, names] of Object.entries({
  './connected-recipes-screen':['ConnectedRecipesScreen'], './connected-planner-screen':['ConnectedPlannerScreen'], './connected-shopping-screen':['ConnectedShoppingScreen'], './connected-notifications-screen':['ConnectedNotificationsScreen'], './connected-household-screen':['ConnectedHouseholdScreen'], './connected-health-screen':['ConnectedHealthScreen'],
  })) mocks[file]=Object.fromEntries(names.map(n=>[n,n]));
  for (const file of ['./assistant-screen','./leftovers-screen','./contact-screen','./intake-photos-screen']) mocks[file]={__esModule:true,default:file};
+ mocks['./connected-remi-device-screen']={ConnectedRemiDeviceScreen:'ConnectedRemiDeviceScreen'};
  mocks['@/screens/connected-health-screen']={ConnectedHealthScreen:'ConnectedHealthScreen'};
  const More=load('src/screens/more-screen.tsx').default,Preview=load('src/screens/feature-preview-screen.tsx').default,Health=load('src/app/(tabs)/health.tsx').default,Tabs=load('src/app/(tabs)/_layout.tsx').default;
  function nodes(tree){if(Array.isArray(tree))return tree.flatMap(nodes);if(!tree||typeof tree!=='object')return [];return [tree,...nodes(tree.props?.children)];}
  for(const language of ['en','ar','en']){
   const controls=nodes(mocks['@/components/language-controls'].LanguageControls());controls.find(node=>node.type==='Segmented').props.onChange(language);await tick();assert.equal(preference.data.get('remi.cookbook.preferences.language'),language);assert.equal(preference.render().language,language);
-  const t=appMessages[language],rtl=language==='ar';const more=nodes(More());assert.equal(more[0].props.rtl,rtl);assert.ok(more.some(node=>node.props?.title===(rtl?'المزيد من Remi':'A little more Remi.')));assert.ok(more.some(node=>node.props?.title===(rtl?'الإعدادات':'Settings')));
-  feature='settings';const settings=nodes(Preview());assert.equal(settings.find(node=>node.type==='Screen').props.rtl,rtl);assert.ok(settings.some(node=>node.props?.children===inventoryMessages[language].settings));assert.ok(settings.some(node=>node.props?.rtl===rtl&&node.props?.icon==='back'));
+  const t=appMessages[language],rtl=language==='ar';const more=nodes(More());assert.equal(more[0].props.rtl,rtl);assert.ok(more.some(node=>node.props?.children===(rtl?'المزيد':'More')));assert.match(fs.readFileSync('src/screens/more-screen.tsx','utf8'),/id: 'planner'[\s\S]*router\.push\('\/plan'\)/);
+  feature='settings';const settings=nodes(Preview());assert.equal(settings.find(node=>node.type==='Screen').props.rtl,rtl);const settingsHeader=settings.find(node=>node.type==='PageHeader'&&node.props?.title===inventoryMessages[language].settings);assert.ok(settingsHeader);assert.equal(settingsHeader.props.back.props.rtl,rtl);
   for(const [destination, component] of [['chat','./assistant-screen'],['community','ConnectedHouseholdScreen'],['contact','./contact-screen'],['shopping','ConnectedShoppingScreen'],['recipes','ConnectedRecipesScreen']]) {feature=destination;assert.equal(Preview().type,component);}
   assert.equal(Health,'ConnectedHealthScreen');
   feature='cooking';const cookingEntry=nodes(Preview());assert.ok(cookingEntry.some(node=>node.props?.label===mocks['@/i18n/cooking'].cookingMessages[language].choose));assert.ok(!cookingEntry.some(node=>node.type==='Badge'));assert.equal(cookingEntry.find(node=>node.type==='Screen').props.rtl,rtl);

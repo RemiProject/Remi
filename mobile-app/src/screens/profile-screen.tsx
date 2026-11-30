@@ -1,69 +1,63 @@
-import { useState } from 'react';
-import { Alert, View } from 'react-native';
-import { Brand } from '@/components/brand';
-import { palette } from '@/theme/tokens';
-import { router } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppText, Button, Card, PageHeader, Screen } from '@/components/ui/core';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
+import { AppText, Button, Card, Screen } from '@/components/ui/core';
 import { FormField } from '@/components/ui/form-field';
+import { Icon, type IconName } from '@/components/ui/icon';
 import { useAuth } from '@/providers/auth-provider';
 import { useLanguage } from '@/providers/language-provider';
+import { changeAccountEmail, changeAccountPassword, exportPersonalData, getAccountProfile, removeAvatar, updateAccountProfile, uploadAvatar, type AccountProfile } from '@/services/account-service';
 import { useRemyTheme } from '@/theme/provider';
-import { authMessages } from '@/i18n/auth';
-import { emailVerificationMessages } from '@/i18n/email-verification';
-import { isBackendInventoryEnabled } from '@/services/inventory-feature';
-import { feedback } from '@/services/feedback';
+import { palette, radii, spacing } from '@/theme/tokens';
+
+type Action = 'first' | 'last' | 'phone' | 'email' | 'password' | 'export' | null;
 
 export default function ProfileScreen() {
-  const auth = useAuth();
-  const { language } = useLanguage();
-  const { colors } = useRemyTheme();
-  const t = authMessages[language];
-  const rtl = language === 'ar';
-  return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}><Screen rtl={rtl}>
-    <Button label={t.backMore} icon="back" rtl={rtl} variant="text" onPress={() => router.canGoBack() ? router.back() : router.replace('/more')} />
-    <PageHeader title={t.profile} />
-    {!auth.ready ? <AppText>{t.restoring}</AppText> : auth.user ? <Card>
-      <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: palette['Lemon Yellow'], borderWidth: 1.5, borderColor: palette['Cobalt Blue'], alignItems: 'center', justifyContent: 'center' }}><Brand kind="mascot" height={52} color={palette['Cobalt Blue']} /></View>
-      <AppText variant="heading">{auth.user.name}</AppText><AppText>{auth.user.email}</AppText>
-      <AppText muted>{auth.user.emailVerifiedAt ? t.signedIn : t.verificationPending}</AppText>
-      {!auth.user.emailVerifiedAt && <Button label={emailVerificationMessages[language].verify} variant="secondary" disabled={auth.busy} onPress={() => router.push('/verify-email-code')} />}
-      <Button label={auth.busy ? t.wait : t.logout} disabled={auth.busy} onPress={() => { void auth.logout(); }} />
-    </Card> : <Card>
-      <AppText>{t.intro}</AppText>
-      <Button label={t.login} disabled={auth.busy} onPress={() => router.push('/login')} />
-      <Button label={t.signup} variant="secondary" disabled={auth.busy} onPress={() => router.push('/signup')} />
-    </Card>}
-    {auth.error && <Card><AppText accessibilityRole="alert">{t[auth.error]}</AppText>
-      <Button label={auth.error === 'logoutError' ? t.logout : t.retry} disabled={auth.busy}
-        onPress={() => { void (auth.error === 'logoutError' ? auth.logout() : auth.restore()); }} variant="secondary" />
-    </Card>}
-    {auth.user && <Card><Button label={rtl ? 'الأسرة والدعوات' : 'Household & invitations'} icon="community" variant="secondary" onPress={() => router.push({ pathname: '/feature', params: { feature: 'community' } })} /><Button label={rtl ? 'التغذية والتفضيلات' : 'Nutrition & preferences'} icon="health" variant="secondary" onPress={() => router.push({ pathname: '/feature', params: { feature: 'health' } })} /></Card>}
-    <AppText muted>{isBackendInventoryEnabled() ? t.backendKitchen : t.local}</AppText>
-    {auth.user && <DeleteAccount t={t} busy={auth.busy} onDelete={auth.deleteAccount} />}
+  const auth = useAuth(), { language } = useLanguage(), ar = language === 'ar', { colors } = useRemyTheme();
+  const [profile, setProfile] = useState<AccountProfile | null>(null), [action, setAction] = useState<Action>(null), [loadError, setLoadError] = useState('');
+  useEffect(() => { if (auth.user) void getAccountProfile().then(setProfile).catch(e => setLoadError(e instanceof Error ? e.message : String(e))); }, [auth.user]);
+  if (!auth.ready) return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}><Screen rtl={ar}><AppText>{ar ? 'جارٍ التحميل…' : 'Loading…'}</AppText></Screen></SafeAreaView>;
+  if (!auth.user) return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}><Screen rtl={ar}><Header ar={ar} /><Card><AppText>{ar ? 'سجّل الدخول لإدارة حسابك.' : 'Sign in to manage your account.'}</AppText><Button label={ar ? 'تسجيل الدخول' : 'Log in'} onPress={() => router.push('/login')} /></Card></Screen></SafeAreaView>;
+  const current = profile ?? { id: auth.user.id, name: auth.user.name, firstName: null, lastName: null, email: auth.user.email, phoneNumber: null, emailVerifiedAt: auth.user.emailVerifiedAt, avatarUrl: null };
+  const names = { first: current.firstName ?? current.name, last: current.lastName ?? '' }, initials = (current.firstName ?? current.name).split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+  return <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.background }}><Screen rtl={ar} contentGap={spacing.lg}>
+    <Header ar={ar} />
+    <View style={{ minHeight: 76, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: spacing.lg }}>
+      <AvatarEditor profile={current} initials={initials} ar={ar} onProfile={setProfile} />
+      <View style={{ flex: 1, minWidth: 0, justifyContent: 'center', alignItems: ar ? 'flex-end' : 'flex-start', gap: 2 }}><AppText numberOfLines={2} style={{ fontSize: 19, lineHeight: 24, fontWeight: '600', textAlign: ar ? 'right' : 'left' }}>{current.name}</AppText><AppText dir="ltr" numberOfLines={1} ellipsizeMode="middle" style={{ fontSize: 13, lineHeight: 18, color: colors.textSecondary, textAlign: ar ? 'right' : 'left' }}>{current.email}</AppText><View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 5 }}><Icon name={current.emailVerifiedAt ? 'verified' : 'info'} size={14} color={current.emailVerifiedAt ? colors.successText : colors.warningText} /><AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: '500', color: current.emailVerifiedAt ? colors.successText : colors.warningText }}>{current.emailVerifiedAt ? (ar ? 'البريد مؤكّد' : 'Email verified') : (ar ? 'البريد غير مؤكّد' : 'Email not verified')}</AppText></View></View>
+    </View>
+    {loadError ? <AppText accessibilityRole="alert" variant="caption" style={{ color: colors.errorText }}>{loadError}</AppText> : null}
+    <Section title={ar ? 'التفاصيل الشخصية' : 'PERSONAL DETAILS'}>
+      <Row icon="profile" title={ar ? 'الاسم الأول' : 'First name'} value={names.first} ar={ar} onPress={() => setAction('first')} />
+      <Row icon="idCard" title={ar ? 'اسم العائلة' : 'Last name'} value={names.last || (ar ? 'إضافة اسم العائلة' : 'Add last name')} accent={!names.last} ar={ar} onPress={() => setAction('last')} />
+      <Row icon="phone" title={ar ? 'رقم الهاتف' : 'Phone number'} value={current.phoneNumber || (ar ? 'إضافة رقم هاتف' : 'Add phone number')} accent={!current.phoneNumber} ar={ar} onPress={() => setAction('phone')} />
+    </Section>
+    <Section title={ar ? 'أمان الحساب' : 'ACCOUNT SECURITY'}>
+      <Row icon="mail" title={ar ? 'عنوان البريد الإلكتروني' : 'Email address'} value={current.email} ar={ar} onPress={() => setAction('email')} />
+      <Row icon="lock" title={ar ? 'كلمة المرور' : 'Password'} value={ar ? 'تغيير كلمة المرور' : 'Change password'} ar={ar} onPress={() => setAction('password')} />
+      <Row icon="link" title={ar ? 'الحسابات المرتبطة' : 'Connected accounts'} value={ar ? 'Google وApple — غير متاح' : 'Google & Apple — Unavailable'} ar={ar} />
+    </Section>
+    <Section title={ar ? 'الخصوصية والبيانات' : 'PRIVACY & DATA'}>
+      <Row icon="download" title={ar ? 'تنزيل بياناتي' : 'Download my data'} value={ar ? 'طلب نسخة من بيانات Remy' : 'Request a copy of your Remy data'} ar={ar} onPress={() => setAction('export')} />
+      <Row icon="shield" title={ar ? 'الخصوصية والحساب' : 'Privacy & account'} value={ar ? 'خيارات الخصوصية وحذف الحساب' : 'Privacy choices and account deletion'} ar={ar} onPress={() => router.push('/privacy-account')} />
+    </Section>
+    <EditSheet key={action ?? 'closed'} action={action} profile={current} ar={ar} onClose={() => setAction(null)} onProfile={setProfile} />
   </Screen></SafeAreaView>;
 }
 
-/** Closed by default: one quiet text button, then the password and a last native confirmation (App Store guideline 5.1.1(v)). */
-function DeleteAccount({ t, busy, onDelete }: { t: Record<string, string>; busy: boolean; onDelete: (password: string) => Promise<string | null> }) {
-  const [open, setOpen] = useState(false);
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  if (!open) return <Button label={t.deleteAccount} variant="dangerText" onPress={() => setOpen(true)} />;
-  const confirm = () => Alert.alert(t.deleteSureTitle, t.deleteSureBody, [
-    { text: t.deleteCancel, style: 'cancel' },
-    { text: t.deleteAction, style: 'destructive', onPress: () => { void onDelete(password).then(key => {
-      if (key) { feedback.error(); setError(t[key] ?? t.connectionError); return; }
-      feedback.remove();
-      router.replace('/');
-    }); } },
-  ]);
-  return <Card>
-    <AppText variant="heading">{t.deleteAccount}</AppText>
-    <AppText muted>{t.deleteIntro}</AppText>
-    <FormField label={t.deleteConfirmPassword} value={password} onChangeText={value => { setPassword(value); setError(null); }} secureTextEntry
-      autoCapitalize="none" autoComplete="current-password" textContentType="password" error={error ?? undefined} inputDirection="ltr" />
-    <Button label={busy ? t.wait : t.deleteAction} variant="destructive" disabled={busy || !password} onPress={confirm} />
-    <Button label={t.deleteCancel} variant="text" disabled={busy} onPress={() => { setOpen(false); setPassword(''); setError(null); }} />
-  </Card>;
+function Header({ ar }: { ar: boolean }) { const { colors } = useRemyTheme(); return <View style={{ height: 46, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center' }}><Pressable accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace('/more')} style={{ minWidth: 72, height: 46, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 4 }}><Icon name="back" size={18} rtl={ar} /><AppText style={{ color: colors.primary }}>{ar ? 'المزيد' : 'More'}</AppText></Pressable><AppText variant="heading" accessibilityRole="header" style={{ position: 'absolute', left: 80, right: 80, textAlign: 'center', fontSize: 23, lineHeight: 28 }}>{ar ? 'الملف الشخصي' : 'Profile'}</AppText><View style={{ minWidth: 72, height: 46, marginStart: 'auto' }} /></View>; }
+function Section({ title, children }: { title: string; children: React.ReactNode }) { const { colors } = useRemyTheme(); return <View style={{ gap: 8 }}><AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: colors.textSecondary }}>{title}</AppText><View style={{ overflow: 'hidden', borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>{children}</View></View>; }
+function Row({ icon, title, value, ar, onPress, accent }: { icon: IconName; title: string; value: string; ar: boolean; onPress?: () => void; accent?: boolean }) { const { colors } = useRemyTheme(); return <Pressable accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ minHeight: 62, paddingHorizontal: spacing.md, paddingVertical: 10, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: colors.divider, backgroundColor: pressed ? colors.pressedSurface : colors.surface })}><View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={20} /></View><View style={{ flex: 1, minWidth: 0, gap: 2 }}><AppText style={{ fontSize: 15, lineHeight: 19, fontWeight: '600', textAlign: ar ? 'right' : 'left' }}>{title}</AppText><AppText variant="caption" numberOfLines={2} style={{ color: accent ? colors.errorText : colors.textSecondary, textAlign: ar ? 'right' : 'left' }}>{value}</AppText></View>{onPress ? <Icon name="chevron" size={16} rtl={ar} color={colors.textSubtle} /> : null}</Pressable>; }
+function AvatarEditor({ profile, initials, ar, onProfile }: { profile: AccountProfile; initials: string; ar: boolean; onProfile: (profile: AccountProfile) => void }) { const { colors } = useRemyTheme(); const [progress, setProgress] = useState<number | null>(null); const choose = async (camera: boolean) => { try { const permission = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync(); if (!permission.granted) throw new Error(ar ? 'اسمح بالوصول من إعدادات الجهاز.' : 'Allow access in device settings.'); const result = camera ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: .82 }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: .82 }); if (result.canceled) return; const asset = result.assets[0]; if (!asset.fileSize) throw new Error(ar ? 'تعذر قراءة الصورة.' : 'The image could not be read.'); setProgress(0); onProfile(await uploadAvatar({ uri: asset.uri, mimeType: asset.mimeType || 'image/jpeg', sizeBytes: asset.fileSize }, setProgress)); } catch (e) { Alert.alert(ar ? 'تعذر تحديث الصورة' : 'Could not update picture', e instanceof Error ? e.message : String(e)); } finally { setProgress(null); } }; const menu = () => Alert.alert(ar ? 'صورة الملف الشخصي' : 'Profile picture', undefined, [{ text: ar ? 'اختيار من الصور' : 'Choose from photos', onPress: () => void choose(false) }, { text: ar ? 'التقاط صورة' : 'Take photo', onPress: () => void choose(true) }, ...(profile.avatarUrl ? [{ text: ar ? 'إزالة الصورة' : 'Remove picture', style: 'destructive' as const, onPress: () => void removeAvatar().then(() => onProfile({ ...profile, avatarUrl: null })) }] : []), { text: ar ? 'إلغاء' : 'Cancel', style: 'cancel' }]); return <Pressable accessibilityRole="button" accessibilityLabel={ar ? 'تغيير صورة الملف الشخصي' : 'Change profile picture'} onPress={menu} style={{ width: 64, height: 64 }}><View style={{ width: 62, height: 62, overflow: 'hidden', borderRadius: 18, backgroundColor: palette['Lemon Yellow'], borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>{profile.avatarUrl ? <Image source={{ uri: profile.avatarUrl }} style={{ width: 62, height: 62 }} contentFit="cover" /> : <AppText style={{ fontSize: 22, lineHeight: 28, fontWeight: '600', color: colors.primary }}>{progress === null ? initials : `${Math.round(progress * 100)}%`}</AppText>}</View><View style={{ position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.background, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Icon name="camera" size={13} color={colors.onPrimary} /></View></Pressable>; }
+function EditSheet({ action, profile, ar, onClose, onProfile }: { action: Action; profile: AccountProfile; ar: boolean; onClose: () => void; onProfile: (p: AccountProfile) => void }) {
+  const { colors } = useRemyTheme(), names = useMemo(() => ({ first: profile.firstName ?? profile.name, last: profile.lastName ?? '' }), [profile.firstName, profile.lastName, profile.name]); const [value, setValue] = useState(action === 'first' ? names.first : action === 'last' ? names.last : action === 'phone' ? profile.phoneNumber ?? '' : action === 'email' ? profile.email : ''), [password, setPassword] = useState(''), [next, setNext] = useState(''), [busy, setBusy] = useState(false), [message, setMessage] = useState('');
+  if (!action) return null;
+  const title = ({ first: ar ? 'الاسم الأول' : 'First name', last: ar ? 'اسم العائلة' : 'Last name', phone: ar ? 'رقم الهاتف' : 'Phone number', email: ar ? 'تغيير البريد الإلكتروني' : 'Change email', password: ar ? 'تغيير كلمة المرور' : 'Change password', export: ar ? 'تنزيل بياناتي' : 'Download my data' } as const)[action];
+  const submit = async () => { if (busy) return; setBusy(true); setMessage(''); try { if (action === 'first' || action === 'last' || action === 'phone') onProfile(await updateAccountProfile({ firstName: action === 'first' ? value : names.first, lastName: action === 'last' ? value : names.last, phoneNumber: action === 'phone' ? value.trim() || null : profile.phoneNumber })); else if (action === 'email') { await changeAccountEmail({ email: value, password }); onProfile({ ...profile, email: value.trim().toLowerCase(), emailVerifiedAt: null }); } else if (action === 'password') await changeAccountPassword({ currentPassword: password, newPassword: next }); else { const data = await exportPersonalData(password); if (!FileSystem.cacheDirectory) throw new Error(); const uri = `${FileSystem.cacheDirectory}remy-personal-data.json`; await FileSystem.writeAsStringAsync(uri, data); if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'application/json' }); } onClose(); } catch (error) { if (__DEV__) console.warn('Profile account action failed', action, error); setMessage(action === 'export' ? (ar ? 'تعذر تجهيز بياناتك. حاول مرة أخرى.' : "Couldn't prepare your data. Please try again.") : (ar ? 'تعذر حفظ التغييرات. حاول مرة أخرى.' : "Couldn't save your changes. Please try again.")); } finally { setBusy(false); } };
+  return <Modal transparent animationType="slide" visible onRequestClose={onClose}><Pressable onPress={onClose} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,.38)' }}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}><Pressable onPress={() => {}} style={{ padding: spacing.xl, paddingBottom: 32, gap: spacing.lg, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.surface }}><View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.divider, alignSelf: 'center' }} /><AppText variant="heading" style={{ textAlign: ar ? 'right' : 'left' }}>{title}</AppText>{['first', 'last', 'phone', 'email'].includes(action) ? <FormField label={title} value={value} onChangeText={setValue} inputDirection={action === 'phone' || action === 'email' ? 'ltr' : undefined} keyboardType={action === 'phone' ? 'phone-pad' : action === 'email' ? 'email-address' : 'default'} autoCapitalize={action === 'email' ? 'none' : 'words'} /> : null}{['email', 'password', 'export'].includes(action) ? <FormField label={ar ? 'كلمة المرور الحالية' : 'Current password'} value={password} onChangeText={setPassword} secureTextEntry inputDirection="ltr" /> : null}{action === 'password' ? <FormField label={ar ? 'كلمة المرور الجديدة' : 'New password'} hint={ar ? '8 أحرف مع حرف كبير ورقم ورمز.' : '8–128 characters with uppercase, number, and symbol.'} value={next} onChangeText={setNext} secureTextEntry inputDirection="ltr" /> : null}{message ? <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{message}</AppText> : null}<Button label={busy ? (ar ? 'جارٍ التنفيذ…' : 'Working…') : action === 'export' ? (ar ? 'تنزيل' : 'Download') : (ar ? 'حفظ' : 'Save')} disabled={busy || (['first', 'last', 'email'].includes(action) && !value.trim()) || (['email', 'password', 'export'].includes(action) && !password) || (action === 'password' && !next)} onPress={() => void submit()} /><Button label={ar ? 'إلغاء' : 'Cancel'} variant="text" disabled={busy} onPress={onClose} /></Pressable></KeyboardAvoidingView></Pressable></Modal>;
 }

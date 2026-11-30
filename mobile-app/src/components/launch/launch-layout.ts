@@ -36,7 +36,7 @@ export const WAVE_ANGLES = [0, -13, 10, -11, 6, 0] as const;
 export const HANDOFF_MS = 720;
 export const REDUCED_HANDOFF_MS = 200;
 export const GIVE_UP_MS = 8000;
-export const NO_HOME_GRACE_MS = 1500;
+export const NO_HOME_GRACE_MS = 0;
 export const CAPTION_MS = 2500;
 export const ART_FALLBACK_MS = 600;
 

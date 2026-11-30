@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { router } from 'expo-router';
-import { Modal, ScrollView, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppText, Button, Card, Chip, ScreenDirectionProvider, uiStyles } from '@/components/ui/core';
@@ -52,8 +52,8 @@ export function BackendStockActions({ item, compact = false, onDone }: { item: I
       {(action === 'used' || action === 'discard') && <AppText variant="caption" muted>{t.fefo}</AppText>}
     </View>)}
     <ScreenDirectionProvider value={language === 'ar'}><Modal visible={state.action !== null} transparent animationType="fade" onRequestClose={store.cancel}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.overlay }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.lg }}>
-        <Card accessibilityViewIsModal style={{ maxWidth: 480, width: '100%', alignSelf: 'center', backgroundColor: colors.modalSurface, direction: language === 'ar' ? 'rtl' : 'ltr' }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.overlay }}><Pressable disabled={locked} onPress={store.cancel} style={{ flex: 1 }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.lg }}>
+        <Pressable onPress={() => {}}><Card accessibilityViewIsModal style={{ maxWidth: 480, width: '100%', alignSelf: 'center', backgroundColor: colors.modalSurface, direction: language === 'ar' ? 'rtl' : 'ltr' }}>
           <AppText variant="heading" accessibilityRole="header">{state.action === 'mistake' ? t.confirmTitle : state.action ? t[state.action] : ''}</AppText>
           {state.action === 'mistake' ? <AppText>{t.confirmBody}</AppText> : <>
             <FormField label={state.action === 'fix' ? t.total : t.amount} value={state.input} inputDirection="ltr" editable={!locked} keyboardType="decimal-pad" onChangeText={value => store.change('input', value)} error={state.validation ? state.action === 'fix' ? t.balance : t.quantity : undefined} />
@@ -67,8 +67,8 @@ export function BackendStockActions({ item, compact = false, onDone }: { item: I
           {state.unchanged && <AppText accessibilityLiveRegion="polite">{t.unchanged}</AppText>}
           <Button label={busy ? t.saving : state.refreshPending ? t.retry : state.action === 'mistake' ? t.confirm : t.save} variant={state.action === 'mistake' && !state.refreshPending ? 'destructive' : 'primary'} disabled={busy || item.readOnly} onPress={() => { void store.submit(state.action === 'mistake'); }} />
           <Button label={t.cancel} variant="text" disabled={locked} onPress={store.cancel} />
-        </Card>
-      </ScrollView></SafeAreaView>
+        </Card></Pressable>
+      </ScrollView></Pressable></SafeAreaView>
     </Modal></ScreenDirectionProvider>
   </>;
 }

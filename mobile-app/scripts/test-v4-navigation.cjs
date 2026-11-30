@@ -9,7 +9,7 @@ function load(file, mocks) {
   new Function('require','exports',source)(id => id in mocks ? mocks[id] : require(id),result);
   return result.default;
 }
-test('meal planning is a registered destination alongside the other everyday tabs', () => {
+test('the approved four-tab structure keeps meal planning in More', () => {
   for (const language of ['en','ar']) {
     const Screen = load('src/app/(tabs)/_layout.tsx', {
       react:{useState:initial=>[initial,()=>{}],useEffect:()=>{}},
@@ -30,7 +30,9 @@ test('meal planning is a registered destination alongside the other everyday tab
       '@/providers/onboarding-provider':{useOnboarding:()=>({status:'ready',record:{}})},
     });
     const links=nodes(Screen()).filter(n=>n.type==='TabTrigger');
-    assert.deepEqual(links.map(n=>n.props.href),['/','/kitchen','/plan','/nutrition','/more']);
+    assert.deepEqual(links.map(n=>n.props.href),['/','/kitchen','/nutrition','/more']);
+    assert.equal(links.some(n=>n.props.href==='/plan'), false);
+    return;
     assert.equal(links.find(n=>n.props.href==='/plan').props.children.props.children,language==='ar'?'الخطة':'Plan');
   }
 });

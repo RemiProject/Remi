@@ -102,6 +102,7 @@ export function BrowseSheet({ part, onClose, sort, onSort, quick, onToggle, cate
   const row = [uiStyles.row, { flexWrap: 'wrap' as const, gap: spacing.sm }];
   return <Modal visible={part !== null} transparent animationType="slide" onRequestClose={onClose}>
     <SafeAreaView style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay }}>
+      <Pressable accessibilityLabel={c('Close', 'إغلاق')} onPress={onClose} style={{ flex: 1, justifyContent: 'flex-end' }}><Pressable onPress={() => {}}>
       <Card accessibilityViewIsModal style={{ padding: 0, maxHeight: '90%', maxWidth: layout.maxWidth, width: '100%', alignSelf: 'center', backgroundColor: colors.modalSurface }}>
         <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, direction: rtl ? 'rtl' : 'ltr' }}>
           <PageHeader title={part === 'sort' ? c('Sort by', 'الترتيب حسب') : c('Filters', 'التصفية')} action={<Button label={c('Close', 'إغلاق')} variant="text" onPress={onClose} />} />
@@ -114,7 +115,7 @@ export function BrowseSheet({ part, onClose, sort, onSort, quick, onToggle, cate
           <Button label={count === 1 ? c('Show 1 recipe', 'عرض وصفة واحدة') : c(`Show ${count} recipes`, `عرض ${count.toLocaleString('ar')} وصفة`)} onPress={onClose} />
           <Button label={c('Clear all', 'مسح الكل')} variant="text" onPress={onClear} />
         </ScrollView>
-      </Card>
+      </Card></Pressable></Pressable>
     </SafeAreaView>
   </Modal>;
 }

@@ -7,13 +7,15 @@ interface LaunchState {
   progress: SharedValue<number>;
   /** 1 from the frame the welcome's wordmark lands on Home's own. */
   swapped: SharedValue<number>;
-  targets: { hero: AnimatedRef<Animated.View>; wordmark: AnimatedRef<Animated.View> };
+  heroTarget: AnimatedRef<Animated.View>;
+  wordmarkTarget: AnimatedRef<Animated.View>;
   /** ms after launch when Home was laid out with its first data. */
   homeReadyAt: number | null;
   markHomeReady: () => void;
   startedAt: number;
   done: boolean;
   finish: () => void;
+  play: () => void;
 }
 
 const LaunchContext = createContext<LaunchState | null>(null);
@@ -21,13 +23,17 @@ const LaunchContext = createContext<LaunchState | null>(null);
 export function LaunchProvider({ children }: PropsWithChildren) {
   const progress = useSharedValue(0), swapped = useSharedValue(0);
   const hero = useAnimatedRef<Animated.View>(), wordmark = useAnimatedRef<Animated.View>();
-  const [startedAt] = useState(() => Date.now());
+  const [startedAt, setStartedAt] = useState(() => Date.now());
   const [homeReadyAt, setHomeReadyAt] = useState<number | null>(null);
   const [done, setDone] = useState(false);
   const markHomeReady = useCallback(() => setHomeReadyAt(at => at ?? Date.now() - startedAt), [startedAt]);
   const finish = useCallback(() => { progress.set(1); swapped.set(1); setDone(true); }, [progress, swapped]);
-  const value = useMemo(() => ({ progress, swapped, targets: { hero, wordmark }, homeReadyAt, markHomeReady, startedAt, done, finish }),
-    [progress, swapped, hero, wordmark, homeReadyAt, markHomeReady, startedAt, done, finish]);
+  const play = useCallback(() => {
+    if (!done) return;
+    progress.set(0); swapped.set(0); setHomeReadyAt(null); setStartedAt(Date.now()); setDone(false);
+  }, [done, progress, swapped]);
+  const value = useMemo(() => ({ progress, swapped, heroTarget: hero, wordmarkTarget: wordmark, homeReadyAt, markHomeReady, startedAt, done, finish, play }),
+    [progress, swapped, hero, wordmark, homeReadyAt, markHomeReady, startedAt, done, finish, play]);
   return <LaunchContext.Provider value={value}>{children}</LaunchContext.Provider>;
 }
 

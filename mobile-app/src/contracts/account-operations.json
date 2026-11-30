@@ -1,0 +1,10 @@
+{
+  "profile": "query AccountProfile { accountProfile { id email name firstName lastName phoneNumber emailVerifiedAt avatarUrl } }",
+  "update": "mutation UpdateAccountProfile($input: UpdateAccountProfileInputType!) { updateAccountProfile(input: $input) { id email name firstName lastName phoneNumber emailVerifiedAt avatarUrl } }",
+  "changeEmail": "mutation ChangeEmail($input: ChangeEmailInputType!) { changeEmail(input: $input) }",
+  "changePassword": "mutation ChangePassword($input: ChangePasswordInputType!) { changePassword(input: $input) }",
+  "exportData": "mutation ExportMyData($input: ExportMyDataInputType!) { exportMyData(input: $input) }",
+  "requestAvatar": "mutation RequestAvatarUpload($input: RequestAvatarUploadInputType!) { requestAvatarUpload(input: $input) { storageKey uploadUrl contentType } }",
+  "confirmAvatar": "mutation ConfirmAvatarUpload($input: ConfirmAvatarUploadInputType!) { confirmAvatarUpload(input: $input) { id email name firstName lastName phoneNumber emailVerifiedAt avatarUrl } }",
+  "removeAvatar": "mutation RemoveAvatar { removeAvatar }"
+}

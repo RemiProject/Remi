@@ -50,6 +50,10 @@ export class AuthStore {
       return { ok: true };
     } catch (error) {
       const key = authErrorKey(error);
+      if (typeof __DEV__ !== 'undefined' && __DEV__) {
+        const diagnostic = error as { name?: string; status?: number; code?: string; codes?: string[] };
+        console.warn('[auth] login failed', { name: diagnostic?.name, status: diagnostic?.status, code: diagnostic?.code, codes: diagnostic?.codes });
+      }
       this.publish({ user: null, error: key, ready: true });
       return { ok: false, reason: isEmailNotVerifiedError(error) ? 'emailNotVerified' : 'failed', error: key };
     } finally { this.publish({ busy: false }); }

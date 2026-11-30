@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { AppText } from '@/components/ui/core';
 import { AuthAction, AuthInput, AuthLink, AuthNotice, AuthShell } from '@/components/auth-ui';
 import { useAuth } from '@/providers/auth-provider';
+import { useLaunch } from '@/components/launch/launch-context';
 import { useLanguage } from '@/providers/language-provider';
 import { getBackend } from '@/services/backend';
 import { isEmailAddress } from '@/services/auth-form';
@@ -38,6 +39,7 @@ export default function EmailVerificationScreen() {
  */
 export function EmailVerificationFlow({ start, takePassword, onCancel }: { start: EmailVerificationStart; takePassword?: () => string | null; onCancel?: () => void }) {
   const auth = useAuth();
+  const launch = useLaunch();
   const { language } = useLanguage();
   const t = emailVerificationMessages[language];
   // Fixed when the flow opens: a session refresh on returning from the mail app must not change what is being verified.
@@ -81,7 +83,7 @@ export function EmailVerificationFlow({ start, takePassword, onCancel }: { start
       const password = takePassword?.();
       const signedIn = !!password && (await auth.loginWithResult({ identifier: email.trim(), password })).ok;
       if (unmounted.current) return;
-      if (signedIn) router.replace(profile);
+      if (signedIn) { launch.play(); router.replace('/'); }
       else setDone(true);
     } catch { setNotice('error'); }
     finally { pending.current = false; setBusy(null); }

@@ -22,7 +22,7 @@ export const themes = {
     accent: palette['Hot Pink'], accentText: '#C2146C', onAccent: '#FFFFFF', accentSoft: '#FDE7F1',
     logo: palette['Cobalt Blue'], hero: palette['Lemon Yellow'], onHero: palette.Ink, onHeroMuted: '#3D3A12', shadow: 'rgba(14, 20, 64, 0.10)',
     warningSurface: '#FFF6CC', warningText: '#6B5300', successSurface: '#E3F4EA', successText: '#1F5A3A',
-    errorSurface: '#FDE7F1', errorText: '#A10F58', destructive: '#B3125F', onDestructive: '#FFFFFF',
+    errorSurface: '#FDE7F1', errorText: '#A10F58', destructive: '#DC2626', destructiveSurface: '#FEF2F2', onDestructive: '#FFFFFF',
     unavailableSurface: '#ECECF4', unavailableText: '#4B5070',
     // Nutrition's daily rings sit on the hero surface (lemon here), so each ring colour is chosen against it.
     ringFuel: palette['Hot Pink'], ringProtein: palette['Cobalt Blue'], ringFibre: palette.Ink,
@@ -46,7 +46,7 @@ export const themes = {
     accent: '#FF6FB5', accentText: '#FF9CCB', onAccent: palette.Night, accentSoft: '#3D1230',
     logo: '#FFFFFF', hero: palette['Cobalt Blue'], onHero: '#FFFFFF', onHeroMuted: '#DCE2FF', shadow: 'rgba(0, 0, 0, 0.35)',
     warningSurface: '#3A3415', warningText: palette['Lemon Yellow'], successSurface: '#12352A', successText: '#9BE3BD',
-    errorSurface: '#3D1230', errorText: '#FF9CCB', destructive: '#FF9CCB', onDestructive: palette.Night,
+    errorSurface: '#3D1230', errorText: '#FF9CCB', destructive: '#F87171', destructiveSurface: '#3B171C', onDestructive: palette.Night,
     unavailableSurface: '#1E2658', unavailableText: '#B4B9DD',
     // On the cobalt hero: pink, lemon and white, the dark theme's own swap.
     ringFuel: '#FF6FB5', ringProtein: palette['Lemon Yellow'], ringFibre: '#FFFFFF',

@@ -5,7 +5,7 @@ function harness({saved=null,failRead=false,failWrite=false,deferred=false}={}) 
  let system='light',cursor=0,effect,release;const slots=[];
  const react={createContext:()=>({Provider:'Provider'}),useState:initial=>{const i=cursor++;if(!(i in slots))slots[i]=initial;return[slots[i],value=>slots[i]=value];},useRef:initial=>{const i=cursor++;return slots[i]??={current:initial};},useEffect:fn=>{effect??=fn;}};
  const storage={getItem:async key=>{const old=data.get(key);if(deferred)await new Promise(r=>release=r);if(failRead)throw Error('read');return old;},setItem:async(key,value)=>{if(failWrite)throw Error('write');data.set(key,value);}};
- const mocks={react,'react/jsx-runtime':{jsx:(type,props)=>({type,props})},'@react-native-async-storage/async-storage':{__esModule:true,default:storage},'@/hooks/use-color-scheme':{useColorScheme:()=>system},'./tokens':{themes:{light:{background:'light'},dark:{background:'dark'}}}};
+ const mocks={react,'react/jsx-runtime':{jsx:(type,props)=>({type,props})},'@react-native-async-storage/async-storage':{__esModule:true,default:storage},'@/hooks/use-color-scheme':{useColorScheme:()=>system},'@/providers/preference-transition-provider':{usePreferenceTransition:()=>async work=>work()},'./tokens':{themes:{light:{background:'light'},dark:{background:'dark'}}}};
  const exports={};new Function('require','exports',ts.transpileModule(fs.readFileSync('src/theme/provider.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText)(id=>{assert.ok(mocks[id],id);return mocks[id];},exports);
  const render=()=>{cursor=0;return exports.RemyThemeProvider({children:'app'});};
  return{render,mount:()=>effect(),data,release:()=>release(),system:value=>system=value,failWrite:value=>failWrite=value};

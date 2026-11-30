@@ -3,8 +3,8 @@ export const phoneCountries = [
   { code: 'SA', callingCode: '+966', name: { en: 'Saudi Arabia', ar: 'السعودية' }, nationalPattern: /^5[0-9]{8}$/ },
 ] as const;
 export type PhoneCountry = (typeof phoneCountries)[number]['code'];
-export interface AuthDraft { name: string; username: string; email: string; phoneNumber: string; password: string; confirmPassword: string; identifier: string }
-export const emptyAuthDraft: AuthDraft = { name: '', username: '', email: '', phoneNumber: '', password: '', confirmPassword: '', identifier: '' };
+export interface AuthDraft { firstName: string; lastName: string; email: string; password: string; identifier: string; consent: boolean }
+export const emptyAuthDraft: AuthDraft = { firstName: '', lastName: '', email: '', password: '', identifier: '', consent: false };
 export const passwordRules = (value: string) => ({ length: value.length >= 8 && value.length <= 128, uppercase: /[A-Z]/.test(value), number: /[0-9]/.test(value), special: /[\p{P}\p{S}]/u.test(value) });
 export const isEmailAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) && value.trim().length <= 254;
 export function normalizePhone(value: string, countryCode: PhoneCountry) {
@@ -14,19 +14,18 @@ export function normalizePhone(value: string, countryCode: PhoneCountry) {
   const national = cleaned.replace(/^0/, '');
   return country.nationalPattern.test(national) ? `${country.callingCode}${national}` : '';
 }
-export function validateAuthDraft(draft: AuthDraft, signup: boolean, country: PhoneCountry) {
+export function validateAuthDraft(draft: AuthDraft, signup: boolean, _country?: PhoneCountry) {
   const errors: Partial<Record<keyof AuthDraft, string>> = {};
   if (!signup) {
     const id = draft.identifier.trim();
-    if (!id || id.length > 254 || (id.includes('@') ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(id) : !/^[A-Za-z][A-Za-z0-9_]{2,29}$/.test(id))) errors.identifier = 'identifierInvalid';
+    if (!isEmailAddress(id)) errors.identifier = 'identifierInvalid';
     if (!draft.password || draft.password.length > 128) errors.password = 'passwordLogin';
     return errors;
   }
-  if (!draft.name.trim() || draft.name.trim().length > 100) errors.name = 'nameInvalid';
-  if (!/^[A-Za-z][A-Za-z0-9_]{2,29}$/.test(draft.username.trim())) errors.username = 'usernameInvalid';
+  if (!draft.firstName.trim() || draft.firstName.trim().length > 50) errors.firstName = 'firstNameInvalid';
+  if (!draft.lastName.trim() || draft.lastName.trim().length > 50) errors.lastName = 'lastNameInvalid';
   if (!isEmailAddress(draft.email)) errors.email = 'emailInvalid';
-  if (!normalizePhone(draft.phoneNumber, country)) errors.phoneNumber = 'phoneInvalid';
   if (!Object.values(passwordRules(draft.password)).every(Boolean)) errors.password = 'passwordSignup';
-  if (draft.confirmPassword !== draft.password || !draft.confirmPassword) errors.confirmPassword = 'passwordMismatch';
+  if (!draft.consent) errors.consent = 'consentRequired';
   return errors;
 }

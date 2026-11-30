@@ -4,7 +4,7 @@ import { intakeImageBytes } from './intake-media-bytes';
 import { getAuth } from './auth';
 import { getActiveHouseholdRevision, resolveActiveHousehold } from './active-household-service';
 export interface UploadedKitchenImage { id: string; url: string; urlExpiresAt: string }
-export async function uploadKitchenImage(ref: string, kind: 'FOOD' | 'RECEIPT'): Promise<UploadedKitchenImage> {
+export async function uploadKitchenImage(ref: string, kind: 'FOOD' | 'RECEIPT' | 'OTHER'): Promise<UploadedKitchenImage> {
   const auth = getAuth();
   const identity = auth.getIdentityRevision();
   const household = await resolveActiveHousehold(auth, AsyncStorage);

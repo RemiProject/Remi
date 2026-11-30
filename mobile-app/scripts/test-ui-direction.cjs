@@ -22,12 +22,15 @@ function fixture(language = 'ar') {
     const exported = {}; cache.set(filename, exported);
     const output = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     new Function('require', 'exports', output)(id => {
+      if (/\.(png|jpe?g|webp)$/i.test(id)) return { uri: id };
+      if (id === 'expo-image') return { Image: native.Image ?? 'Image' };
       if (fixtureModule(id, typeof native === 'undefined' ? {} : native)) return fixtureModule(id, typeof native === 'undefined' ? {} : native);
       if (id === 'react-native') return native;
       if (id === 'expo-router') return { router: {}, useLocalSearchParams: () => ({ id: details.id }), useFocusEffect: () => {} };
       if (id === '@/theme/provider') return { useRemyTheme: () => ({ colors }) };
       if (id === '@/theme/fonts') return { useRemyFonts: () => ({ body: 'Arial', heading: 'Arial', brand: 'Arial' }) };
       if (id === '@/providers/language-provider') return { useLanguage: () => ({ language }) };
+      if (id === '@/providers/auth-provider') return { useAuth: () => ({ ready: true, busy: false, user: null }) };
       if (id === '@/providers/inventory-provider') return { useInventory: () => ({ items: [], status: 'ready' }) };
       if (id === '@/providers/backend-kitchen-provider') return { useBackendKitchen: () => ({ owner: 'user', status: 'ready', items: [item, spoon, pieces], today: '2026-10-31', detail: { id: details.id, status: 'ready', item: details }, loadDetail: () => {} }) };
       if (id === '@/components/inventory-metadata-editor') return { InventoryMetadataEditor: () => null };
@@ -40,14 +43,20 @@ function fixture(language = 'ar') {
       // Symbol graphics are stubbed; the real Icon and ActionRow transforms are retained.
       if (id === 'expo-symbols') return { SymbolView: ({ name }) => React.createElement(native.View, { testID: `symbol-${name.web}`, style: { width: 8, height: 8, borderRightWidth: 2, borderTopWidth: 2, transform: [{ rotate: '45deg' }] } }) };
       if (id === 'react-native-svg') return { __esModule: true, default: 'Svg', Path: 'Path', Circle: 'Circle', Rect: 'Rect' };
+      if (id === 'expo-font') return { useFonts: () => [true, null] };
       if (id.startsWith('@/')) {
         const relativePath = id.slice(2);
+        const jsonPath = path.resolve(sourceRoot, relativePath.endsWith('.json') ? relativePath : relativePath + '.json');
+        if (fs.existsSync(jsonPath)) return JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
         return load(fs.existsSync(path.resolve(sourceRoot, relativePath + '.tsx')) ? relativePath + '.tsx' : relativePath + '.ts');
       }
       if (id.startsWith('.')) {
         const base = path.relative(sourceRoot, path.resolve(path.dirname(filename), id));
+        const jsonPath = path.resolve(sourceRoot, base.endsWith('.json') ? base : base + '.json');
+        if (fs.existsSync(jsonPath)) return JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
         return load(fs.existsSync(path.resolve(sourceRoot, base + '.tsx')) ? base + '.tsx' : base + '.ts');
       }
+      if (id.startsWith('expo-')) return new Proxy({ __esModule: true }, { get: (target, key) => key in target ? target[key] : () => null });
       return require(id);
     }, exported);
     return exported;

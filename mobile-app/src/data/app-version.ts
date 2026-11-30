@@ -1,2 +1,4 @@
-/** Shown in More. Kept equal to app.json's expo.version by scripts/test-legal.cjs. */
-export const APP_VERSION = '4.0.0';
+import Constants from 'expo-constants';
+
+/** Runtime Expo metadata is the display source; the fallback keeps static web export readable. */
+export const APP_VERSION = Constants.expoConfig?.version ?? Constants.nativeApplicationVersion ?? 'Unknown';

@@ -31,13 +31,13 @@ const feature = (name: string) => router.push({ pathname: '/feature', params: { 
 export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
   const { colors } = useRemyTheme(); const { language } = useLanguage(); const { user } = useAuth(); const kitchen = useBackendKitchen();
   const { width } = useWindowDimensions();
-  const gutter = screenGutterForWidth(width); const compact = width < 360;
+  const gutter = screenGutterForWidth(width);
   const rtl = language === 'ar'; const c = (en: string, ar: string) => rtl ? ar : en;
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
   const catalogueData = useKitchenData(loadRecipes, 'home-catalogue');
   // The launch welcome hands its lemon surface and wordmark to this hero once it is laid out with data.
-  const launch = useLaunch(); const ownArt = useLaunchHidden();
+  const launch = useLaunch(); const { heroTarget, wordmarkTarget } = launch; const ownArt = useLaunchHidden();
   const tagIn = useLaunchReveal(0.8, 1, 0), heroIn = useLaunchReveal(0.7, 1, 8), contentIn = useLaunchReveal(0.42, 0.9, 12);
   const [heroLaidOut, setHeroLaidOut] = useState(false);
   const { markHomeReady } = launch;
@@ -87,20 +87,20 @@ export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
   const browse = (key: string) => router.push({ pathname: '/feature', params: key === 'for-you' ? { feature: 'recipes' } : { feature: 'recipes', browse: key } });
   const ingredientCount = new Set(kitchen.items.filter(item => Number(item.quantity) > 0).map(item => item.foodId)).size;
   return <Screen rtl={rtl} contentGap={20} scrollRef={scrollRef} topColor={colors.hero}>
-    <Animated.View ref={launch.targets.hero} onLayout={() => setHeroLaidOut(true)} style={{ backgroundColor: colors.hero, marginHorizontal: -gutter, marginTop: -spacing.lg, paddingHorizontal: gutter, paddingTop: 8, paddingBottom: 16, gap: 8, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }}>
-      <View style={uiStyles.row}><View style={{ flex: 1, gap: 2 }}><Animated.View style={[{ alignSelf: 'flex-start', backgroundColor: palette['Lemon Yellow'], borderRadius: 6, paddingHorizontal: 4, paddingVertical: 2 }, tagIn]}><Animated.View ref={launch.targets.wordmark} style={ownArt}><Brand kind="wordmark" height={24} color={palette['Cobalt Blue']} /></Animated.View></Animated.View><Animated.View style={heroIn}><AppText variant="title" accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30, color: colors.onHero }}>{c('A good day to cook.', 'يوم جميل للطبخ.')}</AppText></Animated.View>
+    <Animated.View ref={heroTarget} onLayout={() => setHeroLaidOut(true)} style={{ backgroundColor: colors.hero, marginHorizontal: -gutter, marginTop: -spacing.lg, paddingHorizontal: gutter, paddingTop: 8, paddingBottom: 16, gap: 8, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }}>
+      <View style={uiStyles.row}><View style={{ flex: 1, gap: 2 }}><Animated.View style={[{ alignSelf: 'flex-start', backgroundColor: palette['Lemon Yellow'], borderRadius: 6, paddingHorizontal: 4, paddingVertical: 2 }, tagIn]}><Animated.View ref={wordmarkTarget} style={ownArt}><Brand kind="wordmark" height={24} color={palette['Cobalt Blue']} /></Animated.View></Animated.View><Animated.View style={heroIn}><AppText variant="title" accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30, color: colors.onHero }}>{c('A good day to cook.', 'يوم جميل للطبخ.')}</AppText></Animated.View>
         {user && kitchen.status === 'ready' && <AppText variant="caption" style={{ color: colors.onHeroMuted }}>{ingredientCount === 1 ? c('1 ingredient in your kitchen', 'مكوّن واحد في مطبخك') : c(`${ingredientCount} ingredients in your kitchen`, `${ingredientCount} مكوّن في مطبخك`)}</AppText>}</View>
         <Animated.View style={heroIn}><Pressable accessibilityRole="button" accessibilityLabel={c('Your account', 'حسابك')} onPress={() => feature('profile')} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: palette['Lemon Yellow'], borderWidth: 1.5, borderColor: palette['Cobalt Blue'], opacity: pressed ? 0.8 : 1 })}><Brand kind="mascot" height={32} color={palette['Cobalt Blue']} /></Pressable></Animated.View></View>
       <Animated.View style={heroIn}><SearchField value={query} onChangeText={setQuery} placeholder={c('Search food or recipes', 'ابحث عن طعام أو وصفة')} autoCorrect={false} /></Animated.View>
     </Animated.View>
-    <Animated.View style={[{ gap: 20 }, contentIn]}>{!user ? <Card><AppText variant="heading">{c('Your kitchen, all together.', 'مطبخك في مكان واحد.')}</AppText><AppText>{c('Keep track of what you have, cook something good, and plan a little ahead.', 'تابع طعامك وحضّر وجباتك وخطط للأيام القادمة.')}</AppText><Button label={c('Sign in to your kitchen', 'تسجيل الدخول إلى مطبخك')} onPress={() => router.push('/login')} /><Button label={c('Create an account', 'إنشاء حساب')} variant="text" onPress={() => router.push('/signup')} /></Card> : <>
+    <Animated.View style={[{ gap: 20 }, contentIn]}>
       <DataNotice {...data} loading={false} />
       {(query.trim() || tab !== 'for-you') && <DataNotice {...catalogueData} />}
       {kitchen.status === 'error' && <Card><AppText accessibilityRole="alert">{c('Could not load your kitchen.', 'تعذّر تحميل مطبخك.')}</AppText><Button label={c('Try again', 'حاول مجددًا')} onPress={() => { void kitchen.retry(); }} /></Card>}
-      <View style={[uiStyles.row, { gap: 10 }]}><View style={{ flex: 1 }}><Button label={c('Add food', 'إضافة طعام')} icon="add" onPress={() => router.push('/quick-add')} /></View><View style={{ flex: 1 }}><Button label={c('Shopping list', 'قائمة المشتريات')} icon="shopping" variant="secondary" onPress={() => feature('shopping')} /></View></View>
+      {false && <>{/* Meal planning remains available from More; this duplicate Home section is intentionally retired. */}
       {/* A heading sits above its card, never inside it: the card holds the content, the heading names it. */}
       <View style={{ gap: spacing.md }}>
-        <SectionHeader title={c('Upcoming meals', 'الوجبات القادمة')} action={c('Plan', 'خطط')} onPress={() => router.navigate('/plan')} />
+        <SectionHeader title={c('Upcoming meals', 'الوجبات القادمة')} />
         <Card style={{ gap: spacing.xs, paddingVertical: spacing.sm }}>
           {upcoming.length ? upcoming.map(meal => row(meal.id, meal.recipeName, `${dayLabel(meal.mealDate)} · ${mealLabel(meal.mealType)} · ${Number(meal.servings)} ${c('servings', 'حصص')}`, () => router.push({ pathname: '/recipes/[id]', params: { id: meal.recipeId } }), meal.recipeId))
             : <View style={{ gap: spacing.sm, paddingVertical: spacing.sm }}><AppText muted>{c('No meal planned yet. Choose a recipe for your next meal.', 'لم تخطط وجبة بعد. اختر وصفة لوجبتك القادمة.')}</AppText>
@@ -109,6 +109,7 @@ export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
           <Feedback message={shop.message ?? shopNote} />
         </Card>
       </View>
+      </>}
       {query.trim() ? <>
         <SectionHeader title={c('Your food', 'طعامك')} />{foods.map(item => <Button key={item.id} label={`${backendFoodName(item, language)} · ${backendQuantityLabel(item, language)}`} variant="secondary" onPress={() => router.push({ pathname: '/food/[id]', params: { id: item.id } })} />)}{!foods.length && <AppText muted>{c('No matching food.', 'لا يوجد طعام مطابق.')}</AppText>}
         <SectionHeader title={c('Recipes', 'الوصفات')} action={c('See all', 'عرض الكل')} onPress={() => browse('all')} />
@@ -142,6 +143,6 @@ export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
         <SectionHeader title={c('In your shopping list', 'في قائمة مشترياتك')} action={c('View list', 'عرض القائمة')} onPress={() => feature('shopping')} />
         <Card style={{ gap: spacing.xs, paddingVertical: spacing.sm }}>{onList.map(recipe => row(recipe.id, recipe.name, c(`${recipe.onList} of ${recipe.total} ingredients on your list`, `${recipe.onList} من ${recipe.total} مكونات في قائمتك`), () => router.push({ pathname: '/recipes/[id]', params: { id: recipe.id } }), recipe.id))}</Card>
       </View>}
-    </>}</Animated.View>
+    </Animated.View>
   </Screen>;
 }

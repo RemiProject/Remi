@@ -13,10 +13,10 @@ import { isResetTokenUsable, parseResetCode, toResetCodeInput } from '@/domain/p
 import { useResendWait } from '@/hooks/use-resend-wait';
 import { authMessages } from '@/i18n/auth';
 import { passwordResetMessages } from '@/i18n/password-reset';
+import { useLaunch } from '@/components/launch/launch-context';
 
 type Step = 'email' | 'code' | 'password' | 'done';
 type Notice = ResetPasswordFailure | 'invalidCode' | 'requested';
-const profile = { pathname: '/feature', params: { feature: 'profile' } } as const;
 /** Keeps an email left to right inside a right-to-left sentence. */
 const isolate = (text: string) => `⁦${text}⁩`;
 
@@ -27,6 +27,7 @@ const isolate = (text: string) => `⁦${text}⁩`;
  */
 export default function ForgotPasswordScreen() {
   const auth = useAuth();
+  const launch = useLaunch();
   const { language } = useLanguage();
   const t = passwordResetMessages[language];
   const a = authMessages[language];
@@ -108,7 +109,7 @@ export default function ForgotPasswordScreen() {
     forgetSecrets();
     const login = await auth.loginWithResult({ identifier: email.trim(), password: newPassword });
     if (unmounted.current) return;
-    if (login.ok) router.replace(profile);
+    if (login.ok) { launch.play(); router.replace('/'); }
     else setStep('done');
   });
 

@@ -1,7 +1,10 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
+import { Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { AppText, Button, Card, EmptyState, PageHeader, Screen } from '@/components/ui/core';
+import { Icon } from '@/components/ui/icon';
+import { radii } from '@/theme/tokens';
 import { useAuth } from '@/providers/auth-provider';
 import { useLanguage } from '@/providers/language-provider';
 import { getAuth } from '@/services/auth';
@@ -18,9 +21,11 @@ export function useKitchenIdentity() {
   return `${user?.id}:${auth.getIdentityRevision()}:${householdRevision}`;
 }
 export function useCopy() { const { language } = useLanguage(); return (english: string, arabic: string) => language === 'ar' ? arabic : english; }
-export function ConnectedScreen({ title, children, footer, back = true }: PropsWithChildren<{ title: string; footer?: React.ReactNode; back?: boolean }>) {
+export function ConnectedScreen({ title, children, footer, back = true, headerAction }: PropsWithChildren<{ title: string; footer?: React.ReactNode; back?: boolean; headerAction?: React.ReactNode }>) {
   const { user, ready, busy } = useAuth(); const { language } = useLanguage(); const copy = useCopy();
-  return <SafeAreaView edges={back ? ['top','bottom'] : []} style={{ flex: 1 }}><Screen footer={user ? footer : undefined} rtl={language === 'ar'}><PageHeader title={title} back={back ? <Button label={copy('Back', 'رجوع')} variant="text" icon="back" rtl={language === 'ar'} onPress={() => router.canGoBack() ? router.back() : router.replace('/more')} /> : undefined} />
+  const leave = () => router.canGoBack() ? router.back() : router.replace('/more');
+  const backControl = back ? <Pressable accessibilityRole="button" accessibilityLabel={copy('Back', 'رجوع')} onPress={leave} hitSlop={6} style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.control, backgroundColor: pressed ? '#00000010' : 'transparent' })}><Icon name="back" size={22} rtl={language === 'ar'} /></Pressable> : undefined;
+  return <SafeAreaView edges={back ? ['top','bottom'] : []} style={{ flex: 1 }}><Screen footer={user ? footer : undefined} rtl={language === 'ar'}><PageHeader compact title={title} action={headerAction} back={backControl} />
     {!ready || busy ? <AppText>{copy('Loading your account…', 'جارٍ تحميل حسابك…')}</AppText> : !user ? <EmptyState title={copy('Your kitchen, together', 'مطبخك في مكان واحد')} description={copy('Sign in to sync recipes, plans and shopping with your household.', 'سجّل الدخول لمزامنة الوصفات والخطط والمشتريات مع أسرتك.')} action={copy('Sign in', 'تسجيل الدخول')} onPress={() => router.push('/login')} /> : children}</Screen></SafeAreaView>;
 }
 /** `offlineKey` keeps the last result on the phone, shown when the server can't be reached. */

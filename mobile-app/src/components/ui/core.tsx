@@ -1,4 +1,4 @@
-import { Children, createContext, useContext, useState, type PropsWithChildren, type Ref, type ReactElement } from 'react';
+import { Children, createContext, useContext, useEffect, useState, type PropsWithChildren, type Ref, type ReactElement } from 'react';
 import { I18nManager, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type ScrollViewInstance, type RefreshControlProps, type TextProps, type ViewProps, type TextInputProps } from 'react-native';
 import { useRemyTheme } from '@/theme/provider';
 import { useRemyFonts } from '@/theme/fonts';
@@ -33,7 +33,8 @@ export function AppText({ variant = 'body', muted = false, style, dir, ...props 
   // Native RTL layouts mirror physical alignment; keep layout physical and paragraph direction explicit.
   return <Text {...props} {...(dir && Platform.OS === 'web' ? { dir } : {})} style={[textStyles[variant], { fontFamily: family, ...(display && language !== 'ar' ? { fontWeight: '400' as const, letterSpacing: tracking[variant] ?? 0 } : {}), color: muted ? colors.textSecondary : colors.text, textAlign: 'auto' }, rtl !== undefined && { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }, dir && { writingDirection: dir }, Platform.OS !== 'web' && { direction: 'ltr' }, style]} />;
 }
-export function PageHeader({ title, subtitle, subtitleDirection, action, back }: { title: string; subtitle?: string; subtitleDirection?: 'rtl' | 'ltr'; action?: React.ReactNode; back?: React.ReactNode }) {
+export function PageHeader({ title, subtitle, subtitleDirection, action, back, compact = false }: { title: string; subtitle?: string; subtitleDirection?: 'rtl' | 'ltr'; action?: React.ReactNode; back?: React.ReactNode; compact?: boolean }) {
+  if (compact) return <View style={{ minHeight: 48, justifyContent: 'center' }}><View style={{ position: 'absolute', left: 0, zIndex: 1 }}>{back}</View><AppText variant="heading" accessibilityRole="header" style={{ fontSize: 21, lineHeight: 26, fontWeight: '600', textAlign: 'center' }}>{title}</AppText><View style={{ position: 'absolute', right: 0, zIndex: 1 }}>{action}</View></View>;
   return <View style={{ gap: spacing.xs }}>{back && <View testID="page-header-back" style={{ alignItems: 'flex-start', marginBottom: spacing.sm }}>{back}</View>}<View style={[uiStyles.row, { flexWrap: 'wrap' }]}>
     <AppText variant="title" accessibilityRole="header" style={uiStyles.grow}>{title}</AppText>{action}
   </View>{subtitle && <AppText muted dir={subtitleDirection}>{subtitle}</AppText>}</View>;
@@ -44,7 +45,7 @@ export function Screen({ children, rtl, scrollRef, footer, refreshControl, conte
   const gutter = screenGutterForWidth(width);
   const clearance = useContext(TabBarClearance);
   return <ScreenDirectionProvider value={rtl}><ScreenGutter.Provider value={gutter}><View style={{ flex: 1, backgroundColor: colors.background }}>{topColor && <View pointerEvents="none" testID="screen-top-bounce" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '50%', backgroundColor: topColor }} />}<ScrollView ref={scrollRef} refreshControl={refreshControl} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-    contentContainerStyle={[styles.screen, { gap: contentGap, paddingHorizontal: gutter, paddingBottom: Math.max(spacing.xxl, clearance), ...(topColor && { backgroundColor: colors.background }) }, rtl !== undefined && { direction: rtl ? 'rtl' : 'ltr' }]}>{children}</ScrollView>{footer && <View style={{ width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', paddingHorizontal: gutter, paddingVertical: spacing.md, backgroundColor: colors.background, borderTopWidth: 1, borderColor: colors.divider }}>{footer}</View>}</View></ScreenGutter.Provider></ScreenDirectionProvider>;
+    contentContainerStyle={[styles.screen, { gap: contentGap, paddingHorizontal: gutter, paddingBottom: Math.max(spacing.xxl, clearance ? clearance + spacing.lg : 0), ...(topColor && { backgroundColor: colors.background }) }, rtl !== undefined && { direction: rtl ? 'rtl' : 'ltr' }]}>{children}</ScrollView>{footer && <View style={{ width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', paddingHorizontal: gutter, paddingVertical: spacing.md, backgroundColor: colors.background, borderTopWidth: 1, borderColor: colors.divider }}>{footer}</View>}</View></ScreenGutter.Provider></ScreenDirectionProvider>;
 }
 export function Card({ style, ...props }: ViewProps) {
   const { colors } = useRemyTheme();
@@ -55,7 +56,7 @@ export function SectionHeader({ title, action, onPress }: { title: string; actio
     {action && onPress && <Button label={action} onPress={onPress} variant="text" />}</View>;
 }
 export function Button({ label, onPress, variant = 'primary', icon, disabled = false, rtl }: {
-  label: string; onPress?: () => void; variant?: 'primary' | 'secondary' | 'text' | 'destructive' | 'dangerText'; icon?: IconName; disabled?: boolean; rtl?: boolean;
+  label: string; onPress?: () => void; variant?: 'primary' | 'secondary' | 'neutral' | 'text' | 'destructive' | 'dangerText'; icon?: IconName; disabled?: boolean; rtl?: boolean;
 }) {
   const { colors } = useRemyTheme();
   const [focused, setFocused] = useState(false);
@@ -64,7 +65,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled = f
   const scale = useSharedValue(1);
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   const feedback = (down: boolean) => { setPressed(down); scale.set(withTiming(down && !reduced ? 0.98 : 1, { duration: 120, easing: Easing.bezier(0.23, 1, 0.32, 1) })); };
-  const color = disabled ? colors.disabledText : variant === 'primary' ? colors.onPrimary : variant === 'destructive' ? colors.onDestructive : variant === 'dangerText' ? colors.destructive : colors.primary;
+  const color = disabled ? colors.disabledText : variant === 'primary' ? colors.onPrimary : variant === 'destructive' ? colors.onDestructive : variant === 'dangerText' ? colors.destructive : variant === 'neutral' ? colors.text : colors.primary;
   const textual = variant === 'text' || variant === 'dangerText';
   // A text button with a back arrow is the header back control; render the shared pill so every screen matches.
   if (icon === 'back' && variant === 'text') return <BackButton label={label} rtl={rtl} disabled={disabled} onPress={onPress} />;
@@ -74,7 +75,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled = f
     hitSlop={textual ? { top: 8, bottom: 8, left: 4, right: 4 } : undefined} pressRetentionOffset={16}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     style={[styles.button, pressStyle, textual && { minHeight: layout.minTouchTarget, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm }, icon === 'back' && { alignSelf: 'flex-start' }, !textual && { borderRadius: radii.control }, {
-      backgroundColor: disabled ? colors.disabledSurface : variant === 'primary' ? (pressed ? colors.primaryPressed : colors.primary) : variant === 'destructive' ? colors.destructive : pressed ? colors.pressedSurface : variant === 'secondary' ? colors.primarySoft : 'transparent',
+      backgroundColor: disabled ? colors.disabledSurface : variant === 'primary' ? (pressed ? colors.primaryPressed : colors.primary) : variant === 'destructive' ? colors.destructive : pressed ? colors.pressedSurface : variant === 'secondary' ? colors.primarySoft : variant === 'neutral' ? colors.surfaceMuted : 'transparent',
       borderColor: focused ? colors.focusBorder : 'transparent',
       borderWidth: focused ? 3 : 2,
     }]}>
@@ -119,26 +120,31 @@ export function EmptyState({ title, description, action, onPress }: { title: str
     {action && onPress && <Button label={action} onPress={onPress} />}
   </View>;
 }
-export function ActionRow({ title, subtitle, icon, leading, trailing, subtitleStyle, subtitleDirection, rtl, children, onPress, disabled = false, divider = false, dense = false, accessibilityLabel }: PropsWithChildren<{
+export function ActionRow({ title, subtitle, icon, leading, trailing, subtitleStyle, subtitleDirection, subtitleNumberOfLines, rtl, children, onPress, disabled = false, divider = false, dense = false, accessibilityLabel }: PropsWithChildren<{
   /** Tighter vertical padding for long lists of items, such as the kitchen. */ dense?: boolean;
-  title: string; subtitle?: string; icon?: IconName; leading?: React.ReactNode; trailing?: React.ReactNode; subtitleStyle?: TextProps['style']; subtitleDirection?: 'rtl' | 'ltr'; rtl?: boolean; onPress?: () => void; disabled?: boolean; divider?: boolean; accessibilityLabel?: string;
+  title: string; subtitle?: string; icon?: IconName; leading?: React.ReactNode; trailing?: React.ReactNode; subtitleStyle?: TextProps['style']; subtitleDirection?: 'rtl' | 'ltr'; subtitleNumberOfLines?: number; rtl?: boolean; onPress?: () => void; disabled?: boolean; divider?: boolean; accessibilityLabel?: string;
 }>) {
   const { colors } = useRemyTheme();
   const [focused, setFocused] = useState(false);
+  const reduced = useReducedMotion();
+  const scale = useSharedValue(1);
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   const screenRtl = useContext(ScreenDirection);
   const rowRtl = rtl ?? screenRtl ?? I18nManager.isRTL ?? false;
   const captionStyle: TextProps['style'] = { textAlign: rtl === undefined ? 'auto' : rtl ? 'right' : 'left' };
-  return <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityState={{ disabled }} accessibilityLabel={accessibilityLabel}
+  return <AnimatedPressable accessibilityRole={onPress ? 'button' : undefined} accessibilityState={{ disabled }} accessibilityLabel={accessibilityLabel}
     disabled={disabled || !onPress} onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-    style={({ pressed }) => ({ paddingHorizontal: spacing.lg, paddingVertical: dense ? spacing.sm : spacing.md, minHeight: layout.minTouchTarget, backgroundColor: pressed ? colors.pressedSurface : colors.surface,
-      borderRadius: radii.sm, borderWidth: 2, borderColor: focused ? colors.focusBorder : 'transparent', ...(rtl !== undefined ? { direction: rtl ? 'rtl' : 'ltr' } : {}) })}>
+    onPressIn={() => scale.set(withTiming(reduced ? 1 : 0.985, { duration: 90, easing: Easing.bezier(0.23, 1, 0.32, 1) }))}
+    onPressOut={() => scale.set(withTiming(1, { duration: 120, easing: Easing.bezier(0.23, 1, 0.32, 1) }))}
+    style={[({ pressed }: { pressed: boolean }) => ({ paddingHorizontal: spacing.xl, paddingVertical: dense ? 10 : spacing.lg, minHeight: 64, backgroundColor: pressed ? colors.pressedSurface : colors.surface,
+      borderRadius: radii.sm, borderWidth: 2, borderColor: focused ? colors.focusBorder : 'transparent', ...(rtl !== undefined ? { direction: rtl ? 'rtl' : 'ltr' } : {}) }), pressStyle]}>
     {divider && <View style={{ height: 1, backgroundColor: colors.divider, marginTop: dense ? -spacing.md : -spacing.lg, marginBottom: dense ? spacing.md : spacing.lg }} />}
-    <View style={uiStyles.row}>{leading ?? (icon && <Icon name={icon} color={colors.textSecondary} size={20} />)}
+    <View style={[uiStyles.row, { gap: 14 }]}>{leading ?? (icon && <Icon name={icon} color={colors.textSecondary} size={22} />)}
       <View style={[uiStyles.grow, { gap: spacing.xs }]}><AppText variant="label" style={{ color: disabled ? colors.textSecondary : colors.text, textAlign: rtl === undefined ? 'auto' : rtl ? 'right' : 'left' }}>{title}</AppText>
-        {subtitle && <AppText variant="caption" muted dir={subtitleDirection} style={subtitleStyle ? [captionStyle, subtitleStyle] : captionStyle}>{subtitle}</AppText>}{children}
-      </View>{onPress && !disabled && (trailing ?? <Icon name="chevron" size={16} color={colors.textSubtle} rtl={rowRtl} />)}
+        {subtitle && <AppText variant="caption" muted dir={subtitleDirection} numberOfLines={subtitleNumberOfLines} ellipsizeMode="middle" style={subtitleStyle ? [captionStyle, subtitleStyle] : captionStyle}>{subtitle}</AppText>}{children}
+      </View>{trailing ?? (onPress && !disabled ? <Icon name="chevron" size={16} color={colors.textSubtle} rtl={rowRtl} /> : null)}
     </View>
-  </Pressable>;
+  </AnimatedPressable>;
 }
 /**
  * An iOS-style segmented control for choosing one of a few settings: a muted track and a raised thumb that slides
@@ -152,11 +158,15 @@ export function Segmented({ options, value, onChange, disabled = false, label }:
   const index = Math.max(0, options.findIndex(o => o.key === value)), segment = options.length ? (width - 6) / options.length : 0;
   const rtl = useContext(ScreenDirection) ?? false;
   const offset = 3 + (rtl ? options.length - 1 - index : index) * segment;
+  const indicator = useSharedValue(offset);
+  useEffect(() => {
+    indicator.set(withTiming(offset, { duration: reduced ? 0 : 225, easing: Easing.bezier(0.23, 1, 0.32, 1) }));
+  }, [indicator, offset, reduced]);
+  const indicatorStyle = useAnimatedStyle(() => ({ transform: [{ translateX: indicator.get() }] }));
   return <View accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={e => setWidth(e.nativeEvent.layout.width)}
     style={{ flexDirection: rtl ? 'row-reverse' : 'row', minHeight: layout.minTouchTarget, padding: 3, borderRadius: radii.md, backgroundColor: mode === 'dark' ? colors.surfaceMuted : colors.pressedSurface, direction: 'ltr', opacity: disabled ? 0.6 : 1 }}>
-    {width > 0 && <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 3, bottom: 3, left: 0, width: segment, borderRadius: radii.pill,
-      backgroundColor: mode === 'dark' ? colors.surfaceElevated : colors.surface, boxShadow: `0 2px 6px ${colors.shadow}`,
-      transform: [{ translateX: offset }], transitionProperty: 'transform', transitionDuration: reduced ? '0ms' : '200ms', transitionTimingFunction: EASE_OUT }} />}
+    {width > 0 && <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 3, bottom: 3, left: 0, width: segment, borderRadius: radii.pill,
+      backgroundColor: mode === 'dark' ? colors.surfaceElevated : colors.surface, boxShadow: `0 2px 6px ${colors.shadow}` }, indicatorStyle]} />}
     {options.map(option => { const selected = option.key === value;
       return <Pressable key={option.key} accessibilityRole="radio" accessibilityState={{ selected, disabled }} disabled={disabled} hitSlop={4}
         onPress={() => { if (!selected) { feedback.select(); onChange(option.key); } }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -213,21 +223,21 @@ export const uiStyles = StyleSheet.create({
 /** Size-specific tracking: large display type tightens as it grows (never for Arabic, where spacing breaks the joins). */
 const tracking: Partial<Record<TextVariant, number>> = { figure: -0.8, title: -0.5, brand: -0.3, heading: -0.2 };
 const textStyles = StyleSheet.create({
-  title: { fontSize: 30, lineHeight: 36, fontWeight: '800' },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '700' },
   /** A headline number: display cut, tabular figures so values don't jitter as they change. */
   figure: { fontSize: 34, lineHeight: 40, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  heading: { fontSize: 20, lineHeight: 26, fontWeight: '700' },
+  heading: { fontSize: 20, lineHeight: 26, fontWeight: '600' },
   body: { ...typography.body }, caption: { fontSize: 13, lineHeight: 19 },
-  label: { fontSize: 15, lineHeight: 21, fontWeight: '600' }, brand: { ...typography.brand },
+  label: { fontSize: 15, lineHeight: 21, fontWeight: '500' }, brand: { ...typography.brand },
 });
 const styles = StyleSheet.create({
   screen: { paddingTop: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.xl, maxWidth: layout.maxWidth, width: '100%', minWidth: 0, alignSelf: 'center', boxSizing: 'border-box' },
   card: { padding: spacing.lg, borderRadius: radii.card, borderWidth: 1, gap: spacing.md },
-  group: { borderRadius: radii.card, borderWidth: 1, overflow: "hidden", paddingVertical: spacing.xs },
-  button: { minHeight: 52, paddingVertical: spacing.sm, paddingHorizontal: spacing.xl, borderRadius: radii.control, borderWidth: 2, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
-  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radii.pill, alignSelf: 'flex-start' },
+  group: { borderRadius: radii.card, borderWidth: 1, overflow: "hidden", paddingVertical: spacing.sm },
+  button: { minHeight: 48, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg, borderRadius: radii.control, borderWidth: 2, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
+  badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radii.pill, alignSelf: 'center' },
   chip: { minHeight: layout.minTouchTarget, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg, borderWidth: 1.5, borderRadius: radii.pill, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  search: { paddingHorizontal: spacing.lg, minHeight: 52, borderWidth: 1, borderRadius: radii.pill, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  search: { paddingHorizontal: spacing.md, minHeight: 46, borderWidth: 1, borderRadius: radii.md, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });
 
 /**

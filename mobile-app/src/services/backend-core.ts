@@ -43,8 +43,13 @@ export function createBackendClient(baseUrl: string, transport: typeof fetch = f
       try { response = await transport(`${baseUrl}${path}`, { ...init, signal: controller.signal }); }
       catch (error) { connectivity.report(false); throw error; }
       connectivity.report(true);
-      if (!response.ok) throw new BackendError(`Backend HTTP ${response.status}`, response.status);
-      return await response.json() as T;
+      const payload = await response.json().catch(() => undefined) as { errors?: { message?: string; extensions?: { code?: string } }[] } | undefined;
+      if (!response.ok) {
+        const errors = payload?.errors ?? [];
+        throw new BackendError(errors.map(error => error.message).filter(Boolean).join('; ') || `Backend HTTP ${response.status}`, response.status,
+          errors.flatMap(error => error.extensions?.code ? [error.extensions.code] : []));
+      }
+      return payload as T;
     } catch (error) {
       if (error instanceof BackendError) throw error;
       throw new BackendError('Backend request failed. Check the URL, server, network, firewall, and web CORS configuration.');

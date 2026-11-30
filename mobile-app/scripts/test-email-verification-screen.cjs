@@ -14,7 +14,7 @@ const { authMessages } = require('../src/i18n/auth.ts');
 const { emailVerificationMessages: messages } = require('../src/i18n/email-verification.ts');
 const email = 'test@example.invalid', password = 'Test-password1!';
 const profileRoute = { pathname: '/feature', params: { feature: 'profile' } };
-const draft = { name: 'Test User', username: 'test_user', email, phoneNumber: '01012345678', password, confirmPassword: password };
+const draft = { firstName: 'Test', lastName: 'User', email, password };
 const account = { id: 'test-user', name: 'Test User', email, timezone: 'Africa/Cairo', languageCode: 'en', emailVerifiedAt: null };
 const tick = async () => { for (let i = 0; i < 3; i++) await new Promise(resolve => setImmediate(resolve)); };
 const refused = code => { throw new BackendError('Refused', undefined, [code]); };
@@ -53,6 +53,7 @@ async function app({ screen = 'verify', language = 'en', params = {}, canGoBack 
   const names = (...keys) => Object.fromEntries(keys.map(key => [key, key]));
   const element = (type, props) => ({ type, props });
   const mocks = {
+    'expo-image': { Image: 'Image' }, 'expo-image-picker': {}, 'expo-file-system/legacy': {}, 'expo-sharing': {},
     react, 'react/jsx-runtime': { jsx: element, jsxs: element },
     'react-native': { ...names('View', 'Pressable', 'Alert'), Platform: { OS: 'ios' } },
     'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
@@ -64,12 +65,13 @@ async function app({ screen = 'verify', language = 'en', params = {}, canGoBack 
     '@/components/ui/core': names('AppText', 'Button', 'Card', 'PageHeader', 'Screen'),
     '@/components/ui/form-field': names('FormField'),
     '@/components/ui/icon': names('Icon'),
-    '@/components/auth-ui': names('AuthShell', 'AuthInput', 'AuthAction', 'AuthNotice', 'AuthLink', 'AuthSocial', 'PasswordRule'),
+    '@/components/auth-ui': names('AuthShell', 'AuthInput', 'AuthAction', 'AuthCheckbox', 'AuthNotice', 'AuthLink', 'AuthSocial', 'PasswordRule'),
     '@/services/backend': { getBackend: () => { if (server.misconfigured) throw new Error('Set EXPO_PUBLIC_API_URL'); return { graphql }; } },
     '@/services/auth': { getAuth: () => ({ register: async input => { calls.push(['register', input]); await server.register?.(); return { userId: 'test-user' }; } }) },
     '@/services/feedback': require('./native-ui-fixture.cjs').fixtureModule('@/services/feedback'),
     '@/services/inventory-feature': { isBackendInventoryEnabled: () => true },
     '@/components/brand': { Brand: 'Brand' },
+    'react-native-svg': { __esModule: true, default: 'Svg', Path: 'Path' },
     '@/theme/tokens': { palette: {} },
     '@/services/auth-validation': { authErrorKey }, '@/services/auth-form': authForm, '@/services/email-verification': verification,
     '@/domain/email-verification': domain, '@/i18n/auth': { authMessages }, '@/i18n/email-verification': { emailVerificationMessages: messages },
@@ -119,6 +121,8 @@ async function signUp(options) {
   const h = await app({ screen: 'signup', ...options });
   h.render();
   for (const [key, value] of Object.entries(draft)) h.type(authMessages.en[key], value);
+  h.render().find(n => n.type === 'AuthCheckbox').props.onChange(true);
+  h.render().find(n => n.type === 'AuthCheckbox').props.onChange(true);
   await h.press(authMessages.en.signup);
   return h;
 }
@@ -188,6 +192,7 @@ test('a registration that finishes after leaving the screen never stores the pas
   const h = await app({ screen: 'signup', server: { register: () => new Promise(resolve => { finish = resolve; }) } });
   h.render();
   for (const [key, value] of Object.entries(draft)) h.type(authMessages.en[key], value);
+  h.render().find(n => n.type === 'AuthCheckbox').props.onChange(true);
   h.find(authMessages.en.signup).props.onPress(); await tick();
   const hooks = h.memory(h.auth);
   h.unmountAll(); finish(); await tick();
@@ -195,8 +200,8 @@ test('a registration that finishes after leaving the screen never stores the pas
 });
 
 test('a failed registration stays on the form and stores nothing', async () => {
-  const h = await signUp({ server: { register: () => refused('USERNAME_TAKEN') } });
-  assert.ok(h.texts().includes(authMessages.en.usernameTaken));
+  const h = await signUp({ server: { register: () => refused('EMAIL_ALREADY_REGISTERED') } });
+  assert.ok(h.texts().includes(authMessages.en.alreadyRegistered));
   assert.equal(h.find(t.code), undefined);
   assert.deepEqual(holders(h, [h.auth]), []);
 });
@@ -398,6 +403,7 @@ test('the real code input stays left to right in Arabic while other inputs and t
       'react-native': { ...Object.fromEntries(['ActivityIndicator', 'KeyboardAvoidingView', 'Pressable', 'ScrollView', 'TextInput', 'View'].map(k => [k, k])), Platform: { OS: 'ios' } },
       'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' }, '@/components/ui/core': { AppText: 'AppText', Button: 'Button' }, '@/components/ui/icon': { Icon: 'Icon' }, './brand': { Brand: 'Brand' },
       '@/services/inventory-feature': { isBackendInventoryEnabled: () => true },
+      'react-native-svg': { __esModule: true, default: 'Svg', Path: 'Path' },
       '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) }, '@/theme/fonts': { useRemyFonts: () => ({ body: 'System' }) },
       '@/providers/language-provider': { useLanguage: () => ({ language }) }, '@/i18n/auth': { authMessages },
     };
@@ -409,9 +415,9 @@ test('the real code input stays left to right in Arabic while other inputs and t
     assert.equal(code.style.direction, 'ltr'); assert.equal(code.style.writingDirection, 'ltr'); assert.equal(code.style.textAlign, 'center');
     assert.equal(code.code, undefined, 'the flag is not passed to the native input');
     assert.equal(input({}).style.textAlign, language === 'ar' ? 'right' : 'left');
-    assert.equal(input({}).style.direction, undefined);
+    assert.equal(input({}).style.direction, language === 'ar' ? 'rtl' : 'ltr');
     const shell = nodes(ui.AuthShell({ title: 'T', subtitle: 'S', onBack() {} }));
-    assert.equal(shell.find(n => n.props.style?.maxWidth === 460).props.style.direction, language === 'ar' ? 'rtl' : 'ltr');
+    assert.equal(shell.find(n => n.props.style?.maxWidth === 440).props.style.direction, language === 'ar' ? 'rtl' : 'ltr');
   }
 });
 

@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
-import Animated, { Easing, FadeIn, measure, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
+import { Pressable, StatusBar, StyleSheet, useWindowDimensions } from 'react-native';
+import Animated, { Easing, FadeIn, measure, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { AppText } from '@/components/ui/core';
 import { useAuth } from '@/providers/auth-provider';
@@ -37,8 +37,8 @@ export function LaunchOverlay() {
 }
 
 function LaunchScene() {
-  const { progress, swapped, targets, homeReadyAt, startedAt, finish } = useLaunch();
-  const { colors, mode, ready: themeReady } = useRemyTheme();
+  const { progress, swapped, heroTarget, wordmarkTarget, homeReadyAt, startedAt, finish } = useLaunch();
+  const { ready: themeReady } = useRemyTheme();
   const { language, ready: languageReady, error: languageError } = useLanguage();
   const fonts = useRemyFonts(), auth = useAuth();
   const reduced = useReducedMotion();
@@ -46,11 +46,19 @@ function LaunchScene() {
   const rest = restingLayout(width, height);
   const geo = useSharedValue<Geometry>({ heroBottom: null, word: null, fade: true });
   const intro = useSharedValue(0), steam = useSharedValue(0);
-  const [passThrough, setPassThrough] = useState(false);
   const [caption, setCaption] = useState(false);
   const [introAt, setIntroAt] = useState<number | null>(null);
   const [loaded, setLoaded] = useState(0);
   const begun = useRef(false);
+  const [hasBegun, setHasBegun] = useState(false);
+
+  // The UI-thread completion callback is the normal path. A JS lifecycle fallback guarantees that a
+  // backgrounded tab or an unavailable measurement can never leave the full-screen launch layer mounted.
+  useEffect(() => {
+    if (!hasBegun) return;
+    const timer = setTimeout(finish, (reduced ? REDUCED_HANDOFF_MS : HANDOFF_MS) + 500);
+    return () => clearTimeout(timer);
+  }, [finish, hasBegun, reduced]);
 
   // Start once Remi and the name are decoded (or after a short fallback): fade the splash out, run the greeting.
   useEffect(() => {
@@ -71,12 +79,12 @@ function LaunchScene() {
   const begin = () => {
     if (begun.current) return;
     begun.current = true;
-    const { hero, wordmark } = targets;
+    setHasBegun(true);
     const duration = reduced ? REDUCED_HANDOFF_MS : HANDOFF_MS;
     scheduleOnUI(() => {
       'worklet';
-      const h = measure(hero), w = measure(wordmark);
-      geo.set({ heroBottom: h ? h.pageY + h.height : null, word: w ? { x: w.pageX, y: w.pageY, width: w.width, height: w.height } : null, fade: reduced || !h });
+      const h = measure(heroTarget), w = measure(wordmarkTarget);
+      geo.set({ heroBottom: h ? h.pageY + h.height : null, word: w ? { x: w.pageX, y: w.pageY, width: w.width, height: w.height } : null, fade: true });
       progress.set(withTiming(1, { duration, easing: Easing.linear }, done => {
         'worklet';
         if (!done) return;
@@ -90,8 +98,8 @@ function LaunchScene() {
   const gateReady = themeReady && fonts.ready && (languageReady || languageError);
   useEffect(() => {
     if (introAt === null || begun.current) return;
-    const ready = homeReadyAt === null ? null : introAt + (handoffStart(startedAt + homeReadyAt - introAt) ?? 0);
-    const noHome = gateReady && auth.ready ? Math.max(Date.now(), introAt + GREETING.end * 1000) + NO_HOME_GRACE_MS : Infinity;
+    const ready = homeReadyAt === null ? null : reduced ? introAt + 300 : introAt + (handoffStart(startedAt + homeReadyAt - introAt) ?? 0);
+    const noHome = gateReady && auth.ready ? Math.max(Date.now(), introAt + (reduced ? 300 : GREETING.end * 1000)) + NO_HOME_GRACE_MS : Infinity;
     const at = Math.min(ready ?? Infinity, noHome, startedAt + GIVE_UP_MS);
     const timer = setTimeout(begin, Math.max(0, at - Date.now()));
     return () => clearTimeout(timer);
@@ -102,9 +110,6 @@ function LaunchScene() {
     const timer = setTimeout(() => { if (!begun.current) setCaption(true); }, CAPTION_MS);
     return () => clearTimeout(timer);
   }, []);
-
-  // Home is touchable as soon as the lifting panel has cleared its content.
-  useAnimatedReaction(() => progress.get() > 0.8, (clear, before) => { if (clear && !before) scheduleOnRN(setPassThrough, true); });
 
   // How far the panel (and everything riding on it) has lifted.
   const lift = (g: Geometry, p: number) => { 'worklet'; return g.fade || g.heroBottom === null ? 0 : MOVE(windowed(p, 0, 0.83)) * (g.heroBottom - height); };
@@ -143,15 +148,16 @@ function LaunchScene() {
   });
   const steamStyle = useAnimatedStyle(() => ({ transform: [{ translateX: steam.get() * 2 - 1 }, { translateY: 1 - steam.get() * 3 }] }));
 
-  const art = rig[mode];
+  const art = rig.light;
   const onArt = () => setLoaded(n => n + 1);
-  return <Pressable style={StyleSheet.absoluteFill} pointerEvents={passThrough ? 'none' : 'auto'}
+  return <Pressable style={[StyleSheet.absoluteFill, { zIndex: 10000, elevation: 10000, backgroundColor: palette['Lemon Yellow'] }]} pointerEvents="auto"
     onPress={() => { if (homeReadyAt !== null && !begun.current) { feedback.select(); begin(); } }}
-    accessible accessibilityRole="progressbar" accessibilityLabel={language === 'ar' ? 'جارٍ تحميل Remi' : 'Loading Remi'} accessibilityState={{ busy: true }} accessibilityElementsHidden={passThrough}>
-    <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height, backgroundColor: colors.hero, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }, panel]}>
-      {FOODS.map((food, i) => <Food key={food.key} food={food} index={i} center={rest.center} intro={intro} progress={progress} tint={colors.logo} />)}
-      {caption && !begun.current && <Animated.View entering={FadeIn.duration(300)} style={{ position: 'absolute', left: 20, right: 20, top: rest.wordmark.y + rest.wordmark.height + 28 }}>
-        <AppText variant="caption" style={{ textAlign: 'center', color: colors.onHero }}>{language === 'ar' ? 'نجهّز مطبخك…' : 'Getting your kitchen ready…'}</AppText>
+    accessible accessibilityRole="progressbar" accessibilityLabel={language === 'ar' ? 'جارٍ تحميل Remi' : 'Loading Remi'} accessibilityState={{ busy: true }}>
+    <StatusBar barStyle="dark-content" />
+    <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, minHeight: height, backgroundColor: palette['Lemon Yellow'] }, panel]}>
+      {FOODS.map((food, i) => <Food key={food.key} food={food} index={i} center={rest.center} intro={intro} progress={progress} tint={palette['Cobalt Blue']} />)}
+      {caption && !hasBegun && <Animated.View entering={FadeIn.duration(300)} style={{ position: 'absolute', left: 20, right: 20, top: rest.wordmark.y + rest.wordmark.height + 28 }}>
+        <AppText variant="caption" style={{ textAlign: 'center', color: palette.Ink }}>{language === 'ar' ? 'نجهّز مطبخك…' : 'Getting your kitchen ready…'}</AppText>
       </Animated.View>}
     </Animated.View>
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: rest.mascot.x, top: rest.mascot.y, width: rest.mascot.width, height: rest.mascot.height }, mascot]}>
@@ -161,7 +167,7 @@ function LaunchScene() {
       <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: '86.5% 62.74%' }, glove]}><Image source={art.glove} style={StyleSheet.absoluteFill} /></Animated.View>
     </Animated.View>
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: rest.wordmark.x, top: rest.wordmark.y, width: rest.wordmark.width, height: rest.wordmark.height }, word]}>
-      <Animated.View style={[StyleSheet.absoluteFill, flying]}><Image source={brandWordmark} tintColor={colors.logo} onLoad={onArt} style={StyleSheet.absoluteFill} /></Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, flying]}><Image source={brandWordmark} tintColor={palette['Cobalt Blue']} onLoad={onArt} style={StyleSheet.absoluteFill} /></Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, landing]}><Image source={brandWordmark} tintColor={palette['Cobalt Blue']} style={StyleSheet.absoluteFill} /></Animated.View>
     </Animated.View>
   </Pressable>;

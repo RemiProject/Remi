@@ -22,8 +22,8 @@ import { inventoryMessages } from '@/i18n/inventory';
 import { cookingMessages } from '@/i18n/cooking';
 import { AppearanceControls } from '@/components/appearance-controls';
 import { FeelControls } from '@/components/feel-controls';
-import { BackendConnection } from '@/components/backend-connection';
 import ProfileScreen from '@/screens/profile-screen';
+import AboutScreen from '@/screens/about-screen';
 
 export default function FeaturePreview() {
   const { feature } = useLocalSearchParams<{ feature: string }>();
@@ -42,6 +42,7 @@ export default function FeaturePreview() {
   if (feature === 'community' || feature === 'household') return <ConnectedHouseholdScreen />;
   if (feature === 'health') return <ConnectedHealthScreen />;
   if (feature === 'remi-device') return <ConnectedRemiDeviceScreen />;
+  if (feature === 'about') return <AboutScreen />;
   if (item?.id === 'shopping') return <ConnectedShoppingScreen />;
   if (item?.id === 'planner') return <ConnectedPlannerScreen />;
   if (item?.id === 'recipes') return <ConnectedRecipesScreen />;
@@ -52,13 +53,10 @@ export default function FeaturePreview() {
     <Button label={cookingMessages[language].choose} onPress={() => router.push({ pathname: '/feature', params: { feature: 'recipes' } })} />
   </Screen></SafeAreaView>;
   if (item?.id === 'settings') return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-    <Screen rtl={rtl}><Button label={t.backMore} icon="back" rtl={rtl} variant="text" onPress={() => router.canGoBack() ? router.back() : router.replace('/more')} />
-      <AppText variant="title">{t.settings}</AppText>
-      <Card style={{ direction: language === 'ar' ? 'rtl' : 'ltr' }}><AppText variant="heading">{t.language}</AppText><LanguageControls /></Card>
-      <Card><AppearanceControls /></Card>
-      <Card><FeelControls /></Card>
-      <BackendConnection />
-      <AppText muted>{t.settingsNote}</AppText>
+    <Screen rtl={rtl} contentGap={16}><PageHeader title={t.settings} back={<Button label={t.backMore} icon="back" rtl={rtl} variant="text" onPress={() => router.canGoBack() ? router.back() : router.replace('/more')} />} />
+      <Card style={{ direction: language === 'ar' ? 'rtl' : 'ltr', padding: 16 }}><AppText variant="heading">{t.language}</AppText><LanguageControls /></Card>
+      <Card style={{ padding: 16 }}><AppText variant="heading">{a.appearance}</AppText><AppearanceControls /></Card>
+      <Card style={{ padding: 16 }}><AppText variant="heading">{rtl ? 'الأصوات والاهتزاز' : 'Sounds & haptics'}</AppText><FeelControls /></Card>
     </Screen>
   </SafeAreaView>;
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}><Screen rtl={rtl}>
