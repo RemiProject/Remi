@@ -1,5 +1,6 @@
 import { catalogLabel } from '@/i18n/catalog-labels';
-import { recipeName, recipeNameMatches } from '@/i18n/recipe-names';
+import { recipeName } from '@/i18n/recipe-names';
+import { rankRecipesBySearch } from '@/utils/recipe-search';
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -30,9 +31,8 @@ function PlannerContent({ embedded }: { embedded: boolean }) {
   const chooseRecipe = async () => { setEditing(true); };
   const recipes = state.data?.recipes ?? [];
   // The catalogue has hundreds of recipes: show the chosen one plus a few search matches, so Save stays in reach.
-  const needle = query.trim().toLocaleLowerCase();
   const picked = recipes.find(recipe => recipe.id === recipeId);
-  const matches = recipes.filter(recipe => recipe.id !== recipeId && recipeNameMatches(recipe.name, needle, language)).slice(0, picked ? 5 : 6);
+  const matches = rankRecipesBySearch(recipes.filter(recipe => recipe.id !== recipeId), query).slice(0, picked ? 5 : 6);
   const save = async () => {
     if (!recipeId || !/^\d{4}-\d{2}-\d{2}$/.test(selected) || !/^\d+(?:\.\d{1,3})?$/.test(servings) || Number(servings) <= 0) throw new Error(copy('Choose a recipe, valid date and positive servings.', 'اختر وصفة وتاريخًا صالحًا وعدد حصص موجبًا.'));
     await planMeal({ recipeId, date: selected, mealType: period, servings }); setEditing(false);
@@ -75,7 +75,7 @@ function PlannerContent({ embedded }: { embedded: boolean }) {
     {editing && <Card><SectionHeader title={copy('Add to your plan', 'أضف إلى خطتك')} /><FormField label={copy('Date (YYYY-MM-DD)', 'التاريخ (YYYY-MM-DD)')} value={selected} onChangeText={setSelected} autoCorrect={false} /><View style={uiStyles.wrap}>{periods.map(value => <Chip key={value} label={language === 'ar' ? catalogLabel(value, language) : value.toLowerCase()} selected={period === value} onPress={() => setPeriod(value)} />)}</View>
       <SearchField value={query} onChangeText={setQuery} placeholder={copy('Search recipes', 'ابحث عن وصفة')} accessibilityLabel={copy('Search recipes', 'ابحث عن وصفة')} autoCorrect={false} />
       <View style={uiStyles.wrap}>{[...(picked ? [picked] : []), ...matches].map(recipe => <Chip key={recipe.id} label={recipeName(recipe.name, language)} selected={recipeId === recipe.id} onPress={() => setRecipeId(recipe.id)} />)}</View>
-      {needle && !matches.length && <AppText variant="caption" muted>{copy('No recipes match.', 'لا توجد وصفات مطابقة.')}</AppText>}<FormField label={copy('Servings', 'الحصص')} value={servings} onChangeText={setServings} keyboardType="decimal-pad" /><Button label={copy('Save meal', 'حفظ الوجبة')} disabled={action.busy} onPress={() => { void action.run(save, copy('Meal planned.', 'حُفظت الوجبة.')); }} /><Button label={copy('Cancel', 'إلغاء')} variant="text" onPress={() => setEditing(false)} /></Card>}
+      {!!query.trim() && !matches.length && <AppText variant="caption" muted>{copy('No recipes match.', 'لا توجد وصفات مطابقة.')}</AppText>}<FormField label={copy('Servings', 'الحصص')} value={servings} onChangeText={setServings} keyboardType="decimal-pad" /><Button label={copy('Save meal', 'حفظ الوجبة')} disabled={action.busy} onPress={() => { void action.run(save, copy('Meal planned.', 'حُفظت الوجبة.')); }} /><Button label={copy('Cancel', 'إلغاء')} variant="text" onPress={() => setEditing(false)} /></Card>}
   </ConnectedScreen>;
 }
 
