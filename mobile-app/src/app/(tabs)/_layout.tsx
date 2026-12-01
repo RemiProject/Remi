@@ -75,8 +75,8 @@ function QuickAddButton({ label }: { label: string }) {
 const GLASS_RADIUS = 28;
 /** Gap between the bar and the bottom edge (above the safe area). */
 const BAR_BOTTOM = 10;
-/** The bar owns a layout row below TabSlot, so screens need only normal end-of-page breathing room. */
-export const TAB_BAR_CLEARANCE = 32;
+/** Bottom space keeps scrolling content clear of the floating overlay. */
+export const TAB_BAR_CLEARANCE = 84;
 
 /**
  * The bar itself is the TabList. The router only registers tab triggers it can see statically, so TabList must be a
@@ -86,8 +86,8 @@ export const TAB_BAR_CLEARANCE = 32;
 function barStyle(colors: ReturnType<typeof useRemyTheme>['colors'], side: number, ar: boolean, hidden: boolean): ViewStyle {
   const web = Platform.OS === 'web' ? { boxShadow: `0 10px 26px ${colors.glassGlow}` } as ViewStyle : {};
   return {
-    // A floating-looking row below the viewport: margins preserve the glass silhouette without covering content.
-    position: 'relative', marginHorizontal: side, marginBottom: BAR_BOTTOM, zIndex: 10,
+    // Overlay the tab content so it remains visible through the frosted material while scrolling.
+    position: 'absolute', left: side, right: side, bottom: BAR_BOTTOM, zIndex: 10,
     paddingHorizontal: 6, paddingVertical: 6, borderRadius: GLASS_RADIUS, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center',
     // Transparent on every platform: a solid background here is painted under the blur and hides what it should sample.
     backgroundColor: 'transparent',
@@ -109,7 +109,9 @@ function GlassMaterial({ colors, mode }: { colors: ReturnType<typeof useRemyThem
   const webBlur = Platform.OS === 'web' ? { backdropFilter: 'blur(24px) saturate(170%)', WebkitBackdropFilter: 'blur(24px) saturate(170%)' } as ViewStyle : {};
   return <View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: GLASS_RADIUS, borderWidth: 1, borderColor: colors.glassBorder,
     overflow: 'hidden', backgroundColor: 'transparent', ...webBlur }}>
-    {nativeBlur && <BlurView pointerEvents="none" intensity={55} tint={mode === 'dark' ? 'dark' : 'light'} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />}
+    {nativeBlur && <BlurView pointerEvents="none" intensity={55} tint={mode === 'dark' ? 'dark' : 'light'}
+      blurMethod={Platform.OS === 'android' ? 'dimezisBlurViewSdk31Plus' : undefined}
+      style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />}
     <Material pointerEvents="none" {...(nativeGlass ? { glassEffectStyle: 'regular' as const, tintColor: colors.glassTint, colorScheme: mode } : {})}
       style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: nativeGlass ? 'transparent' : colors.glassTint }} />
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 22, right: 22, height: 1, backgroundColor: colors.glassHighlight }} />
