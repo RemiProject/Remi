@@ -11,6 +11,7 @@ function gate() {
   const { StartupGate } = load('src/components/startup-gate.tsx', {
     react: { useState: () => [opened, value => { opened = value; }] },
     '@/providers/auth-provider': { useAuth: () => state.auth }, '@/providers/language-provider': { useLanguage: () => state.language },
+    '@/providers/onboarding-provider': { useOnboarding: () => ({ status: 'ready' }) },
     '@/theme/tokens': { palette: { 'Lemon Yellow': '#F8E45C', 'Cobalt Blue': '#1734BE' } }, '@/theme/provider': { useRemyTheme: () => state.theme }, '@/theme/fonts': { useRemyFonts: () => state.fonts }, './app-skeleton': { AppSkeleton: 'Skeleton' },
   });
   return { state, render: () => StartupGate({ children: 'navigation' }) };

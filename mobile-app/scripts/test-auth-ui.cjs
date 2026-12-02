@@ -220,7 +220,7 @@ test('signup validation enforces strength, confirmation, username and mobile for
   assert.deepEqual(authForm.validateAuthDraft(valid, true), {});
   for (const [field, value] of Object.entries({ firstName: ' ', lastName: ' ', password: 'short', email: 'invalid', consent: false })) assert.ok(authForm.validateAuthDraft({ ...valid, [field]: value }, true)[field], field);
   for (const password of ['lower123!', 'Uppercase!', 'NoSpecial123']) assert.ok(authForm.validateAuthDraft({ ...valid, password }, true).password);
-  assert.ok(authForm.validateAuthDraft({ ...valid, identifier: 'test_user' }, false).identifier);
+  assert.equal(authForm.validateAuthDraft({ ...valid, identifier: 'test_user' }, false).identifier, undefined);
   assert.deepEqual(Object.keys(authMessages.en).sort(), Object.keys(authMessages.ar).sort());
   return;
   assert.deepEqual(authForm.validateAuthDraft(valid, true, 'EG'), {});

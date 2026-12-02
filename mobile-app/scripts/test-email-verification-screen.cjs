@@ -13,6 +13,7 @@ const authForm = require('../src/services/auth-form.ts');
 const { authMessages } = require('../src/i18n/auth.ts');
 const { emailVerificationMessages: messages } = require('../src/i18n/email-verification.ts');
 const email = 'test@example.invalid', password = 'Test-password1!';
+const homeRoute = '/';
 const profileRoute = { pathname: '/feature', params: { feature: 'profile' } };
 const draft = { firstName: 'Test', lastName: 'User', email, password };
 const account = { id: 'test-user', name: 'Test User', email, timezone: 'Africa/Cairo', languageCode: 'en', emailVerifiedAt: null };
@@ -27,6 +28,7 @@ async function app({ screen = 'verify', language = 'en', params = {}, canGoBack 
   const instances = new Map(), routes = [], calls = [];
   let current, user = signedIn;
   const react = {
+    useMemo: factory => factory(),
     useState(initial) {
       const self = current, i = self.cursor++;
       if (!(i in self.hooks)) self.hooks[i] = typeof initial === 'function' ? initial() : initial;
@@ -61,6 +63,8 @@ async function app({ screen = 'verify', language = 'en', params = {}, canGoBack 
       ...Object.fromEntries(['push', 'replace', 'dismissTo'].map(kind => [kind, href => routes.push([kind, href])])) } },
     '@/providers/auth-provider': { useAuth: () => ({ ...store.getSnapshot(), login: store.login, loginWithResult: store.loginWithResult, restore: store.restore, logout: async () => {} }) },
     '@/providers/language-provider': { useLanguage: () => ({ language }) },
+    '@/components/launch/launch-context': { useLaunch: () => ({ finish() {}, play() {} }) },
+    '@/services/account-service': { getAccountProfile: async () => null },
     '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) },
     '@/components/ui/core': names('AppText', 'Button', 'Card', 'PageHeader', 'Screen'),
     '@/components/ui/form-field': names('FormField'),
@@ -72,7 +76,7 @@ async function app({ screen = 'verify', language = 'en', params = {}, canGoBack 
     '@/services/inventory-feature': { isBackendInventoryEnabled: () => true },
     '@/components/brand': { Brand: 'Brand' },
     'react-native-svg': { __esModule: true, default: 'Svg', Path: 'Path' },
-    '@/theme/tokens': { palette: {} },
+    '@/theme/tokens': { palette: {}, radii: { lg: 18 }, spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } },
     '@/services/auth-validation': { authErrorKey }, '@/services/auth-form': authForm, '@/services/email-verification': verification,
     '@/domain/email-verification': domain, '@/i18n/auth': { authMessages }, '@/i18n/email-verification': { emailVerificationMessages: messages },
   };
@@ -144,7 +148,7 @@ test('sign-up goes straight to the code, and verifying signs in with the passwor
   await enter(h);
   assert.deepEqual(named(h, 'verifyEmailCode'), [{ email, code: '012345' }]);
   assert.deepEqual(named(h, 'login'), [{ identifier: email, password }]);
-  assert.deepEqual(h.routes, [['replace', profileRoute]]);
+  assert.deepEqual(h.routes, [['replace', homeRoute]]);
   assert.deepEqual(holders(h, [h.auth, h.flow]), []);
   assert.equal(JSON.stringify(h.routes).includes(password), false);
 });

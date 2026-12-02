@@ -7,7 +7,7 @@ import { useAuth } from '@/providers/auth-provider';
 import { useLanguage } from '@/providers/language-provider';
 import { getAuth } from '@/services/auth';
 import { authErrorKey } from '@/services/auth-validation';
-import { emptyAuthDraft, passwordRules, validateAuthDraft, type AuthDraft } from '@/services/auth-form';
+import { emptyAuthDraft, isEmailAddress, passwordRules, validateAuthDraft, type AuthDraft } from '@/services/auth-form';
 import { authMessages } from '@/i18n/auth';
 import { useRemyTheme } from '@/theme/provider';
 import { EmailVerificationFlow } from './email-verification-screen';
@@ -47,15 +47,22 @@ export default function AuthScreen({ signup = false }: { signup?: boolean }) {
     submitting.current = true; setBusy(true); setError(null);
     try {
       if (signup) {
-        await getAuth().register({ name: `${draft.firstName.trim()} ${draft.lastName.trim()}`, email: draft.email.trim(), password: draft.password, languageCode: language });
+        // The request owns this value while it is in flight; do not leave a password in rendered form state.
+        const registration = { name: `${draft.firstName.trim()} ${draft.lastName.trim()}`, email: draft.email.trim(), password: draft.password, languageCode: language };
+        setDraft(previous => ({ ...previous, password: '' }));
+        await getAuth().register(registration);
         if (unmounted.current) return;
-        signupPassword.current = draft.password;
-        setVerifying(draft.email.trim());
+        signupPassword.current = registration.password;
+        setVerifying(registration.email);
       } else {
         const identifier = draft.identifier.trim();
-        const result = await auth.loginWithResult({ identifier, password: draft.password });
+        const password = draft.password;
+        const result = await auth.loginWithResult({ identifier, password });
         if (result.ok) { setDraft(previous => ({ ...previous, password: '' })); launch.play(); router.replace('/'); }
-        else if (result.reason === 'emailNotVerified' && !unmounted.current) router.push({ pathname: '/verify-email-code', params: { email: identifier } });
+        else if (result.reason === 'emailNotVerified') {
+          setDraft(previous => ({ ...previous, password: '' }));
+          router.push(isEmailAddress(identifier) ? { pathname: '/verify-email-code', params: { email: identifier } } : '/verify-email-code');
+        }
         else if (result.reason === 'failed') setError(result.error);
       }
     } catch (e) { setError(authErrorKey(e)); }

@@ -7,6 +7,7 @@ export interface AuthDraft { firstName: string; lastName: string; email: string;
 export const emptyAuthDraft: AuthDraft = { firstName: '', lastName: '', email: '', password: '', identifier: '', consent: false };
 export const passwordRules = (value: string) => ({ length: value.length >= 8 && value.length <= 128, uppercase: /[A-Z]/.test(value), number: /[0-9]/.test(value), special: /[\p{P}\p{S}]/u.test(value) });
 export const isEmailAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) && value.trim().length <= 254;
+export const isUsername = (value: string) => /^[a-zA-Z][a-zA-Z0-9_]{2,29}$/.test(value.trim());
 export function normalizePhone(value: string, countryCode: PhoneCountry) {
   const country = phoneCountries.find(entry => entry.code === countryCode)!;
   const cleaned = value.replace(/[\s()\-]/g, '');
@@ -18,7 +19,7 @@ export function validateAuthDraft(draft: AuthDraft, signup: boolean, _country?: 
   const errors: Partial<Record<keyof AuthDraft, string>> = {};
   if (!signup) {
     const id = draft.identifier.trim();
-    if (!isEmailAddress(id)) errors.identifier = 'identifierInvalid';
+    if (!isEmailAddress(id) && !isUsername(id)) errors.identifier = 'identifierInvalid';
     if (!draft.password || draft.password.length > 128) errors.password = 'passwordLogin';
     return errors;
   }

@@ -362,12 +362,12 @@ test('Home passes saved recipe photos to cards in English and Arabic', () => {
     assert.equal(h.routes.at(-1).params.id, 'saved');
   }
 });
-test('cookbook Home presents one sign-in action and no household content when signed out in EN/AR', () => {
+test('cookbook Home keeps recipe browsing available and does not show a redundant sign-in action when signed out in EN/AR', () => {
   for (const lang of ['en','ar']) {
     const h = homeLayoutHarness(undefined, lang), tree = h.render();
     const prompt = h.nodes(tree, 'Button').filter(n => n.props.label === (lang === 'en' ? 'Sign in to your kitchen' : 'تسجيل الدخول إلى مطبخك'));
-    assert.equal(prompt.length, 1); prompt[0].props.onPress(); assert.equal(h.routes.at(-1), '/login');
-    assert.equal(h.nodes(tree, 'BackendRecipeIdeas').length, 0);
+    assert.equal(prompt.length, 0);
+    assert.equal(h.nodes(tree, 'BackendRecipeIdeas').length, 1);
   }
 });
 test('Home counts ingredient identities rather than batches and omits zero stock', () => {

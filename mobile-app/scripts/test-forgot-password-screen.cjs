@@ -15,7 +15,7 @@ const authForm = require('../src/services/auth-form.ts');
 const { authMessages } = require('../src/i18n/auth.ts');
 const { passwordResetMessages: messages } = require('../src/i18n/password-reset.ts');
 const email = 'test@example.invalid', newPassword = 'NewPassword1!', resetToken = 'reset-token-secret';
-const profileRoute = { pathname: '/feature', params: { feature: 'profile' } };
+const profileRoute = '/';
 const tick = async () => { for (let i = 0; i < 3; i++) await new Promise(resolve => setImmediate(resolve)); };
 const refused = code => { throw new BackendError('Refused', undefined, [code]); };
 const t = messages.en;
@@ -63,6 +63,7 @@ async function app({ language = 'en', canGoBack = true, server = {}, screen = 'f
       ...Object.fromEntries(['push', 'replace', 'dismissTo'].map(kind => [kind, href => routes.push([kind, href])])) } },
     '@/providers/auth-provider': { useAuth: () => ({ ...store.getSnapshot(), login: store.login, loginWithResult: store.loginWithResult, restore: store.restore, logout: async () => {} }) },
     '@/providers/language-provider': { useLanguage: () => ({ language }) },
+    '@/components/launch/launch-context': { useLaunch: () => ({ finish() {}, play() {} }) },
     '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) },
     '@/components/ui/icon': { Icon: 'Icon' }, '@/components/ui/core': names('AppText', 'Button', 'Card', 'PageHeader', 'Screen'),
     '@/components/ui/form-field': names('FormField'),

@@ -14,6 +14,7 @@ import { useLanguage } from '@/providers/language-provider';
 import { changeAccountEmail, changeAccountPassword, exportPersonalData, getAccountProfile, removeAvatar, updateAccountProfile, uploadAvatar, type AccountProfile } from '@/services/account-service';
 import { useRemyTheme } from '@/theme/provider';
 import { palette, radii, spacing } from '@/theme/tokens';
+import { emailVerificationMessages } from '@/i18n/email-verification';
 
 type Action = 'first' | 'last' | 'phone' | 'email' | 'password' | 'export' | null;
 
@@ -31,6 +32,7 @@ export default function ProfileScreen() {
       <AvatarEditor profile={current} initials={initials} ar={ar} onProfile={setProfile} />
       <View style={{ flex: 1, minWidth: 0, justifyContent: 'center', alignItems: ar ? 'flex-end' : 'flex-start', gap: 2 }}><AppText numberOfLines={2} style={{ fontSize: 19, lineHeight: 24, fontWeight: '600', textAlign: ar ? 'right' : 'left' }}>{current.name}</AppText><AppText dir="ltr" numberOfLines={1} ellipsizeMode="middle" style={{ fontSize: 13, lineHeight: 18, color: colors.textSecondary, textAlign: ar ? 'right' : 'left' }}>{current.email}</AppText><View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 5 }}><Icon name={current.emailVerifiedAt ? 'verified' : 'info'} size={14} color={current.emailVerifiedAt ? colors.successText : colors.warningText} /><AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: '500', color: current.emailVerifiedAt ? colors.successText : colors.warningText }}>{current.emailVerifiedAt ? (ar ? 'البريد مؤكّد' : 'Email verified') : (ar ? 'البريد غير مؤكّد' : 'Email not verified')}</AppText></View></View>
     </View>
+    {!current.emailVerifiedAt && <Button label={emailVerificationMessages[language].verify} variant="secondary" onPress={() => router.push('/verify-email-code')} />}
     {loadError ? <AppText accessibilityRole="alert" variant="caption" style={{ color: colors.errorText }}>{loadError}</AppText> : null}
     <Section title={ar ? 'التفاصيل الشخصية' : 'PERSONAL DETAILS'}>
       <Row icon="profile" title={ar ? 'الاسم الأول' : 'First name'} value={names.first} ar={ar} onPress={() => setAction('first')} />
