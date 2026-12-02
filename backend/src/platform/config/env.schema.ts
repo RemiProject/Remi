@@ -25,6 +25,10 @@ export const envSchema = z
     DB_POOL_MAX: z.coerce.number().int().positive().default(10),
     DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().positive().default(10000),
 
+    // Administrative sessions (Remy Control Center): absolute lifetime and idle timeout, in minutes.
+    ADMIN_SESSION_TTL_MIN: z.coerce.number().int().min(5).max(720).default(480),
+    ADMIN_SESSION_IDLE_MIN: z.coerce.number().int().min(1).max(240).default(30),
+
     JWT_ACCESS_SECRET: z.string().min(32),
     JWT_REFRESH_SECRET: z.string().min(32),
     ACCESS_TOKEN_TTL_MIN: z.coerce.number().int().positive().default(15),

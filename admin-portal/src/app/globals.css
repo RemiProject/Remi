@@ -1,0 +1,143 @@
+@import 'tailwindcss';
+
+/*
+ * Remy design tokens (DESIGN.md): lemon #F8E45C, cobalt #1734BE, hot pink #ED2B8C (text #C2146C),
+ * ink #0E1440, paper #FFFDF4, navy #0B1030. Colours are CSS variables so light, dark and system themes
+ * switch without touching components.
+ */
+:root,
+html[data-theme='light'] {
+  --background: #fffdf4;
+  --surface: #ffffff;
+  --surface-muted: #fcf4c4;
+  --foreground: #0e1440;
+  --muted-foreground: #4b5278;
+  --border: #e8e2c6;
+  --primary: #1734be;
+  --primary-foreground: #ffffff;
+  --accent: #f8e45c;
+  --accent-foreground: #0e1440;
+  --pink: #c2146c;
+  --pink-soft: #fde7f1;
+  --danger: #a4161a;
+  --danger-soft: #fdecea;
+  --success: #1d6b3a;
+  --success-soft: #e5f5ea;
+  --focus: #1734be;
+  --shadow: 0 1px 2px rgb(14 20 64 / 0.06), 0 1px 1px rgb(14 20 64 / 0.04);
+}
+
+html[data-theme='dark'] {
+  --background: #0b1030;
+  --surface: #131a44;
+  --surface-muted: #1a2356;
+  --foreground: #fffdf4;
+  --muted-foreground: #b9bedd;
+  --border: #2b3772;
+  --primary: #f8e45c;
+  --primary-foreground: #0e1440;
+  --accent: #f8e45c;
+  --accent-foreground: #0e1440;
+  --pink: #ff8cc4;
+  --pink-soft: #3a1f40;
+  --danger: #ff9b9b;
+  --danger-soft: #3f1d24;
+  --success: #8ee0a8;
+  --success-soft: #1d3a2b;
+  --focus: #f8e45c;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme='system'] {
+    --background: #0b1030;
+    --surface: #131a44;
+    --surface-muted: #1a2356;
+    --foreground: #fffdf4;
+    --muted-foreground: #b9bedd;
+    --border: #2b3772;
+    --primary: #f8e45c;
+    --primary-foreground: #0e1440;
+    --accent: #f8e45c;
+    --accent-foreground: #0e1440;
+    --pink: #ff8cc4;
+    --pink-soft: #3a1f40;
+    --danger: #ff9b9b;
+    --danger-soft: #3f1d24;
+    --success: #8ee0a8;
+    --success-soft: #1d3a2b;
+    --focus: #f8e45c;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-pink: var(--pink);
+  --color-pink-soft: var(--pink-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --shadow-soft: var(--shadow);
+  --font-sans: 'Segoe UI', system-ui, -apple-system, 'Noto Sans Arabic', 'Noto Sans', sans-serif;
+}
+
+html {
+  color-scheme: light;
+}
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-theme='system'] {
+    color-scheme: dark;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The official Remy line art is cobalt; it turns white on dark surfaces. */
+html[data-theme='dark'] .brand-invert,
+html[data-theme='system'] .brand-invert {
+  filter: none;
+}
+html[data-theme='dark'] .brand-invert {
+  filter: brightness(0) invert(1);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-theme='system'] .brand-invert {
+    filter: brightness(0) invert(1);
+  }
+}

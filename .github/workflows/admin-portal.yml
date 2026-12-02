@@ -1,0 +1,131 @@
+name: Admin Portal CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'admin-portal/**'
+      - 'backend/**'
+      - '.github/workflows/admin-portal.yml'
+  pull_request:
+    paths:
+      - 'admin-portal/**'
+      - 'backend/**'
+      - '.github/workflows/admin-portal.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portal:
+    name: Portal validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: admin-portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: admin-portal/package.json
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: admin-portal/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+
+  integration:
+    name: Admin foundation integration (real schema)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18-trixie
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ai_kitchen_test
+          TZ: UTC
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ai_kitchen_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      NODE_ENV: test
+      S3_BUCKET: ci-images
+      S3_AUTO_CREATE_BUCKET: 'false'
+      ENABLE_OUTBOX_POLLER: 'false'
+      RUN_BACKGROUND_JOBS: 'false'
+      GRAPHQL_EMIT_SCHEMA: 'false'
+      PORT: '3100'
+      ADMIN_API_URL: http://localhost:3100
+      # Lets the scripted run exceed the production login budget (5/min); the default stays in force elsewhere.
+      ADMIN_LOGIN_RATE_LIMIT_PER_MIN: '1000'
+      DATABASE_URL_TEST: postgresql://postgres:postgres@localhost:5432/ai_kitchen_test
+      DATABASE_URL_MIGRATOR: postgresql://postgres:postgres@localhost:5432/ai_kitchen_test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ai_kitchen_app_unused
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: backend/package.json
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - name: Install backend dependencies
+        working-directory: backend
+        run: pnpm install --frozen-lockfile
+      - name: Generate throwaway secrets (masked, CI only)
+        working-directory: backend
+        run: |
+          node --input-type=module <<'NODE'
+          import { randomBytes } from 'node:crypto';
+          import { appendFileSync } from 'node:fs';
+          const random = (n) => randomBytes(n).toString('base64url');
+          const values = {
+            JWT_ACCESS_SECRET: random(48),
+            JWT_REFRESH_SECRET: random(48),
+            EMAIL_VERIFICATION_CODE_SECRET: random(32),
+            PROFILE_NOTES_KEYRING: JSON.stringify({ current: { kid: 'ci', key: random(32) }, previous: [] }),
+          };
+          for (const [name, value] of Object.entries(values)) {
+            console.log(`::add-mask::${value}`);
+            appendFileSync(process.env.GITHUB_ENV, `${name}=${value}\n`);
+          }
+          NODE
+      - name: Enable pgvector and pg_trgm (as in backend CI)
+        run: |
+          psql "$DATABASE_URL_TEST" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_trgm;"
+      - name: Migrate and seed the disposable test database
+        working-directory: backend
+        run: |
+          pnpm db:generate
+          pnpm build
+          pnpm migrate
+          DATABASE_URL="$DATABASE_URL_TEST" pnpm seed
+      - name: Start the backend on the test database and run admin checks
+        working-directory: backend
+        run: |
+          DATABASE_URL="$DATABASE_URL_TEST" node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do curl -sf localhost:3100/health/live > /dev/null && break; sleep 1; done
+          curl -sf localhost:3100/health/live > /dev/null || { cat "$RUNNER_TEMP/api.log"; exit 1; }
+          node scripts/verify-admin-foundation.mjs
+      - name: Show backend log on failure
+        if: failure()
+        run: cat "$RUNNER_TEMP/api.log" || true
