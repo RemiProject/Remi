@@ -1,45 +1,51 @@
 import { useState } from 'react';
-import { Pressable, SafeAreaView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button, Screen } from '@/components/ui/core';
 import { Icon, type IconName } from '@/components/ui/icon';
+import { AddStudioArt, type AddStudioArtKind } from '@/components/add-studio/add-studio-art';
 import { useLanguage } from '@/providers/language-provider';
 import { BLOOM, BLOOM_RADIUS, useBloomPalette } from '@/components/bloom/bloom-theme';
 
 type Destination = 'kitchen' | 'shopping' | 'recipe';
-type StudioCard = { title: [string, string]; body: [string, string]; icon: IconName; tone: string; onPress: () => void };
+type Action = { title: [string, string]; body: [string, string]; art: AddStudioArtKind; accent: string; onPress: () => void };
+const actions: Record<Destination, Action[]> = {
+  kitchen: [
+    { title: ['Type an ingredient', 'أضف مكوّناً'], body: ['Search the catalogue, choose an amount and where it belongs.', 'ابحث في الكتالوج، ثم اختر الكمية ومكان التخزين.'], art: 'ingredient', accent: '#EAF5FF', onPress: () => router.push('/add-ingredient') },
+    { title: ['Read a receipt', 'اقرأ إيصالاً'], body: ['Take or choose a photo, then approve every matched item.', 'التقط أو اختر صورة، ثم وافق على كل عنصر مطابق.'], art: 'receipt', accent: '#FFF0EE', onPress: () => router.push('/receipt') },
+    { title: ['Scan a barcode', 'امسح باركوداً'], body: ['Look up a packaged item before it reaches your kitchen.', 'ابحث عن منتج مغلف قبل إضافته إلى مطبخك.'], art: 'barcode', accent: '#FFF7D8', onPress: () => router.push('/scan') },
+    { title: ['Say or type a purchase', 'قل أو اكتب مشترياتك'], body: ['Turn a spoken or typed list into items you can review.', 'حوّل القائمة المنطوقة أو المكتوبة إلى عناصر تراجعها.'], art: 'voice', accent: '#EEF3FF', onPress: () => router.push('/receipt') },
+  ],
+  shopping: [
+    { title: ['Add a needed item', 'أضف عنصراً مطلوباً'], body: ['Search food and place it on your shared household list.', 'ابحث عن طعام وأضفه إلى قائمة الأسرة المشتركة.'], art: 'shopping', accent: '#EAF5FF', onPress: () => router.push({ pathname: '/feature', params: { feature: 'shopping', add: '1' } }) },
+    { title: ['Write a quick list', 'اكتب قائمة سريعة'], body: ['Capture a private device-only list, one line at a time.', 'التقط قائمة خاصة بهذا الجهاز، سطراً بعد سطر.'], art: 'quickList', accent: '#FFF7D8', onPress: () => router.push('/quick-shopping') },
+  ],
+  recipe: [{ title: ['Save a recipe from a link', 'احفظ وصفة من رابط'], body: ['Import a supported recipe page and inspect it before saving.', 'استورد صفحة وصفة مدعومة وراجعها قبل الحفظ.'], art: 'recipe', accent: '#FFF0EE', onPress: () => router.push('/import-recipe') }],
+};
 
-function StudioCardView({ card, ar }: { card: StudioCard; ar: boolean }) {
-  const palette = useBloomPalette(); const [title, body] = ar ? [card.title[1], card.body[1]] : [card.title[0], card.body[0]];
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${body}`} onPress={card.onPress} style={({ pressed }) => ({ minHeight: 108, borderRadius: BLOOM_RADIUS.card, padding: 16, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 14, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.hairline, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.992 : 1 }] })}>
-    <View style={{ width: 62, height: 62, borderRadius: 22, backgroundColor: card.tone, alignItems: 'center', justifyContent: 'center' }}><Icon name={card.icon} size={30} color={BLOOM.navy} /></View>
-    <View style={{ flex: 1, minWidth: 0, gap: 4 }}><AppText style={{ fontSize: 19, lineHeight: 24, fontWeight: '600', color: palette.text }}>{title}</AppText><AppText style={{ fontSize: 14, lineHeight: 20, color: palette.muted }}>{body}</AppText></View>
-    <Icon name="chevron" size={22} color={palette.muted} rtl={ar} />
+function ActionCard({ action, ar, index }: { action: Action; ar: boolean; index: number }) {
+  const palette = useBloomPalette(); const title = ar ? action.title[1] : action.title[0]; const body = ar ? action.body[1] : action.body[0];
+  return <Pressable accessibilityRole="button" accessibilityLabel={title + '. ' + body} onPress={action.onPress} style={({ pressed }) => ({ minHeight: 132, borderRadius: BLOOM_RADIUS.card, overflow: 'hidden', flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'stretch', backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.hairline, opacity: pressed ? .9 : 1, transform: [{ scale: pressed ? .99 : 1 }] })}>
+    <View style={{ width: 108, alignItems: 'center', justifyContent: 'center', backgroundColor: action.accent }}><AddStudioArt kind={action.art} size={82} /></View>
+    <View style={{ flex: 1, minWidth: 0, padding: 16, justifyContent: 'center', gap: 4 }}>
+      <AppText variant="caption" style={{ color: palette.cobalt, fontWeight: '600' }}>{String(index + 1).padStart(2, '0')}</AppText>
+      <AppText style={{ color: palette.text, fontSize: 20, lineHeight: 25, fontWeight: '600' }}>{title}</AppText>
+      <AppText numberOfLines={2} style={{ color: palette.muted, fontSize: 14, lineHeight: 20 }}>{body}</AppText>
+    </View>
+    <View style={{ width: 34, alignItems: 'center', justifyContent: 'center' }}><Icon name="chevron" size={19} color={palette.subtle} rtl={ar} /></View>
   </Pressable>;
 }
 
-const cards: Record<Destination, StudioCard[]> = {
-  kitchen: [
-    { title: ['Type an ingredient', 'إضافة مكوّن'], body: ['Choose quantity and storage.', 'اختر الكمية ومكان التخزين.'], icon: 'manual', tone: '#E4F1FF', onPress: () => router.push('/add-ingredient') },
-    { title: ['Scan a receipt', 'مسح إيصال'], body: ['Review groceries before adding them to Kitchen.', 'راجع المشتريات قبل إضافتها للمطبخ.'], icon: 'receipt', tone: '#FCE8DD', onPress: () => router.push('/receipt') },
-    { title: ['Scan a barcode', 'مسح باركود'], body: ['Find a packaged food and review it first.', 'اعثر على منتج مغلف وراجعه أولاً.'], icon: 'barcode', tone: '#FFF3C7', onPress: () => router.push('/scan') },
-    { title: ['Say what you bought', 'قل ما اشتريت'], body: ['Use the real text or voice review flow.', 'استخدم إدخال النص أو المراجعة الصوتية الفعلية.'], icon: 'mic', tone: '#E4F1FF', onPress: () => router.push('/receipt') },
-  ],
-  shopping: [
-    { title: ['Add a needed item', 'أضف عنصراً مطلوباً'], body: ['Add to your shared household list.', 'أضف إلى قائمة الأسرة المشتركة.'], icon: 'shopping', tone: '#E4F1FF', onPress: () => router.push({ pathname: '/feature', params: { feature: 'shopping', add: '1' } }) },
-    { title: ['Quick list', 'قائمة سريعة'], body: ['A private list saved only on this device.', 'قائمة خاصة محفوظة على هذا الجهاز فقط.'], icon: 'list', tone: '#FFF3C7', onPress: () => router.push('/quick-shopping') },
-  ],
-  recipe: [{ title: ['Save a recipe from a link', 'احفظ وصفة من رابط'], body: ['Read a supported recipe page into My recipes.', 'اقرأ صفحة وصفة مدعومة إلى وصفاتي.'], icon: 'link', tone: '#FCE8DD', onPress: () => router.push('/import-recipe') }],
-};
-
 export default function QuickAddScreen() {
   const { language } = useLanguage(); const ar = language === 'ar'; const palette = useBloomPalette(); const [destination, setDestination] = useState<Destination>('kitchen');
-  const tabs: { key: Destination; en: string; ar: string; icon: IconName }[] = [{ key: 'kitchen', en: 'Kitchen', ar: 'المطبخ', icon: 'kitchen' }, { key: 'shopping', en: 'Shopping', ar: 'التسوق', icon: 'shopping' }, { key: 'recipe', en: 'Recipe', ar: 'الوصفات', icon: 'bookOpen' }];
-  return <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }}><Screen rtl={ar} contentGap={16}>
-    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}><AppText numberOfLines={1} style={{ flex: 1, fontSize: 27, lineHeight: 34, fontWeight: '600', color: palette.text }}>{ar ? 'أضف الطعام والمزيد' : 'Add food & more'}</AppText><Button label={ar ? 'إغلاق' : 'Close'} variant="text" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} /></View>
-    <AppText style={{ fontSize: 16, lineHeight: 23, color: palette.muted }}>{ar ? 'خطط قليلاً لمطبخ أفضل.' : 'A little planning makes a better kitchen.'}</AppText>
-    <View accessibilityRole="tablist" style={{ flexDirection: ar ? 'row-reverse' : 'row', padding: 4, borderRadius: BLOOM_RADIUS.pill, backgroundColor: palette.surfaceSoft }}>{tabs.map(tab => { const selected = destination === tab.key; return <Pressable key={tab.key} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => setDestination(tab.key)} style={{ flex: 1, minHeight: 46, borderRadius: BLOOM_RADIUS.pill, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? BLOOM.yellow : 'transparent' }}><Icon name={tab.icon} size={18} color={BLOOM.navy} /><AppText numberOfLines={1} style={{ fontWeight: selected ? '600' : '500', color: palette.text }}>{ar ? tab.ar : tab.en}</AppText></Pressable>; })}</View>
-    <View style={{ gap: 12 }}>{cards[destination].map(card => <StudioCardView key={card.title[0]} card={card} ar={ar} />)}</View>
-    {destination !== 'shopping' && <Pressable accessibilityRole="button" onPress={() => router.push('/nutrition')} style={{ borderRadius: BLOOM_RADIUS.card, padding: 16, flexDirection: ar ? 'row-reverse' : 'row', gap: 12, alignItems: 'center', backgroundColor: palette.dark ? '#352D45' : '#FFF0F2' }}><View style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: BLOOM.yellow, alignItems: 'center', justifyContent: 'center' }}><Icon name="nutrition" size={24} color={BLOOM.navy} /></View><View style={{ flex: 1 }}><AppText style={{ fontWeight: '600', color: palette.text }}>{ar ? 'أكلت شيئاً؟' : 'Already ate something?'}</AppText><AppText style={{ color: palette.cobalt }}>{ar ? 'سجّل وجبة من التغذية' : 'Log a meal from Nutrition'}</AppText></View><Icon name="chevron" color={palette.cobalt} rtl={ar} /></Pressable>}
+  const tabs: { key: Destination; en: string; ar: string; icon: IconName }[] = [{ key: 'kitchen', en: 'Kitchen', ar: 'المطبخ', icon: 'kitchen' }, { key: 'shopping', en: 'Shopping', ar: 'التسوّق', icon: 'shopping' }, { key: 'recipe', en: 'Recipe', ar: 'الوصفات', icon: 'bookOpen' }];
+  const intro = destination === 'kitchen' ? (ar ? 'كل ما يدخل مطبخك، بمراجعة واضحة قبل الحفظ.' : 'Everything for your kitchen, with a clear review before it is saved.') : destination === 'shopping' ? (ar ? 'من عنصر واحد إلى قائمة أسرتك الكاملة.' : 'From one needed thing to a complete household list.') : (ar ? 'احتفظ بالوصفات التي تريد طهيها فعلاً.' : 'Keep the recipes you genuinely want to cook.');
+  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: palette.background }}><Screen rtl={ar} contentGap={18}>
+    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 }}><View style={{ flex: 1, minWidth: 0 }}><AppText style={{ color: palette.text, fontSize: 28, lineHeight: 34, fontWeight: '600' }}>{ar ? 'أضف الطعام' : 'Add food'}</AppText><AppText variant="caption" style={{ color: palette.muted }}>{ar ? 'استوديو ريمي للمطبخ اليومي' : 'Remi’s everyday kitchen studio'}</AppText></View><Button label={ar ? 'إغلاق' : 'Close'} variant="text" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} /></View>
+    <View accessibilityRole="tablist" style={{ flexDirection: ar ? 'row-reverse' : 'row', padding: 5, borderRadius: 22, backgroundColor: palette.dark ? '#25304A' : '#EEEFF5' }}>{tabs.map(tab => { const active = tab.key === destination; return <Pressable key={tab.key} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={() => setDestination(tab.key)} style={{ flex: 1, minHeight: 46, borderRadius: 18, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: active ? BLOOM.yellow : 'transparent' }}><Icon name={tab.icon} size={18} color={active ? BLOOM.navy : palette.muted} /><AppText numberOfLines={1} style={{ color: active ? BLOOM.navy : palette.muted, fontSize: 13, fontWeight: active ? '600' : '500' }}>{ar ? tab.ar : tab.en}</AppText></Pressable>; })}</View>
+    <View style={{ borderLeftWidth: ar ? 0 : 4, borderRightWidth: ar ? 4 : 0, borderColor: destination === 'kitchen' ? BLOOM.cobalt : destination === 'shopping' ? BLOOM.yellow : BLOOM.pink, paddingHorizontal: 14, gap: 3 }}><AppText style={{ color: palette.text, fontSize: 22, lineHeight: 28, fontWeight: '600' }}>{ar ? 'ابدأ بالطريقة المناسبة لك' : 'Start in the way that suits you'}</AppText><AppText style={{ color: palette.muted, fontSize: 15, lineHeight: 21 }}>{intro}</AppText></View>
+    <View style={{ gap: 12 }}>{actions[destination].map((action, index) => <ActionCard key={action.title[0]} action={action} ar={ar} index={index} />)}</View>
+    {destination !== 'shopping' && <Pressable accessibilityRole="button" onPress={() => router.push('/nutrition')} style={({ pressed }) => ({ minHeight: 76, borderRadius: BLOOM_RADIUS.card, padding: 14, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 12, backgroundColor: palette.dark ? '#382A43' : '#FDEDEF', opacity: pressed ? .88 : 1 })}><View style={{ width: 48, height: 48, borderRadius: 18, backgroundColor: BLOOM.yellow, alignItems: 'center', justifyContent: 'center' }}><Icon name="nutrition" size={24} color={BLOOM.navy} /></View><View style={{ flex: 1 }}><AppText style={{ color: palette.text, fontWeight: '600' }}>{ar ? 'هل أكلت بالفعل؟' : 'Already ate something?'}</AppText><AppText style={{ color: palette.cobalt }}>{ar ? 'سجّلها من التغذية ←' : 'Log it from Nutrition →'}</AppText></View></Pressable>}
   </Screen></SafeAreaView>;
 }

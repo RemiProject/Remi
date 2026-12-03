@@ -1,0 +1,39 @@
+# Add Studio rebuild checklist
+
+This is the delivery checklist for the mounted Expo Router experience opened by the pink central add control. It is deliberately route-based: a presentation component is not marked complete until the mounted route, its states, and its real backend interaction have been audited.
+
+## Entry and Kitchen
+
+- [ ] `/quick-add` — Add Food hub: safe header, Kitchen / Shopping / Recipe tabs, illustrated actions, RTL and dark mode.
+- [x] `/add-ingredient` — backend ingredient entry mounted route; keep real catalogue and inventory writes while replacing the legacy stacked composition.
+- [ ] `/add-ingredient` — empty, loading, search results, selected food, unit, storage, dates, keyboard and save-success states visually inspected.
+- [ ] `/receipt` — capture, gallery, image preview, OCR processing, text/voice fallback, review, matching, edit, errors and confirmation.
+- [ ] `/scan` — camera permission, viewport/frame, manual code, lookup, result, destination choice, unknown-product recovery and confirmation.
+- [ ] `/receipt` voice/text purchase path — recording availability, editable transcript, parsed review, item editing and confirmation.
+
+## Shopping
+
+- [ ] `/feature?feature=shopping` — real connected shopping list: summary, search, filters, item states, compact composer, edit/remove and meal-plan actions.
+- [ ] `/quick-shopping` — device-only list: editor, validation, saved rows, removal, empty/error/success states.
+
+## Recipes
+
+- [ ] `/import-recipe` — link entry, paste, loading, invalid URL/error, import preview, ingredient links, instructions, save and duplicate state.
+- [ ] `/recipes/[id]` — imported recipe review destination and recovery navigation.
+
+## Nutrition logging
+
+- [ ] `/quick-log` — meal chooser bottom sheet and all destination actions.
+- [ ] `/food-entry` — food search, selection and serving flow.
+- [ ] `/food/manual` — manual food form, validation and confirmation.
+- [ ] `/food-diary` — edit/delete surfaces reachable after logging.
+- [ ] `/scan?for=log` — barcode-to-food-log result path.
+
+## Cross-cutting verification
+
+- [x] Hydration timezone aggregation and user-scoped writes (`77db36b`).
+- [ ] Hydration UI sequence: target/no target; add, undo, edit, delete and restart, with visible bottle levels.
+- [ ] Android/iOS safe-area audit across every route above.
+- [ ] English, Arabic/RTL, light and dark-mode audit across every route above.
+- [ ] Rendered screenshots captured from an available preview; physical Android marked separately if unavailable.
+- [ ] Full applicable regression suite and Expo bundle verification.
