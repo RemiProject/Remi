@@ -69,7 +69,8 @@
     "test:team": "node verification/verify-team-config.mjs",
     "test:logout-dialog": "node verification/verify-logout-dialog.mjs",
     "test:bloom-domain": "node ../backend/node_modules/tsx/dist/cli.mjs verification/verify-bloom-domain.mts",
-    "test:nutrition-api-contract": "node scripts/check-nutrition-api-contract.mjs"
+    "test:nutrition-api-contract": "node scripts/check-nutrition-api-contract.mjs",
+    "test:push-expo-go": "node scripts/test-push-expo-go.mjs"
   },
   "private": true
 }
