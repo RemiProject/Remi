@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { AppText } from '@/components/ui/core';
-import { Icon } from '@/components/ui/icon';
 import { feedback } from '@/services/feedback';
 import { useLanguage } from '@/providers/language-provider';
 import { FlameArt, GardenGlyph, ProgressGlyph, TodayGlyph } from './bloom-art';
@@ -27,7 +26,7 @@ export function NutritionHeader({ streakDays, standalone = false, children }: { 
     <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 10 }}>
       <View style={{ flex: 1, minWidth: 0, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
         <AppText accessibilityRole="header" numberOfLines={1} style={{ fontSize: 26, lineHeight: 32, fontWeight: '600', color: palette.text, flexShrink: 1 }}>{t('Nutrition', 'التغذية')}</AppText>
-        <View accessibilityLabel={streakLabel} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: BLOOM_RADIUS.pill, backgroundColor: palette.surfaceSoft }}>
+        <View accessibilityLabel={streakLabel} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ display: 'none', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: BLOOM_RADIUS.pill, backgroundColor: palette.surfaceSoft }}>
           <FlameArt size={16} />
           <AppText variant="caption" numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, fontWeight: '500', color: palette.text }}>{streakDays.toLocaleString(language)}</AppText>
         </View>
@@ -35,7 +34,7 @@ export function NutritionHeader({ streakDays, standalone = false, children }: { 
       <Pressable accessibilityRole="button" accessibilityLabel={t('My Health', 'صحتي')} onPress={() => router.push('/health')} hitSlop={6}
         style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: BLOOM.yellow, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.96 : 1 }],
           boxShadow: '0 4px 12px rgba(255, 220, 85, 0.45)', elevation: 3 } as object)}>
-        <Icon name="health" size={22} color={BLOOM.navy} />
+        <FlameArt size={22} /><AppText variant="caption" style={{ fontSize: 12, fontWeight: '600', color: BLOOM.navy }}>{streakDays.toLocaleString(language)}</AppText>
       </Pressable>
     </View>
     {children}
