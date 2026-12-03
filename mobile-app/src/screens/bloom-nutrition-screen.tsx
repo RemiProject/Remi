@@ -15,18 +15,20 @@ import { DataNotice, useKitchenData } from './connected-ui';
 
 type BloomData = {
   days: DayTotals[];
+  hydrationDays: { date: string; totalMl: number }[];
   profile: { goal: { calorieTarget: number | null; proteinTargetG: number | null } | null };
 };
 
 async function loadBloom(today: string): Promise<BloomData> {
   const data = await kitchenRequest<{
     dailyNutrition: Record<string, unknown>[];
-    myProfile: BloomData['profile'];
+    myProfile: BloomData['profile']; hydrationDays: BloomData['hydrationDays'];
   }>(`query DailyBloom($from: String!, $to: String!) {
     dailyNutrition(from: $from, to: $to) { date calories proteinG carbsG fatG fiberG sugarG sodiumMg mealCount }
+    hydrationDays(from: $from, to: $to) { date totalMl }
     myProfile { goal { calorieTarget proteinTargetG } }
   }`, { from: shiftDate(today, -30), to: today });
-  return { days: toDayTotals(data.dailyNutrition), profile: data.myProfile };
+  return { days: toDayTotals(data.dailyNutrition), hydrationDays: data.hydrationDays, profile: data.myProfile };
 }
 
 const localeDate = (date: string, language: 'en' | 'ar', options: Intl.DateTimeFormatOptions) =>
@@ -73,6 +75,7 @@ export default function BloomNutritionScreen() {
   const today = todayKey();
   const [selectedDate, setSelectedDate] = useState(today);
   const state = useKitchenData(() => loadBloom(today), 'bloom-daily');
+  const [loggingWater, setLoggingWater] = useState(false);
 
   const view = useMemo(() => {
     if (!state.data) return null;
@@ -80,8 +83,15 @@ export default function BloomNutritionScreen() {
     const byDate = new Map(state.data.days.map(day => [day.date, day]));
     const week = Array.from({ length: 7 }, (_, i) => shiftDate(today, i - 6));
     const chosen = byDate.get(selectedDate) ?? null;
-    return { goal, week, chosen, rings: ringsFor(chosen, goal), streak: forgivingStreak(state.data.days, today) };
+    const hydrationMl = state.data.hydrationDays.find((day) => day.date === selectedDate)?.totalMl ?? 0;
+    return { goal, week, chosen, hydrationMl, rings: ringsFor(chosen, goal), streak: forgivingStreak(state.data.days, today) };
   }, [selectedDate, state.data, today]);
+
+  const addWater = async () => {
+    if (selectedDate !== today || loggingWater) return;
+    setLoggingWater(true);
+    try { await kitchenRequest('mutation LogWater($input: LogHydrationInput!) { logHydration(input: $input) { id } }', { input: { amountMl: 250 } }); await state.reload(); } finally { setLoggingWater(false); }
+  };
 
   if (ready && !user) return <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.lg }}>
     <PageHeader title={t('Nutrition', 'التغذية')} />
@@ -110,6 +120,11 @@ export default function BloomNutritionScreen() {
           <WeekStrip dates={view.week} selected={selectedDate} onSelect={setSelectedDate} language={language} />
           <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: spacing.lg }}><ActivityRings rings={view.rings} size={132} stroke={12} label={t('Daily nutrition rings', 'حلقات التغذية اليومية')} /><RingLegend rings={view.rings} language={language} /></View>
           <Button label={t('Log food', 'سجّل طعاماً')} icon="add" onPress={() => router.push('/food-entry')} rtl={ar} />
+        </Card>
+        <Card style={{ gap: spacing.sm, padding: spacing.lg, backgroundColor: mode === 'dark' ? '#172A45' : '#E5F3FA', borderColor: mode === 'dark' ? '#172A45' : '#C9E5F2' }}>
+          <AppText variant="heading">{t('Hydration', 'الترطيب')}</AppText>
+          <AppText muted>{t(`${view.hydrationMl.toLocaleString(language)} ml logged today`, `${view.hydrationMl.toLocaleString(language)} مل مسجّلة اليوم`)}</AppText>
+          <Button label={loggingWater ? t('Adding…', 'جارٍ الإضافة…') : t('Add a glass · 250 ml', 'أضف كوباً · ٢٥٠ مل')} icon="add" onPress={() => { void addWater(); }} rtl={ar} />
         </Card>
         <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: spacing.md }}>
           <Card style={{ flex: 1, gap: 4, padding: spacing.md }}><AppText variant="caption" muted>{t('Energy', 'الطاقة')}</AppText><AppText variant="heading">{Math.round(calories).toLocaleString(language)} kcal</AppText><AppText variant="caption" muted>{target ? t(`${Math.max(0, target - calories).toLocaleString(language)} left today`, `المتبقي اليوم ${Math.max(0, target - calories).toLocaleString(language)}`) : t('No energy goal set', 'لم يتم تحديد هدف للطاقة')}</AppText></Card>
