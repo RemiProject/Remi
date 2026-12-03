@@ -27,7 +27,7 @@ function useHydrationController() {
   const t = (en: string, arabic: string) => ar ? arabic : en;
   const number = (value: number) => value.toLocaleString(language);
   const [day, setDay] = useState(todayKey()); const [amount, setAmount] = useState(''); const [target, setTarget] = useState(''); const [defaultInput, setDefaultInput] = useState('');
-  const [editing, setEditing] = useState<WaterRecord | null>(null); const [busy, setBusy] = useState(false); const [last, setLast] = useState<string | null>(null);
+  const [editing, setEditing] = useState<WaterRecord | null>(null); const [busy, setBusy] = useState(false); const [last, setLast] = useState<string | null>(null); const [settingsOpen, setSettingsOpen] = useState(false);
   const pending = useRef<{ key: string; amount: number; drankAt: string } | null>(null);
   const records = useKitchenData(() => kitchenRequest<{ hydrationRecords: WaterRecord[] }>(queryRecords, { from: day, to: day }), `hydration:${day}`);
   const preferences = useKitchenData(() => kitchenRequest<{ hydrationPreference: Preference }>(queryPreference), 'hydration-preference');
@@ -49,13 +49,13 @@ function useHydrationController() {
   const fieldStyle = { minHeight: 48, borderWidth: 1, borderColor: palette.hairline, borderRadius: BLOOM_RADIUS.control, paddingHorizontal: 14, color: palette.text, backgroundColor: palette.surface, fontSize: 16 } as const;
   const dayLabel = new Date(`${day}T12:00`).toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'short' });
 
-  return { ar, palette, dir, t, number, language, day, setDay, isToday, total, goal, fraction, defaultAmount, busy, amount, setAmount, editing, setEditing, last, entries, records, target, setTarget, defaultInput, setDefaultInput, tiles, fieldStyle, dayLabel, add, undo, saveEdit, remove, savePreference };
+  return { ar, palette, dir, t, number, language, day, setDay, isToday, total, goal, fraction, defaultAmount, busy, amount, setAmount, editing, setEditing, last, entries, records, target, setTarget, defaultInput, setDefaultInput, settingsOpen, setSettingsOpen, tiles, fieldStyle, dayLabel, add, undo, saveEdit, remove, savePreference };
 }
 
 export type HydrationVm = ReturnType<typeof useHydrationController>;
 
 export function HydrationView({ vm }: { vm: HydrationVm }) {
-  const { ar, palette, dir, t, number, language, day, setDay, isToday, total, goal, fraction, defaultAmount, busy, amount, setAmount, editing, setEditing, last, entries, records, target, setTarget, defaultInput, setDefaultInput, tiles, fieldStyle, dayLabel, add, undo, saveEdit, remove, savePreference } = vm;
+  const { ar, palette, dir, t, number, language, day, setDay, isToday, total, goal, fraction, defaultAmount, busy, amount, setAmount, editing, setEditing, last, entries, records, target, setTarget, defaultInput, setDefaultInput, settingsOpen, setSettingsOpen, tiles, fieldStyle, dayLabel, add, undo, saveEdit, remove, savePreference } = vm;
   return <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: palette.background }}>
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16, direction: ar ? 'rtl' : 'ltr' }}>
       <View style={{ flexDirection: dir, alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -84,7 +84,7 @@ export function HydrationView({ vm }: { vm: HydrationVm }) {
       {/* Hero: the bottle, the amount and the honest target line. */}
       <View accessible accessibilityLabel={goal ? t(`${number(total)} of ${number(goal)} millilitres logged`, `${number(total)} من ${number(goal)} مل مسجّلة`) : t(`${number(total)} millilitres logged, no target set`, `${number(total)} مل مسجّلة، بدون هدف`)}
         style={{ borderRadius: BLOOM_RADIUS.card, backgroundColor: palette.waterSurface, padding: 20, flexDirection: dir, alignItems: 'center', gap: 18, boxShadow: palette.dark ? 'none' : '0 10px 28px rgba(117,185,232,0.22)' } as object}>
-        <WaterBottle fraction={fraction} height={176} />
+        <WaterBottle fraction={fraction} decorative={fraction === null && total > 0} height={176} />
         <View style={{ flex: 1, minWidth: 0, gap: 6, alignItems: ar ? 'flex-end' : 'flex-start' }}>
           <AppText style={{ fontSize: 40, lineHeight: 46, fontWeight: '600', color: palette.text, fontVariant: ['tabular-nums'] }}>{number(total)}</AppText>
           <AppText variant="label" style={{ color: palette.water }}>{t('ml logged today', 'مل مسجّلة اليوم')}</AppText>
@@ -142,7 +142,12 @@ export function HydrationView({ vm }: { vm: HydrationVm }) {
       </View>
 
       {/* Preferences: optional target and default quick-add amount, both persisted on the server. */}
-      {isToday ? <View style={{ gap: 12, backgroundColor: palette.surface, borderRadius: BLOOM_RADIUS.card, padding: 16 }}>
+      {isToday ? <View style={{ gap: 10, backgroundColor: palette.surface, borderRadius: BLOOM_RADIUS.card, padding: 14 }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: settingsOpen }} onPress={() => setSettingsOpen(open => !open)} style={{ minHeight: 44, flexDirection: dir, alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <View><AppText variant="label" style={{ color: palette.text }}>{t('Hydration settings', 'إعدادات الترطيب')}</AppText><AppText variant="caption" muted>{goal ? t(`${number(goal)} ml target`, `هدف ${number(goal)} مل`) : t('No daily target', 'لا يوجد هدف يومي')}</AppText></View>
+          <Icon name="chevronDown" size={18} color={palette.muted} />
+        </Pressable>
+        {settingsOpen && <View style={{ gap: 12, paddingTop: 4 }}>
         <AppText variant="heading" style={{ color: palette.text }}>{t('Daily target', 'الهدف اليومي')}</AppText>
         <AppText variant="caption" muted>{t('Optional. Leave the target blank to clear it.', 'الهدف اختياري. اتركه فارغاً لمسحه.')}</AppText>
         <TextInput value={target} onChangeText={setTarget} placeholder={goal ? String(goal) : t('No target', 'بدون هدف')} placeholderTextColor={palette.subtle} keyboardType="number-pad" accessibilityLabel={t('Daily target in millilitres', 'الهدف اليومي بالمليلتر')} style={fieldStyle} />
@@ -150,7 +155,7 @@ export function HydrationView({ vm }: { vm: HydrationVm }) {
         <TextInput value={defaultInput} onChangeText={setDefaultInput} placeholder={String(defaultAmount)} placeholderTextColor={palette.subtle} keyboardType="number-pad" accessibilityLabel={t('Default quick add in millilitres', 'الكمية الافتراضية السريعة بالمليلتر')} style={fieldStyle} />
         <Pressable accessibilityRole="button" disabled={busy} onPress={() => void savePreference()} style={{ minHeight: 48, borderRadius: BLOOM_RADIUS.control, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surfaceSoft }}>
           <AppText variant="label" style={{ color: palette.text }}>{t('Save hydration preferences', 'حفظ تفضيلات الترطيب')}</AppText>
-        </Pressable>
+        </Pressable></View>}
       </View> : null}
     </ScrollView>
   </SafeAreaView>;

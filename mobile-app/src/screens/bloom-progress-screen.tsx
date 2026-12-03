@@ -186,7 +186,7 @@ export function BloomProgressPanel({ state }: { state: KitchenState<BloomData> }
       {/* This week: meals per day. Days with nothing logged are shown as an empty dot, never as a bar of zero. */}
       <View style={{ borderRadius: BLOOM_RADIUS.card, padding: 16, gap: 12, backgroundColor: palette.surface }}>
         <AppText variant="heading" style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: palette.text }}>{t('This week', 'هذا الأسبوع')}</AppText>
-        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 96 }}>
+        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
           {view.week.map(day => {
             const barHeight = day.logged ? Math.max(12, (day.meals / 4) * 72) : 0;
             return <View key={day.date} accessible accessibilityLabel={`${dayLabel(day.date, { weekday: 'long' })}: ${day.logged ? t(`${number(day.meals)} meals`, `${number(day.meals)} وجبات`) : t('not logged', 'غير مسجّل')}`} style={{ flex: 1, alignItems: 'center', gap: 6 }}>

@@ -11,15 +11,15 @@ const EASE = Easing.bezier(0.23, 1, 0.32, 1);
 /**
  * A translucent water bottle drawn in layers: a glass body with reflections, cap and neck, soft blue water with an
  * organic moving surface, rising bubbles and a shadow on the ground. `fraction` is the real progress toward a target
- * (0 to 1); pass `null` when no target is set, and the water then rests at a neutral level, never at a goal percentage.
+ * (0 to 1). With no target, an empty bottle stays empty. A positive log may opt into a decorative fill; it is never goal progress.
  */
-export function WaterBottle({ fraction, height = 176, animate = true }: { fraction: number | null; height?: number; animate?: boolean }) {
+export function WaterBottle({ fraction, height = 176, animate = true, decorative = false }: { fraction: number | null; height?: number; animate?: boolean; decorative?: boolean }) {
   const reduced = useReducedMotion();
   const s = height / GRID.height;
   const k = (value: number) => value * s;
   const bodyTop = 26, bodyHeight = 146, inset = 4;
   const innerHeight = bodyHeight - inset * 2;
-  const level = fraction === null ? 0.42 : Math.max(0, Math.min(1, fraction));
+  const level = fraction === null ? (decorative ? 0.28 : 0) : Math.max(0, Math.min(1, fraction));
   const fill = useSharedValue(0);
   useEffect(() => {
     fill.set(reduced ? level : withTiming(level, { duration: 900, easing: EASE }));

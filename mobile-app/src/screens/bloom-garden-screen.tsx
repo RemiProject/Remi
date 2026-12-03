@@ -188,15 +188,18 @@ export function BloomGardenPanel({ state }: { state: KitchenState<BloomData> }) 
           <AppText variant="label" style={{ color: palette.text }}>{t('Growth journey', 'رحلة النمو')}</AppText>
           <AppText variant="caption" muted>{stage < GARDEN_STAGE_COUNT ? t(`Next: level ${number((STAGE_FIRST_LEVEL as readonly number[])[stage] ?? 12)}`, `التالي: المستوى ${number((STAGE_FIRST_LEVEL as readonly number[])[stage] ?? 12)}`) : t('All stages reached', 'اكتملت كل المراحل')}</AppText>
         </View>
-        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 6 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8, paddingVertical: 2 }}>
           {Array.from({ length: GARDEN_STAGE_COUNT }, (_, index) => {
             const journeyStage = (index + 1) as GardenStage; const current = journeyStage === stage; const unlockedStage = journeyStage <= stage;
             return <View key={journeyStage} accessibilityLabel={`${stageName(journeyStage)}, ${t(`level ${STAGE_FIRST_LEVEL[index]}`, `المستوى ${number(STAGE_FIRST_LEVEL[index])}`)}`} style={{ flex: 1, minWidth: 0, gap: 4, alignItems: 'center' }}>
-              <View style={{ width: current ? 26 : 20, height: current ? 26 : 20, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: current ? BLOOM.green : unlockedStage ? '#CFE3D3' : palette.lockedSurface, borderWidth: current ? 2 : 0, borderColor: palette.surface }}><AppText style={{ fontSize: current ? 12 : 10, fontWeight: '600', color: current ? '#FFFFFF' : palette.lockedInk }}>{number(journeyStage)}</AppText></View>
-              <AppText variant="caption" numberOfLines={1} style={{ fontSize: 10, color: current ? palette.green : palette.muted }}>{number(STAGE_FIRST_LEVEL[index])}</AppText>
+              <View style={{ width: 62, height: 50, borderRadius: 14, overflow: 'hidden', backgroundColor: unlockedStage ? (palette.dark ? '#193C36' : '#EDF7ED') : palette.lockedSurface, borderWidth: current ? 2 : 1, borderColor: current ? BLOOM.green : palette.hairline }}>
+                <BotanicalPlant stage={journeyStage} backdrop={unlockedStage ? (palette.dark ? '#193C36' : '#EDF7ED') : palette.lockedSurface} />
+              </View>
+              <AppText variant="caption" numberOfLines={1} style={{ fontSize: 10, fontWeight: current ? '600' : '500', color: current ? palette.green : palette.muted }}>{stageName(journeyStage)}</AppText>
+              <AppText variant="caption" numberOfLines={1} style={{ fontSize: 10, color: palette.muted }}>Lv {number(STAGE_FIRST_LEVEL[index])}</AppText>
             </View>;
           })}
-        </View>
+        </ScrollView>
       </View>
 
       {/* XP surface: a cobalt card with the level, its title and a yellow progress bar. */}
