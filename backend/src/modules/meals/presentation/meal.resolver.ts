@@ -10,7 +10,7 @@ import type { RequestContext } from '@/platform/tenancy/request-context.js';
 import { DomainError } from '@/shared/domain-error.js';
 import {
   CreateMealPlanInputType, LogFamilyMealInputType, LogMealInputType,
-  MealLogResult, MealLogSuccessType, MealPlanTypeObject, PlannedMealType, PlanMealInputType,
+  MealLogResult, MealLogSuccessType, MealPlanTypeObject, MealTypeObject, PlannedMealType, PlanMealInputType,
   SharesMismatchType, UserDailyNutritionType,
 } from './meal.types.js';
 import { InsufficientStockType } from '@/modules/inventory/presentation/inventory.types.js';
@@ -74,5 +74,15 @@ export class MealResolver {
     @Args('to') to: string,
   ) {
     return this.plans.dailyNutrition(ctx.userId, from, to);
+  }
+
+  @Query(() => [MealTypeObject])
+  mealDiary(@Ctx() ctx: RequestContext, @Args('from') from: string, @Args('to') to: string) {
+    return this.meals.diary(ctx.householdId!, ctx.userId, from, to);
+  }
+
+  @Mutation(() => Boolean)
+  removeDiaryMeal(@Ctx() ctx: RequestContext, @Args('id', { type: () => ID }) id: string) {
+    return this.meals.removeDiaryMeal(ctx.householdId!, ctx.userId, id);
   }
 }

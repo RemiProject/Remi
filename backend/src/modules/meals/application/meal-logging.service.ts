@@ -44,6 +44,20 @@ export class MealLoggingService {
     return this.transactions.run((tx) => this.logWithinTransaction(tx, householdId, actorUserId, input.shares.map((share) => share.userId), input, input), { householdId, userId: actorUserId });
   }
 
+  /** Read only the caller's diary rows; this protects household-member boundaries. */
+  diary(householdId: string, userId: string, from: string, to: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) throw new DomainError('INVALID_DATE_RANGE', 'from and to must be ISO dates in ascending order.');
+    return this.transactions.run(async (tx) => {
+      const rows = await tx.$queryRaw<MealRow[]>`SELECT "id", "userId", "mealType"::text AS "mealType", "eatenAt", "origin"::text AS "origin", "name" FROM "Meal" WHERE "householdId"=${householdId}::uuid AND "userId"=${userId}::uuid AND "eatenAt" >= ${from}::date AND "eatenAt" < (${to}::date + interval '1 day') ORDER BY "eatenAt" DESC, "id" DESC`;
+      return loadMeals(tx, householdId, rows.map((row) => row.id));
+    }, { householdId, userId });
+  }
+
+  /** Home meals consume stock, so removing them requires an inventory reversal workflow. Diary removal is intentionally limited to non-stock records. */
+  removeDiaryMeal(householdId: string, userId: string, id: string) {
+    return this.transactions.run(async (tx) => (await tx.$queryRaw<Array<{ id: string }>>`DELETE FROM "Meal" WHERE "id"=${id}::uuid AND "householdId"=${householdId}::uuid AND "userId"=${userId}::uuid AND "origin" IN ('AWAY'::"ItemOrigin", 'UNKNOWN'::"ItemOrigin") RETURNING "id"`).length > 0, { householdId, userId });
+  }
+
   private async logWithinTransaction(tx: Tx, householdId: string, actorUserId: string, requestedUsers: string[], input: MealLogInput, family: FamilyMealLogInput | null) {
     validateMealInput(input);
     if (family) validateFamilyShares(family);
