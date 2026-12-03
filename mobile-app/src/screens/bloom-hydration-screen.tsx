@@ -8,7 +8,7 @@ import { WaterBottle } from '@/components/bloom/water-bottle';
 import { WaterDrop } from '@/components/bloom/bloom-art';
 import { BLOOM, BLOOM_RADIUS, useBloomPalette } from '@/components/bloom/bloom-theme';
 import { useLanguage } from '@/providers/language-provider';
-import { kitchenRequest, operationKey, todayKey } from '@/services/kitchen-api';
+import { errorMessage, kitchenRequest, operationKey, todayKey } from '@/services/kitchen-api';
 import { shiftDate } from '@/domain/nutrition-dashboard';
 import { DataNotice, useKitchenData } from '@/screens/connected-ui';
 
@@ -36,7 +36,9 @@ function useHydrationController() {
   const add = async (value: number) => {
     if (busy || !isToday || !Number.isInteger(value) || value < 1 || value > 5000) return;
     setBusy(true); const attempt = pending.current?.amount === value ? pending.current : { key: operationKey(), amount: value, drankAt: new Date().toISOString() }; pending.current = attempt;
-    try { const data = await kitchenRequest<{ logHydration: WaterRecord }>('mutation($input:LogHydrationInputType!){logHydration(input:$input){id amountMl drankAt}}', { input: { amountMl: value, drankAt: attempt.drankAt, idempotencyKey: attempt.key } }); setLast(data.logHydration.id); setAmount(''); pending.current = null; await records.reload(); } finally { setBusy(false); }
+    try { const data = await kitchenRequest<{ logHydration: WaterRecord }>('mutation($input:LogHydrationInputType!){logHydration(input:$input){id amountMl drankAt}}', { input: { amountMl: value, drankAt: attempt.drankAt, idempotencyKey: attempt.key } }, false); setLast(data.logHydration.id); setAmount(''); pending.current = null; await records.reload(); }
+    catch (error) { Alert.alert(t('Could not add water', 'تعذر إضافة الماء'), errorMessage(error)); }
+    finally { setBusy(false); }
   };
   const saveEdit = async () => { if (!editing || !/^\d+$/.test(amount)) return; setBusy(true); try { await kitchenRequest('mutation($id:String!,$input:UpdateHydrationInputType!){updateHydration(id:$id,input:$input){id}}', { id: editing.id, input: { amountMl: Number(amount) } }); setEditing(null); setAmount(''); await records.reload(); } finally { setBusy(false); } };
   const remove = (entry: WaterRecord) => Alert.alert(t('Delete water entry?', 'حذف سجل الماء؟'), t('This removes only this hydration record.', 'سيتم حذف سجل الترطيب هذا فقط.'), [{ text: t('Cancel', 'إلغاء'), style: 'cancel' }, { text: t('Delete', 'حذف'), style: 'destructive', onPress: () => { void (async () => { setBusy(true); try { await kitchenRequest('mutation($id:String!){removeHydration(id:$id)}', { id: entry.id }); if (last === entry.id) setLast(null); await records.reload(); } finally { setBusy(false); } })(); } }]);

@@ -64,7 +64,7 @@ async function gql(query: string, variables: Record<string, unknown> = {}, token
 
 async function account() {
   const suffix = randomBytes(8).toString('hex'); const email = `${suffix}@hydration.invalid`;
-  const registration = await gql('mutation($input:RegisterInput!){register(input:$input){userId}}', { input: { email, username: `hydration_${suffix}`, name: 'Hydration Test', phoneNumber: '+201012345678', password, languageCode: 'en' } });
+  const registration = await gql('mutation($input:RegisterInput!){register(input:$input){userId}}', { input: { email, username: `hydration_${suffix}`, name: 'Hydration Test', phoneNumber: '+201012345678', password, languageCode: 'en', timezone: 'Africa/Cairo' } });
   expect(registration.errors).toBeUndefined();
   const login = await gql('mutation($input:LoginInput!){login(input:$input){accessToken}}', { input: { identifier: email, password } });
   expect(login.errors).toBeUndefined();
@@ -106,6 +106,17 @@ describe('hydration API against a migrated database and kitchen_runtime', () => 
     expect(errorCode(await log(a.token, 300, at, 'same-logical-request'))).toBe('IDEMPOTENCY_KEY_REUSED');
     expect((await log(a.token, 250, '2026-12-03T10:01:00.000Z', 'second-glass')).errors).toBeUndefined();
     expect((await fixtures.query('SELECT count(*)::int AS n FROM "HydrationRecord" WHERE "userId"=$1', [a.userId])).rows[0].n).toBe(2);
+  });
+
+  it('reads and aggregates hydration by the account local day, not the database UTC day', async () => {
+    const a = await account();
+    // This is December 3rd at 00:30 in Cairo, but still December 2nd in UTC.
+    expect((await log(a.token, 150, '2026-12-02T22:30:00.000Z', 'cairo-midnight')).errors).toBeUndefined();
+    expect((await log(a.token, 250, '2026-12-02T23:10:00.000Z', 'cairo-midnight-two')).errors).toBeUndefined();
+    const days = await gql('query{hydrationDays(from:"2026-12-03",to:"2026-12-03"){date totalMl}}', {}, a.token);
+    expect(days.data!.hydrationDays).toEqual([{ date: '2026-12-03', totalMl: 400 }]);
+    const records = await gql('query{hydrationRecords(from:"2026-12-03",to:"2026-12-03"){amountMl}}', {}, a.token);
+    expect(records.data!.hydrationRecords.map(record => record.amountMl).sort()).toEqual([150, 250]);
   });
 
   it('does not recreate a deleted/undone record when a delayed matching retry arrives', async () => {

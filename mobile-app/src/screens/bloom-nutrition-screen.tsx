@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { AppText, EmptyState, useBottomNavigationInset } from '@/components/ui/core';
 import { RecipeRecommendationCard, type KitchenRecipePick } from '@/components/bloom/recipe-recommendation-card';
@@ -11,7 +11,7 @@ import { forgivingStreak, ringsFor } from '@/domain/nutrition-rings';
 import { shiftDate } from '@/domain/nutrition-dashboard';
 import { useAuth } from '@/providers/auth-provider';
 import { useLanguage } from '@/providers/language-provider';
-import { kitchenRequest, operationKey, todayKey } from '@/services/kitchen-api';
+import { errorMessage, kitchenRequest, operationKey, todayKey } from '@/services/kitchen-api';
 import { DataNotice, useKitchenData } from './connected-ui';
 import { BloomGardenPanel } from './bloom-garden-screen';
 import { BloomProgressPanel } from './bloom-progress-screen';
@@ -113,9 +113,10 @@ export default function BloomNutritionScreen({ initial = 'today', standalone = f
     setLoggingWater(true);
     try {
       await kitchenRequest('mutation LogWater($input: LogHydrationInputType!) { logHydration(input: $input) { id } }',
-        { input: { amountMl: state.data?.hydrationDefaultMl ?? 250, drankAt: new Date().toISOString(), idempotencyKey: operationKey() } });
+        { input: { amountMl: state.data?.hydrationDefaultMl ?? 250, drankAt: new Date().toISOString(), idempotencyKey: operationKey() } }, false);
       await state.reload();
-    } finally { setLoggingWater(false); }
+    } catch (error) { Alert.alert(t('Could not add water', 'تعذر إضافة الماء'), errorMessage(error)); }
+    finally { setLoggingWater(false); }
   };
 
   if (ready && !user) return <View style={{ flex: 1, backgroundColor: palette.background }}>

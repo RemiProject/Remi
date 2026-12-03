@@ -53,9 +53,13 @@ export class HydrationService {
   async days(userId: string, from: string, to: string) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) throw new DomainError('INVALID_DATE_RANGE', 'from and to must be ISO dates in ascending order.');
     return this.transactions.run((tx) => tx.$queryRaw<Array<{ date: string; totalMl: number }>>`
-      SELECT "drankAt"::date::text AS "date", sum("amountMl")::int AS "totalMl" FROM "HydrationRecord"
-      WHERE "userId" = ${userId}::uuid AND "drankAt" >= ${from}::date AND "drankAt" < (${to}::date + interval '1 day')
-      GROUP BY "drankAt"::date ORDER BY "drankAt"::date`, { userId });
+      SELECT (h."drankAt" AT TIME ZONE u."timezone")::date::text AS "date", sum(h."amountMl")::int AS "totalMl"
+      FROM "HydrationRecord" h JOIN "User" u ON u."id" = h."userId"
+      WHERE h."userId" = ${userId}::uuid
+        AND (h."drankAt" AT TIME ZONE u."timezone")::date >= ${from}::date
+        AND (h."drankAt" AT TIME ZONE u."timezone")::date <= ${to}::date
+      GROUP BY (h."drankAt" AT TIME ZONE u."timezone")::date
+      ORDER BY (h."drankAt" AT TIME ZONE u."timezone")::date`, { userId });
   }
 
   async remove(userId: string, id: string) {
@@ -64,7 +68,12 @@ export class HydrationService {
 
   async records(userId: string, from: string, to: string) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) throw new DomainError('INVALID_DATE_RANGE', 'from and to must be ISO dates in ascending order.');
-    return this.transactions.run((tx) => tx.$queryRaw<Array<{ id: string; amountMl: number; drankAt: Date }>>`SELECT "id", "amountMl", "drankAt" FROM "HydrationRecord" WHERE "userId"=${userId}::uuid AND "drankAt" >= ${from}::date AND "drankAt" < (${to}::date + interval '1 day') ORDER BY "drankAt" DESC, "id" DESC`, { userId });
+    return this.transactions.run((tx) => tx.$queryRaw<Array<{ id: string; amountMl: number; drankAt: Date }>>`
+      SELECT h."id", h."amountMl", h."drankAt" FROM "HydrationRecord" h JOIN "User" u ON u."id" = h."userId"
+      WHERE h."userId"=${userId}::uuid
+        AND (h."drankAt" AT TIME ZONE u."timezone")::date >= ${from}::date
+        AND (h."drankAt" AT TIME ZONE u."timezone")::date <= ${to}::date
+      ORDER BY h."drankAt" DESC, h."id" DESC`, { userId });
   }
 
   async update(userId: string, id: string, amountMl: number, drankAt?: Date) {
