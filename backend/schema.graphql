@@ -1293,6 +1293,25 @@ type RecipeNutritionType {
   totalIngredients: Int!
 }
 
+enum RecipePlanFitBand {
+  FAIR
+  GOOD
+  GREAT
+  UNKNOWN
+}
+
+enum RecipePlanFitCaution {
+  LARGE_PORTION
+  LOW_PROTEIN
+}
+
+enum RecipePlanFitReason {
+  FITS_MEAL
+  HIGH_FIBRE
+  HIGH_PROTEIN
+  LIGHT
+}
+
 input RecipeStepInputType {
   durationMin: Int
   instruction: String!
@@ -1332,6 +1351,9 @@ type RecipeSuggestionType {
   haveCount: Int!
   missing: [RecipeSuggestionIngredientType!]!
   optional: [RecipeSuggestionIngredientType!]!
+  planFitBand: RecipePlanFitBand
+  planFitCautions: [RecipePlanFitCaution!]!
+  planFitReasons: [RecipePlanFitReason!]!
   recipe: RecipeSummaryType!
   requiredCount: Int!
   safetyWarnings: [String!]!

@@ -7,7 +7,7 @@ const query = `query {
   recipeSuggestions(first:1) {
     nodes {
       recipe { id name description servings prepTimeMin cookTimeMin difficulty cuisineId cuisineName }
-      coverageRatio haveCount requiredCount safetyWarnings
+      coverageRatio haveCount requiredCount safetyWarnings planFitBand planFitReasons planFitCautions
       missing { foodId foodName status requiredAmount availableAmount unit aliases { id alias languageCode isPrimary } }
       expired { foodId foodName status requiredAmount availableAmount unit aliases { id alias languageCode isPrimary } }
       short { foodId missingAmount unit } unknown { foodId status knownAvailableAmount }
@@ -31,10 +31,12 @@ describe('recipe suggestions generated schema contract', () => {
       nodes: [{ recipe: { id: 'recipe', name: 'Recipe', description: null, servings: 1, prepTimeMin: null, cookTimeMin: 0,
         difficulty: 'EASY', cuisineId: null, cuisineName: null }, coverageRatio: 1, haveCount: 1, requiredCount: 1,
         missing: [], expired: [{ foodId: 'expired', foodName: 'tomato', status: 'EXPIRED', requiredAmount: '1.000', availableAmount: '0.000', unit: 'GRAM', aliases: [] }], short: [], assumedStaples: [], optional: [], expiringSoon: [], safetyWarnings: [],
+        planFitBand: 'GREAT', planFitReasons: ['HIGH_PROTEIN', 'FITS_MEAL'], planFitCautions: [],
         unknown: [{ foodId: 'food', status: 'UNKNOWN', knownAvailableAmount: '0.000' }] }],
       totalCount: 1, hasNextPage: false, endCursor: null, missingStapleNames: [],
     }) } });
     expect(result.errors).toBeUndefined();
+    expect(result.data?.recipeSuggestions).toMatchObject({ nodes: [{ planFitBand: 'GREAT', planFitReasons: ['HIGH_PROTEIN', 'FITS_MEAL'], planFitCautions: [] }] });
     expect(result.data?.recipeSuggestions).toMatchObject({ nodes: [{ coverageRatio: 1, expired: [{ foodId: 'expired', status: 'EXPIRED' }], unknown: [{ status: 'UNKNOWN', knownAvailableAmount: '0.000' }] }] });
   });
 });

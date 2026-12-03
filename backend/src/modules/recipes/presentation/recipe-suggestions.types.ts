@@ -7,6 +7,13 @@ import { RecipeSummaryType } from '@/modules/recipes/presentation/recipe.types.j
 export enum RecipeIngredientMatchStatus { ENOUGH = 'ENOUGH', SHORT = 'SHORT', MISSING = 'MISSING', EXPIRED = 'EXPIRED', UNKNOWN = 'UNKNOWN', ASSUMED = 'ASSUMED' }
 registerEnumType(RecipeIngredientMatchStatus, { name: 'RecipeIngredientMatchStatus' });
 
+export enum RecipePlanFitBand { GREAT = 'GREAT', GOOD = 'GOOD', FAIR = 'FAIR', UNKNOWN = 'UNKNOWN' }
+export enum RecipePlanFitReason { HIGH_PROTEIN = 'HIGH_PROTEIN', FITS_MEAL = 'FITS_MEAL', LIGHT = 'LIGHT', HIGH_FIBRE = 'HIGH_FIBRE' }
+export enum RecipePlanFitCaution { LARGE_PORTION = 'LARGE_PORTION', LOW_PROTEIN = 'LOW_PROTEIN' }
+registerEnumType(RecipePlanFitBand, { name: 'RecipePlanFitBand' });
+registerEnumType(RecipePlanFitReason, { name: 'RecipePlanFitReason' });
+registerEnumType(RecipePlanFitCaution, { name: 'RecipePlanFitCaution' });
+
 @ObjectType({ isAbstract: true })
 class SuggestionFoodType {
   @Field(() => ID) foodId!: string;
@@ -31,6 +38,9 @@ export class RecipeSuggestionExpiringFoodType extends SuggestionFoodType {
 
 @ObjectType()
 export class RecipeSuggestionType {
+  @Field(() => RecipePlanFitBand, { nullable: true }) planFitBand!: RecipePlanFitBand | null;
+  @Field(() => [RecipePlanFitReason]) planFitReasons!: RecipePlanFitReason[];
+  @Field(() => [RecipePlanFitCaution]) planFitCautions!: RecipePlanFitCaution[];
   @Field(() => RecipeSummaryType) recipe!: RecipeSummaryType;
   @Field(() => Float) coverageRatio!: number;
   @Field(() => Int) haveCount!: number;

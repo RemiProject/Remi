@@ -23,6 +23,7 @@ let databaseCreated = false;
 let migrateOutput = '';
 const legacyUser = randomUUID();
 const legacyGoal = randomUUID();
+const suggestionFixtures = { householdId: randomUUID(), recipes: [randomUUID(), randomUUID()], foods: [randomUUID(), randomUUID()] };
 
 beforeAll(async () => {
   const source = process.env.DATABASE_URL_MIGRATOR || process.env.DATABASE_URL;
@@ -92,6 +93,15 @@ afterAll(async () => {
   await app?.close();
   await prisma?.$disconnect();
   await runtime?.end();
+  if (fixtures) {
+    // Only this test's IDs, in foreign-key order. Also safe when setup or an assertion failed partway through.
+    await fixtures.query('DELETE FROM "RecipeIngredient" WHERE "recipeId" = ANY($1::uuid[])', [suggestionFixtures.recipes]);
+    await fixtures.query('DELETE FROM "Recipe" WHERE id = ANY($1::uuid[])', [suggestionFixtures.recipes]);
+    await fixtures.query('DELETE FROM "NutritionProfile" WHERE "foodId" = ANY($1::uuid[])', [suggestionFixtures.foods]);
+    await fixtures.query('DELETE FROM "Food" WHERE id = ANY($1::uuid[])', [suggestionFixtures.foods]);
+    await fixtures.query('DELETE FROM "HouseholdMember" WHERE "householdId" = $1', [suggestionFixtures.householdId]);
+    await fixtures.query('DELETE FROM "Household" WHERE id = $1', [suggestionFixtures.householdId]);
+  }
   await fixtures?.end();
   if (databaseCreated) await admin.query(`DROP DATABASE "${databaseName}"`);
   await admin?.end();
@@ -114,8 +124,8 @@ async function asUser<T>(userId: string, fn: (db: pg.PoolClient) => Promise<T>, 
 const rows = (userId: string, sql: string, params: unknown[] = [userId]) => asUser(userId, async db => (await db.query(sql, params)).rows);
 
 type GqlResult = { data?: Record<string, any> | null; errors?: Array<{ message: string; extensions: Record<string, any> }> };
-async function gql(query: string, variables: Record<string, unknown> = {}, accessToken?: string): Promise<GqlResult> {
-  const response = await fetch(apiUrl, { method: 'POST', headers: { 'content-type': 'application/json', ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}) }, body: JSON.stringify({ query, variables }) });
+async function gql(query: string, variables: Record<string, unknown> = {}, accessToken?: string, householdId?: string): Promise<GqlResult> {
+  const response = await fetch(apiUrl, { method: 'POST', headers: { 'content-type': 'application/json', ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}), ...(householdId ? { 'x-household-id': householdId } : {}) }, body: JSON.stringify({ query, variables }) });
   return response.json() as Promise<GqlResult>;
 }
 async function signUp(): Promise<{ id: string; token: string }> {
@@ -225,6 +235,55 @@ describe('row-level security on the new columns', () => {
 });
 
 describe('eating plans API', () => {
+  it('uses saved targets for suggestions and invalidates cursors when a plan is replaced, even with identical targets', async () => {
+    const person = await signUp();
+    const { householdId, recipes, foods } = suggestionFixtures;
+    await fixtures.query('INSERT INTO "Household" (id,name,timezone) VALUES ($1,\'Suggestion Test\',\'UTC\')', [householdId]);
+    await fixtures.query('INSERT INTO "HouseholdMember" (id,"householdId","userId",role) VALUES ($1,$2,$3,\'OWNER\')', [randomUUID(), householdId, person.id]);
+    for (const [i, recipeId] of recipes.entries()) {
+      const foodId = foods[i];
+      await fixtures.query(`INSERT INTO "Food" (id,"categoryId",name,"defaultUnit")
+        SELECT $1,id,$2,'GRAM' FROM "FoodCategory" ORDER BY id LIMIT 1`, [foodId, `suggestion-${foodId}`]);
+      await fixtures.query(`INSERT INTO "NutritionProfile" ("foodId","caloriesPer100g","proteinG","carbsG","fatG","fiberG","sugarG","sodiumMg")
+        VALUES ($1,$2,$3,20,10,10,0,0)`, [foodId, i ? 600 : 900, i ? 30 : 1]);
+      await fixtures.query(`INSERT INTO "Recipe" (id,name,servings,"prepTimeMin","cookTimeMin") VALUES ($1,$2,1,5,10)`, [recipeId, i ? 'Z great fit' : 'A fair fit']);
+      await fixtures.query(`INSERT INTO "RecipeIngredient" (id,"recipeId","foodId",quantity,unit) VALUES ($1,$2,$3,100,'GRAM')`, [randomUUID(), recipeId, foodId]);
+    }
+    const query = `query($first:Int!,$after:String){recipeSuggestions(first:$first,after:$after){hasNextPage endCursor nodes{recipe{id} planFitBand planFitReasons planFitCautions}}}`;
+    const ownSuggestions = async () => {
+      const own: Array<{ recipe: { id: string }; planFitBand: string | null; planFitReasons: string[]; planFitCautions: string[] }> = [];
+      let after: string | null = null;
+      let firstCursor: string | null = null;
+      do {
+        const result = await gql(query, { first: 50, after }, person.token, householdId);
+        expect(result.errors).toBeUndefined();
+        const page = result.data!.recipeSuggestions;
+        firstCursor ??= page.endCursor;
+        own.push(...page.nodes.filter((n: { recipe: { id: string } }) => recipes.includes(n.recipe.id)));
+        if (!page.hasNextPage) break;
+        expect(page.endCursor).not.toBe(after);
+        after = page.endCursor;
+      } while (after);
+      expect(firstCursor).not.toBeNull();
+      return { own, cursor: firstCursor };
+    };
+    const before = await ownSuggestions();
+    expect(before.own.map(n => n.recipe.id)).toEqual(recipes);
+    expect(before.own.every(n => n.planFitBand === null)).toBe(true);
+    const input = { preset: 'BALANCED', manual: { calorieTarget: 1800, proteinTargetG: 90 } };
+    expect((await gql(SAVE, { input }, person.token)).errors).toBeUndefined();
+    const planned = await ownSuggestions();
+    expect(planned.own.map(n => n.recipe.id)).toEqual([recipes[1], recipes[0]]);
+    expect(planned.own[0]).toEqual({ recipe: { id: recipes[1] }, planFitBand: 'GREAT', planFitReasons: ['HIGH_PROTEIN', 'FITS_MEAL', 'HIGH_FIBRE'], planFitCautions: [] });
+    expect((await gql(query, { first: 1, after: before.cursor }, person.token, householdId)).errors?.[0]?.extensions.code).toBe('STALE_RECIPE_SUGGESTIONS_CURSOR');
+    expect((await gql(SAVE, { input }, person.token)).errors).toBeUndefined();
+    expect((await gql(query, { first: 1, after: planned.cursor }, person.token, householdId)).errors?.[0]?.extensions.code).toBe('STALE_RECIPE_SUGGESTIONS_CURSOR');
+    const changedInput = { preset: 'BALANCED', manual: { calorieTarget: 2700, proteinTargetG: 3 } };
+    expect((await gql(SAVE, { input: changedInput }, person.token)).errors).toBeUndefined();
+    const changed = await ownSuggestions();
+    expect(changed.own.map(n => n.recipe.id)).toEqual(recipes);
+  });
+
   it('never uses body data without consent, including body data saved earlier', async () => {
     const person = await signUp();
     const withBody = await gql(PREVIEW, { input: { preset: 'BALANCED', body } }, person.token);
