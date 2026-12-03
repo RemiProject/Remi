@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { router } from 'expo-router';
 import { View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActionRow, AppText, Button, Card, Chip, EmptyState, Screen, uiStyles } from '@/components/ui/core';
 import { FieldGroup, FormField } from '@/components/ui/form-field';
@@ -60,7 +61,7 @@ function BackendAddFoodForm() {
   const message = isSignedOutError(error) ? t.signedOut : error?.codes?.includes('EMAIL_NOT_VERIFIED') ? t.verify
     : error?.codes?.includes('FORBIDDEN') ? t.forbidden : t.saveError;
   const rtl = language === 'ar';
-  return <Screen rtl={rtl} contentGap={16}>
+  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}><Screen rtl={rtl} contentGap={18}>
     <StudioHeader title={rtl ? 'أضف مكوّناً' : 'Add an ingredient'} action="cancel" actionLabel={f.cancel} onAction={() => router.canGoBack() ? router.back() : router.replace('/kitchen')} rtl={rtl} />
     <StudioPanel tone="blue"><AppText style={{ fontSize: 18, fontWeight: '600' }}>{rtl ? 'أضف طعاماً إلى مطبخك' : 'Add food to your kitchen'}</AppText><AppText variant="caption" muted>{rtl ? 'ابحث أولاً، ثم اختر الكمية والتخزين.' : 'Search first, then choose quantity and storage.'}</AppText></StudioPanel>
     <StudioSection title={rtl ? 'المكوّن' : 'Ingredient'}>
@@ -89,5 +90,5 @@ function BackendAddFoodForm() {
     <Button label={saving ? f.saving : f.save} disabled={saving} onPress={() => { void save(); }} />
     <AppText variant="caption" muted>{t.saved}</AppText>
     <Card><AppText variant="heading">{f.methods}</AppText>{[f.camera, f.gallery, f.receipt].map(label => <Button key={label} label={`${label} · ${t.comingSoon}`} disabled />)}</Card>
-  </Screen>;
+  </Screen></SafeAreaView>;
 }
