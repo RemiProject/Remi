@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { AppText, EmptyState } from '@/components/ui/core';
 import { Icon } from '@/components/ui/icon';
-import { RecipeArt } from '@/components/recipe-card';
+import { recipeImage } from '@/components/recipe-card';
 import { recipeName } from '@/i18n/recipe-names';
 import { useLanguage } from '@/providers/language-provider';
 import { kitchenRequest } from '@/services/kitchen-api';
@@ -51,11 +52,11 @@ export function RecipeRecommendationCard({ sample }: { sample?: KitchenRecipePic
   // `sample` lets the visual preview render a known recipe without a server; the app itself never passes it.
   const state = sample === undefined ? live : { ...live, data: { pick: sample } };
   const [showMissing, setShowMissing] = useState(false);
-  const [imageHeight, setImageHeight] = useState(0);
   const pick = state.data?.pick ?? null;
   const loaded = state.data !== null;
   const nutrition = pick?.recipe.nutrition ?? null;
   const name = pick ? recipeName(pick.recipe.name, language) : '';
+  const photo = pick ? recipeImage(pick.recipe.name, pick.recipe.id) ?? (pick.recipe.imageUrl ? { uri: pick.recipe.imageUrl } : undefined) : undefined;
   const prep = pick?.recipe.prepTimeMin;
   const prepLabel = prep != null ? t(`${number(prep)} min`, `${number(prep)} دقيقة`) : t('Time not recorded', 'الوقت غير مسجّل');
   const partial = nutrition && nutrition.incompleteNutrients.length > 0;
@@ -74,8 +75,8 @@ export function RecipeRecommendationCard({ sample }: { sample?: KitchenRecipePic
     </View>}
     {pick && <View style={{ borderRadius: BLOOM_RADIUS.card, overflow: 'hidden', backgroundColor: palette.surface, boxShadow: palette.dark ? 'none' : '0 10px 26px rgba(23,35,63,0.07)' } as object}>
       {/* A large photograph across the card, with the prep time pinned over its corner. */}
-      <View style={{ width: '100%', aspectRatio: 16 / 9, flexShrink: 0, position: 'relative', backgroundColor: palette.surfaceSoft }} onLayout={event => setImageHeight(Math.round(event.nativeEvent.layout.height))}>
-        {imageHeight > 0 && <RecipeArt id={pick.recipe.id} name={pick.recipe.name} width="100%" height={imageHeight} radius={0} uri={pick.recipe.imageUrl} />}
+      <View style={{ width: '100%', aspectRatio: 16 / 9, flexShrink: 0, position: 'relative', overflow: 'hidden', backgroundColor: palette.surfaceSoft }}>
+        {photo ? <Image source={photo} contentFit="contain" transition={160} accessibilityLabel={name} style={{ position: 'absolute', inset: 0 }} /> : <View accessibilityRole="image" accessibilityLabel={name} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Icon name="recipe" size={42} color={palette.subtle} /></View>}
         <View accessibilityLabel={prepLabel} style={{ position: 'absolute', top: 12, left: ar ? undefined : 12, right: ar ? 12 : undefined, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: BLOOM_RADIUS.pill, backgroundColor: 'rgba(255,255,255,0.94)' }}>
           <Icon name="clock" size={14} color={BLOOM.navy} />
           <AppText variant="caption" style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: BLOOM.navy }}>{prepLabel}</AppText>
