@@ -68,6 +68,10 @@ function Navigation() {
           <Stack.Screen name="plan" />
           <Stack.Screen name="privacy-account" />
           <Stack.Screen name="quick-add" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="quick-log" options={{ presentation: 'transparentModal', animation: 'fade' }} />
+          <Stack.Screen name="food-diary" />
+          <Stack.Screen name="garden" />
+          <Stack.Screen name="progress" />
           <Stack.Screen name="quick-shopping" />
           <Stack.Screen name="receipt" />
           <Stack.Screen name="recipes/[id]" />
