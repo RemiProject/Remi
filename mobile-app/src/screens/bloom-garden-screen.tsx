@@ -14,7 +14,7 @@ import { useLanguage } from '@/providers/language-provider';
 import { todayKey } from '@/services/kitchen-api';
 import { levelFor, quests, type Quest } from '@/domain/nutrition-game';
 import { awards, bestStreak, forgivingStreak, type Award } from '@/domain/nutrition-rings';
-import { GARDEN_STAGE_COUNT, GARDEN_STAGE_NAMES, displayedGardenStage, gardenStageForLevel, newMilestone, type GardenStage } from '@/domain/garden-stage';
+import { GARDEN_STAGE_COUNT, GARDEN_STAGE_NAMES, STAGE_FIRST_LEVEL, displayedGardenStage, gardenStageForLevel, newMilestone, type GardenStage } from '@/domain/garden-stage';
 import { DataNotice } from './connected-ui';
 
 /** Per-account record of the highest growth stage shown, so the plant never shrinks and each milestone is celebrated once. */
@@ -42,6 +42,7 @@ function QuestRow({ quest, ar }: { quest: Quest; ar: boolean }) {
   const number = (value: number) => value.toLocaleString(language);
   const fraction = quest.need > 0 ? Math.min(1, quest.have / quest.need) : 0;
   const title = ar ? quest.ar : quest.en;
+  const unit = quest.id === 'protein-today' || quest.id === 'fibre-today' ? ' g' : '';
   return <View accessible accessibilityLabel={`${title}. ${number(quest.have)} of ${number(quest.need)}. ${number(quest.xp)} XP${quest.done ? '. Done' : ''}`} style={{ gap: 8, paddingVertical: 4 }}>
     <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
       <View style={{ flex: 1, minWidth: 0, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
@@ -58,7 +59,7 @@ function QuestRow({ quest, ar }: { quest: Quest; ar: boolean }) {
       <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: palette.dark ? '#2A3858' : '#ECE9DE', overflow: 'hidden' }}>
         <View style={{ width: `${Math.round(fraction * 100)}%`, height: '100%', borderRadius: 3, backgroundColor: quest.done ? BLOOM.green : BLOOM.cobalt }} />
       </View>
-      <AppText variant="caption" muted style={{ minWidth: 44, textAlign: ar ? 'left' : 'right' }}>{number(quest.have)}/{number(quest.need)}</AppText>
+      <AppText variant="caption" muted style={{ minWidth: 52, textAlign: ar ? 'left' : 'right' }}>{number(quest.have)}/{number(quest.need)}{unit}</AppText>
     </View>
   </View>;
 }
@@ -179,6 +180,22 @@ export function BloomGardenPanel({ state }: { state: KitchenState<BloomData> }) 
             style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 4, width: 96 }}>
             {Array.from({ length: GARDEN_STAGE_COUNT }, (_, index) => <View key={index} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: index < stage ? palette.green : (palette.dark ? '#2A4A44' : '#CFE3D3') }} />)}
           </View>
+        </View>
+      </View>
+
+      <View style={{ borderRadius: BLOOM_RADIUS.card, padding: 14, gap: 10, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.hairline }}>
+        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+          <AppText variant="label" style={{ color: palette.text }}>{t('Growth journey', 'رحلة النمو')}</AppText>
+          <AppText variant="caption" muted>{stage < GARDEN_STAGE_COUNT ? t(`Next: level ${number((STAGE_FIRST_LEVEL as readonly number[])[stage] ?? 12)}`, `التالي: المستوى ${number((STAGE_FIRST_LEVEL as readonly number[])[stage] ?? 12)}`) : t('All stages reached', 'اكتملت كل المراحل')}</AppText>
+        </View>
+        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 6 }}>
+          {Array.from({ length: GARDEN_STAGE_COUNT }, (_, index) => {
+            const journeyStage = (index + 1) as GardenStage; const current = journeyStage === stage; const unlockedStage = journeyStage <= stage;
+            return <View key={journeyStage} accessibilityLabel={`${stageName(journeyStage)}, ${t(`level ${STAGE_FIRST_LEVEL[index]}`, `المستوى ${number(STAGE_FIRST_LEVEL[index])}`)}`} style={{ flex: 1, minWidth: 0, gap: 4, alignItems: 'center' }}>
+              <View style={{ width: current ? 26 : 20, height: current ? 26 : 20, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: current ? BLOOM.green : unlockedStage ? '#CFE3D3' : palette.lockedSurface, borderWidth: current ? 2 : 0, borderColor: palette.surface }}><AppText style={{ fontSize: current ? 12 : 10, fontWeight: '600', color: current ? '#FFFFFF' : palette.lockedInk }}>{number(journeyStage)}</AppText></View>
+              <AppText variant="caption" numberOfLines={1} style={{ fontSize: 10, color: current ? palette.green : palette.muted }}>{number(STAGE_FIRST_LEVEL[index])}</AppText>
+            </View>;
+          })}
         </View>
       </View>
 

@@ -1,4 +1,4 @@
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { BLOOM } from './bloom-theme';
 
 /**
@@ -93,21 +93,11 @@ export function SproutMark({ size = 40, color = BLOOM.green, leafColor = BLOOM.g
 
 /** A dashed chart scaffold for empty Progress states: axes and bars that are drawn but never filled with data. */
 export function EmptyChartArt({ width = 280, height = 150, color = BLOOM.cobalt }: { width?: number; height?: number; color?: string }) {
-  const bars = [0.28, 0.46, 0.34, 0.6, 0.42, 0.74, 0.52];
   return <Svg width={width} height={height} viewBox="0 0 280 150" fill="none">
-    <Defs>
-      <LinearGradient id="empty-chart-bar" x1="0" y1="0" x2="0" y2="1">
-        <Stop offset="0" stopColor={color} stopOpacity={0.2} />
-        <Stop offset="1" stopColor={color} stopOpacity={0.04} />
-      </LinearGradient>
-    </Defs>
     {[30, 70, 110].map(y => <Path key={y} d={`M12 ${y}H268`} stroke={color} strokeOpacity={0.12} strokeWidth={1} strokeDasharray="4 6" />)}
     <Path d="M12 140V8" stroke={color} strokeOpacity={0.3} strokeWidth={1.4} strokeLinecap="round" />
-    {bars.map((value, index) => <G key={index}>
-      <Rect x={28 + index * 34} y={140 - value * 124} width={22} height={value * 124} rx={7} fill="url(#empty-chart-bar)" stroke={color} strokeOpacity={0.22} strokeDasharray="3 4" />
-    </G>)}
-    <Path d="M24 96 C60 84 84 60 118 70 S170 46 204 52 S250 30 266 26" stroke={color} strokeOpacity={0.35} strokeWidth={2} strokeDasharray="5 6" strokeLinecap="round" />
-    <Circle cx={266} cy={26} r={5} fill={BLOOM.yellow} />
+    <Path d="M12 140H268" stroke={color} strokeOpacity={0.3} strokeWidth={1.4} strokeLinecap="round" />
+    {[44, 78, 112, 146, 180, 214, 248].map(x => <Path key={x} d={`M${x} 136v8`} stroke={color} strokeOpacity={0.24} strokeWidth={1.2} strokeLinecap="round" />)}
   </Svg>;
 }
 

@@ -7,7 +7,7 @@
 export const GARDEN_STAGE_COUNT = 6;
 
 /** The first level that reaches each stage (index 0 = stage 1, Seed). */
-const STAGE_FIRST_LEVEL = [1, 2, 3, 5, 8, 12] as const;
+export const STAGE_FIRST_LEVEL = [1, 2, 3, 5, 8, 12] as const;
 
 export type GardenStage = 1 | 2 | 3 | 4 | 5 | 6;
 

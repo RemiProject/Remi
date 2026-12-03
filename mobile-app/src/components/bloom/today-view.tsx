@@ -111,14 +111,14 @@ export function EnergyCard({ calories, target, protein, carbs, fat, logged }: { 
   const t = (en: string, arabic: string) => ar ? arabic : en;
   const number = numberFormat(language);
   const progress = target ? calories / target : 0;
-  return <View style={{ flex: 1, minWidth: 0, borderRadius: BLOOM_RADIUS.card, padding: 14, gap: 10, backgroundColor: palette.surfaceSoft }}>
+  return <View style={{ flex: 1, minWidth: 0, borderRadius: BLOOM_RADIUS.card, padding: 14, gap: 8, backgroundColor: palette.surfaceSoft }}>
     <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
       <AppText variant="caption" muted numberOfLines={1}>{t('Energy', 'الطاقة')}</AppText>
       <FlameArt size={30} />
     </View>
     <AppText style={{ fontSize: 26, lineHeight: 32, fontWeight: '600', color: palette.text, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>{logged ? number(Math.round(calories)) : '—'}<AppText variant="caption" muted> kcal</AppText></AppText>
-    {target ? <View style={{ alignItems: 'center', gap: 4 }}>
-      <View style={{ width: 92, height: 92, alignItems: 'center', justifyContent: 'center' }}>
+    {target ? <View style={{ alignItems: 'center', gap: 3 }}>
+      <View style={{ width: 78, height: 78, alignItems: 'center', justifyContent: 'center' }}>
         <EnergyGauge progress={progress} />
         <View style={{ position: 'absolute', alignItems: 'center' }}>
           <AppText style={{ fontSize: 15, fontWeight: '600', color: palette.text }}>{number(Math.round(Math.min(999, progress * 100)))}%</AppText>
@@ -151,8 +151,8 @@ export function HydrationCard({ totalMl, targetMl, quickAmount, busy, onQuickAdd
       </View>
       <AppText style={{ fontSize: 26, lineHeight: 32, fontWeight: '600', color: palette.text, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>{number(totalMl)}<AppText variant="caption" muted> ml</AppText></AppText>
       <AppText variant="caption" muted numberOfLines={2}>{fraction === null ? t('No target set', 'لم يتم تحديد هدف') : t(`${Math.round(fraction * 100)}% of target`, `${number(Math.round(fraction * 100))}٪ من الهدف`)}</AppText>
-      <View style={{ height: 74, alignItems: ar ? 'flex-start' : 'flex-end', justifyContent: 'flex-end', marginTop: 2 }}>
-        <WaterBottle fraction={fraction} height={74} />
+      <View style={{ height: 112, alignItems: 'center', justifyContent: 'flex-end', marginTop: -2 }}>
+        <WaterBottle fraction={fraction} height={112} />
       </View>
     </Pressable>
     {isToday ? <View style={{ paddingHorizontal: 14, paddingBottom: 14 }}>
