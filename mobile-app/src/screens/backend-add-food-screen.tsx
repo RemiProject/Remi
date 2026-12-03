@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ActionRow, AppText, Button, Card, Chip, EmptyState, PageHeader, Screen, uiStyles } from '@/components/ui/core';
+import { ActionRow, AppText, Button, Card, Chip, EmptyState, Screen, uiStyles } from '@/components/ui/core';
 import { FieldGroup, FormField } from '@/components/ui/form-field';
 import { storageOptions, unitOptions } from '@/domain/inventory';
 import { useAuth } from '@/providers/auth-provider';
