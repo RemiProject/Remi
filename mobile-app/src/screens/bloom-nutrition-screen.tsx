@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { ActivityRings } from '@/components/activity-rings';
+import { RecipeRecommendationCard } from '@/components/bloom/recipe-recommendation-card';
 import { AppText, Button, Card, EmptyState, PageHeader, SectionHeader, useBottomNavigationInset } from '@/components/ui/core';
 import { Icon } from '@/components/ui/icon';
 import { forgivingStreak, ringsFor, type Ring } from '@/domain/nutrition-rings';
@@ -144,6 +145,7 @@ export default function BloomNutritionScreen() {
           <Card style={{ flex: 1, gap: 4, padding: spacing.md }}><AppText variant="caption" muted>{t('Meals', 'الوجبات')}</AppText><AppText variant="heading">{mealCount.toLocaleString(language)}</AppText><AppText variant="caption" muted>{view.streak.days ? t(`${view.streak.days.toLocaleString(language)}-day rhythm`, `إيقاع ${view.streak.days.toLocaleString(language)} أيام`) : t('Start with one meal', 'ابدأ بوجبة واحدة')}</AppText></Card>
         </View>
         <View style={{ gap: spacing.sm }}><View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}><SectionHeader title={t("Today's meals", 'وجبات اليوم')} /><Pressable accessibilityRole="button" onPress={() => router.push('/food-diary')}><AppText variant="label" style={{ color: colors.primary }}>{t('Food diary', 'سجل الطعام')}</AppText></Pressable></View><MealRows ar={ar} t={t} /></View>
+        <RecipeRecommendationCard />
         <Card style={{ gap: spacing.md, padding: spacing.lg }}><SectionHeader title={t('Your journey', 'رحلتك')} /><AppText muted>{t('Your rings, streak and milestones are based on your logged meals and existing goals—not on restriction.', 'تستند الحلقات والاستمرارية والإنجازات إلى وجباتك المسجلة وأهدافك الحالية، وليس إلى الحرمان.')}</AppText><View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: spacing.sm }}><Button variant="secondary" label={t("Remy's Garden", 'حديقة ريمي')} onPress={() => router.push('/garden')} rtl={ar} /><Button variant="text" label={t('Progress Studio', 'استوديو التقدم')} onPress={() => router.push('/progress')} rtl={ar} /></View></Card>
       </>}
     </ScrollView>

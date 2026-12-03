@@ -67,7 +67,8 @@
     "test:navigation": "node verification/verify-auth-navigation.mjs",
     "test:launch": "node verification/verify-launch-lifecycle.mjs",
     "test:team": "node verification/verify-team-config.mjs",
-    "test:logout-dialog": "node verification/verify-logout-dialog.mjs"
+    "test:logout-dialog": "node verification/verify-logout-dialog.mjs",
+    "test:bloom-domain": "node ../backend/node_modules/tsx/dist/cli.mjs verification/verify-bloom-domain.mts"
   },
   "private": true
 }
