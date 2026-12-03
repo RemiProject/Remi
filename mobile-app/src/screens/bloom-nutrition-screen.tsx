@@ -1,0 +1,123 @@
+import { useMemo, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { router } from 'expo-router';
+import { ActivityRings } from '@/components/activity-rings';
+import { AppText, Button, Card, EmptyState, PageHeader, SectionHeader, useBottomNavigationInset } from '@/components/ui/core';
+import { Icon } from '@/components/ui/icon';
+import { forgivingStreak, ringsFor, type Ring } from '@/domain/nutrition-rings';
+import { shiftDate, toDayTotals, type DayTotals } from '@/domain/nutrition-dashboard';
+import { useAuth } from '@/providers/auth-provider';
+import { useLanguage } from '@/providers/language-provider';
+import { kitchenRequest, todayKey } from '@/services/kitchen-api';
+import { useRemyTheme } from '@/theme/provider';
+import { radii, spacing } from '@/theme/tokens';
+import { DataNotice, useKitchenData } from './connected-ui';
+
+type BloomData = {
+  days: DayTotals[];
+  profile: { goal: { calorieTarget: number | null; proteinTargetG: number | null } | null };
+};
+
+async function loadBloom(today: string): Promise<BloomData> {
+  const data = await kitchenRequest<{
+    dailyNutrition: Record<string, unknown>[];
+    myProfile: BloomData['profile'];
+  }>(`query DailyBloom($from: String!, $to: String!) {
+    dailyNutrition(from: $from, to: $to) { date calories proteinG carbsG fatG fiberG sugarG sodiumMg mealCount }
+    myProfile { goal { calorieTarget proteinTargetG } }
+  }`, { from: shiftDate(today, -30), to: today });
+  return { days: toDayTotals(data.dailyNutrition), profile: data.myProfile };
+}
+
+const localeDate = (date: string, language: 'en' | 'ar', options: Intl.DateTimeFormatOptions) =>
+  new Date(`${date}T12:00:00`).toLocaleDateString(language, options);
+
+function WeekStrip({ dates, selected, onSelect, language }: { dates: string[]; selected: string; onSelect: (date: string) => void; language: 'en' | 'ar' }) {
+  const { colors } = useRemyTheme();
+  return <View accessibilityRole="tablist" style={{ flexDirection: language === 'ar' ? 'row-reverse' : 'row', justifyContent: 'space-between', gap: 4 }}>
+    {dates.map(date => {
+      const active = date === selected;
+      return <Pressable key={date} accessibilityRole="tab" accessibilityState={{ selected: active }} accessibilityLabel={localeDate(date, language, { weekday: 'long', day: 'numeric', month: 'long' })}
+        onPress={() => onSelect(date)} style={{ minWidth: 40, minHeight: 56, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: radii.control, backgroundColor: active ? colors.selectedSurface : 'transparent' }}>
+        <AppText variant="caption" style={{ color: active ? colors.selectedText : colors.textSecondary }}>{localeDate(date, language, { weekday: 'narrow' })}</AppText>
+        <AppText variant="label" style={{ fontSize: 15, color: active ? colors.selectedText : colors.text }}>{Number(date.slice(-2)).toLocaleString(language)}</AppText>
+      </Pressable>;
+    })}
+  </View>;
+}
+
+function RingLegend({ rings, language }: { rings: Ring[]; language: 'en' | 'ar' }) {
+  const { colors } = useRemyTheme();
+  const labels = language === 'ar' ? { fuel: 'الطاقة', protein: 'البروتين', fibre: 'الألياف' } : { fuel: 'Energy', protein: 'Protein', fibre: 'Fibre' };
+  const units = (ring: Ring) => ring.key === 'fuel' ? (ring.target === 3 ? (language === 'ar' ? 'وجبات' : 'meals') : 'kcal') : 'g';
+  return <View style={{ flex: 1, gap: spacing.sm }}>
+    {rings.map(ring => <View key={ring.key} style={{ gap: 2 }}>
+      <View style={{ flexDirection: language === 'ar' ? 'row-reverse' : 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+        <AppText variant="label">{labels[ring.key]}</AppText>
+        <AppText variant="caption" style={{ color: ring.closed ? colors.successText : colors.textSecondary }}>{Math.round(ring.value).toLocaleString(language)} / {Math.round(ring.target).toLocaleString(language)} {units(ring)}</AppText>
+      </View>
+      <View style={{ height: 5, borderRadius: 99, overflow: 'hidden', backgroundColor: colors.surfaceMuted }}>
+        <View style={{ width: `${Math.min(100, Math.round(ring.progress * 100))}%`, height: '100%', borderRadius: 99, backgroundColor: ring.key === 'fuel' ? colors.ringFuel : ring.key === 'protein' ? colors.ringProtein : colors.ringFibre }} />
+      </View>
+    </View>)}
+  </View>;
+}
+
+export default function BloomNutritionScreen() {
+  const { user, ready } = useAuth();
+  const { language } = useLanguage();
+  const { colors, mode } = useRemyTheme();
+  const bottomInset = useBottomNavigationInset();
+  const ar = language === 'ar';
+  const t = (en: string, arabic: string) => ar ? arabic : en;
+  const today = todayKey();
+  const [selectedDate, setSelectedDate] = useState(today);
+  const state = useKitchenData(() => loadBloom(today), 'bloom-daily');
+
+  const view = useMemo(() => {
+    if (!state.data) return null;
+    const goal = { calorieTarget: state.data.profile.goal?.calorieTarget ?? null, proteinTargetG: state.data.profile.goal?.proteinTargetG ?? null };
+    const byDate = new Map(state.data.days.map(day => [day.date, day]));
+    const week = Array.from({ length: 7 }, (_, i) => shiftDate(today, i - 6));
+    const chosen = byDate.get(selectedDate) ?? null;
+    return { goal, week, chosen, rings: ringsFor(chosen, goal), streak: forgivingStreak(state.data.days, today) };
+  }, [selectedDate, state.data, today]);
+
+  if (ready && !user) return <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.lg }}>
+    <PageHeader title={t('Nutrition', 'التغذية')} />
+    <EmptyState title={t('Your day, gently in view.', 'يومك أمامك بهدوء.')} description={t('Sign in to view your Nutrition dashboard and log meals.', 'سجّل الدخول لعرض لوحة التغذية وتسجيل الوجبات.')} action={t('Sign in', 'تسجيل الدخول')} onPress={() => router.push('/login')} />
+  </View>;
+
+  const calories = view?.chosen?.calories ?? 0;
+  const target = view?.goal.calorieTarget;
+  const mealCount = view?.chosen?.mealCount ?? 0;
+  const closed = view?.rings.filter(ring => ring.closed).length ?? 0;
+  const greeting = selectedDate === today ? t('A little care goes a long way.', 'القليل من العناية يصنع فرقاً.') : localeDate(selectedDate, language, { weekday: 'long', day: 'numeric', month: 'long' });
+
+  return <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <ScrollView refreshControl={<RefreshControl refreshing={state.loading && !!state.data} onRefresh={() => { void state.reload(); }} tintColor={colors.primary} />} contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: Math.max(bottomInset + spacing.xl, 120), gap: spacing.xl, direction: ar ? 'rtl' : 'ltr' }}>
+      <View style={{ gap: spacing.xs }}>
+        <PageHeader title={t('Nutrition', 'التغذية')} action={<Pressable accessibilityRole="button" accessibilityLabel={t('My health', 'صحتي')} onPress={() => router.push('/health')} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}><Icon name="profile" color={colors.primary} /></Pressable>} />
+        <AppText muted>{greeting}</AppText>
+      </View>
+      <DataNotice {...state} />
+      {view && <>
+        <Card style={{ gap: spacing.md, padding: spacing.lg, borderRadius: 22, backgroundColor: mode === 'dark' ? '#202D46' : '#FCE8DD', borderColor: mode === 'dark' ? '#202D46' : '#FCE8DD' }}>
+          <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
+            <View style={{ flex: 1, gap: 4 }}><AppText variant="heading">{t('Daily Bloom', 'ازدهار اليوم')}</AppText><AppText muted>{t(`${closed} of 3 rings complete`, `${closed} من 3 حلقات مكتملة`)}</AppText></View>
+            <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.successSurface }}><Icon name="health" color={colors.successText} size={24} /></View>
+          </View>
+          <WeekStrip dates={view.week} selected={selectedDate} onSelect={setSelectedDate} language={language} />
+          <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: spacing.lg }}><ActivityRings rings={view.rings} size={132} stroke={12} label={t('Daily nutrition rings', 'حلقات التغذية اليومية')} /><RingLegend rings={view.rings} language={language} /></View>
+          <Button label={t('Log food', 'سجّل طعاماً')} icon="add" onPress={() => router.push('/food-entry')} rtl={ar} />
+        </Card>
+        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: spacing.md }}>
+          <Card style={{ flex: 1, gap: 4, padding: spacing.md }}><AppText variant="caption" muted>{t('Energy', 'الطاقة')}</AppText><AppText variant="heading">{Math.round(calories).toLocaleString(language)} kcal</AppText><AppText variant="caption" muted>{target ? t(`${Math.max(0, target - calories).toLocaleString(language)} left today`, `المتبقي اليوم ${Math.max(0, target - calories).toLocaleString(language)}`) : t('No energy goal set', 'لم يتم تحديد هدف للطاقة')}</AppText></Card>
+          <Card style={{ flex: 1, gap: 4, padding: spacing.md }}><AppText variant="caption" muted>{t('Meals', 'الوجبات')}</AppText><AppText variant="heading">{mealCount.toLocaleString(language)}</AppText><AppText variant="caption" muted>{view.streak.days ? t(`${view.streak.days.toLocaleString(language)}-day rhythm`, `إيقاع ${view.streak.days.toLocaleString(language)} أيام`) : t('Start with one meal', 'ابدأ بوجبة واحدة')}</AppText></Card>
+        </View>
+        <Card style={{ gap: spacing.md, padding: spacing.lg }}><SectionHeader title={t('Today’s meals', 'وجبات اليوم')} /><AppText muted>{mealCount ? t(`${mealCount.toLocaleString(language)} meal${mealCount === 1 ? '' : 's'} included in today’s totals.`, `${mealCount.toLocaleString(language)} وجبة ضمن إجماليات اليوم.`) : t('Nothing logged yet. Add what you ate when you are ready.', 'لم تُسجّل وجبات بعد. أضف ما تناولته عندما تكون جاهزاً.')}</AppText><Button variant="secondary" label={t('Open food diary', 'افتح سجل الطعام')} onPress={() => router.push('/food-entry')} rtl={ar} /></Card>
+        <Card style={{ gap: spacing.md, padding: spacing.lg }}><SectionHeader title={t('Your journey', 'رحلتك')} /><AppText muted>{t('Your rings, streak and milestones are based on your logged meals and existing goals—not on restriction.', 'تستند الحلقات والاستمرارية والإنجازات إلى وجباتك المسجلة وأهدافك الحالية، وليس إلى الحرمان.')}</AppText><View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: spacing.sm }}><Button variant="secondary" label={t('My health', 'صحتي')} onPress={() => router.push('/health')} rtl={ar} /><Button variant="text" label={t('Kitchen plans', 'خطط المطبخ')} onPress={() => router.push('/kitchen')} rtl={ar} /></View></Card>
+      </>}
+    </ScrollView>
+  </View>;
+}
