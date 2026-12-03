@@ -112,12 +112,20 @@ export default function BloomNutritionScreen() {
       </View>
       <DataNotice {...state} />
       {view && <>
-        <Card style={{ gap: spacing.md, padding: spacing.lg, borderRadius: 22, backgroundColor: mode === 'dark' ? '#202D46' : '#FCE8DD', borderColor: mode === 'dark' ? '#202D46' : '#FCE8DD' }}>
+        <View style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <AppText variant="heading" style={{ fontSize: 22 }}>{t('Good food. Good mood.', 'طعام جيد. مزاج جيد.')}</AppText>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('My health', 'صحتي')} onPress={() => router.push('/health')} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5D45D' }}><Icon name="profile" color="#26344B" /></Pressable>
+          </View>
+          <AppText muted>{t('Small choices make a difference.', 'الاختيارات الصغيرة تصنع فرقاً.')}</AppText>
+          <View style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between' }}><AppText variant="caption" style={{ color: '#D49A16' }}>{t(`${view.streak.days}-day streak`, `سلسلة ${view.streak.days} أيام`)}</AppText><AppText variant="caption" muted>{t('This week', 'هذا الأسبوع')}</AppText></View>
+        </View>
+        <WeekStrip dates={view.week} selected={selectedDate} onSelect={setSelectedDate} language={language} />
+        <Card style={{ gap: spacing.md, padding: spacing.md, borderRadius: 18, backgroundColor: mode === 'dark' ? '#182842' : colors.surface, borderColor: mode === 'dark' ? '#182842' : colors.divider }}>
           <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
             <View style={{ flex: 1, gap: 4 }}><AppText variant="heading">{t('Daily Bloom', 'ازدهار اليوم')}</AppText><AppText muted>{t(`${closed} of 3 rings complete`, `${closed} من 3 حلقات مكتملة`)}</AppText></View>
             <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.successSurface }}><Icon name="health" color={colors.successText} size={24} /></View>
           </View>
-          <WeekStrip dates={view.week} selected={selectedDate} onSelect={setSelectedDate} language={language} />
           <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: spacing.lg }}><ActivityRings rings={view.rings} size={132} stroke={12} label={t('Daily nutrition rings', 'حلقات التغذية اليومية')} /><RingLegend rings={view.rings} language={language} /></View>
           <Button label={t('Log food', 'سجّل طعاماً')} icon="add" onPress={() => router.push('/food-entry')} rtl={ar} />
         </Card>
