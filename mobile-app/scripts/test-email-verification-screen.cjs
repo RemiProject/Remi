@@ -15,7 +15,7 @@ const { emailVerificationMessages: messages } = require('../src/i18n/email-verif
 const email = 'test@example.invalid', password = 'Test-password1!';
 const homeRoute = '/';
 const profileRoute = { pathname: '/feature', params: { feature: 'profile' } };
-const draft = { firstName: 'Test', lastName: 'User', email, password };
+const draft = { firstName: 'Test', lastName: 'User', username: 'test_user', phoneNumber: '+201001234567', email, password };
 const account = { id: 'test-user', name: 'Test User', email, timezone: 'Africa/Cairo', languageCode: 'en', emailVerifiedAt: null };
 const tick = async () => { for (let i = 0; i < 3; i++) await new Promise(resolve => setImmediate(resolve)); };
 const refused = code => { throw new BackendError('Refused', undefined, [code]); };
