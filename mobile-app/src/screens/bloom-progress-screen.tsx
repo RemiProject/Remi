@@ -39,7 +39,7 @@ export default function BloomProgressScreen() {
   const [selected, setSelected] = useState<number | null>(null);
 
   const metric = PROGRESS_METRICS.find(item => item.key === metricKey)!;
-  const rangeLabel: Record<ProgressRange, string> = { today: t('Today', 'اليوم'), week: t('7 days', '٧ أيام'), month: t('30 days', '٣٠ يوماً'), all: t('All time', 'كل الوقت') };
+  const rangeLabel: Record<ProgressRange, string> = { today: t('Today', 'اليوم'), week: t('7 days', '٧ أيام'), month: t('30 days', '٣٠ يوماً'), all: t('Last 12 months', 'آخر ١٢ شهرًا') };
   const metricLabel = (item: typeof metric) => t(item.en, item.ar);
   const formatValue = (value: number) => `${number(value, metric.decimals)} ${metric.unit}`;
 

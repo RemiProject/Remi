@@ -107,7 +107,7 @@ export default function NutritionScreen() {
       streak: game.streak.days, arabic: ar });
   }, [game, ar, today]);
 
-  const tabs = [{ key: 'today', label: c('Today', 'اليوم') }, { key: 'week', label: c('7 days', '٧ أيام') }, { key: 'month', label: c('30 days', '٣٠ يومًا') }, { key: 'all', label: c('All time', 'كل الوقت') }];
+  const tabs = [{ key: 'today', label: c('Today', 'اليوم') }, { key: 'week', label: c('7 days', '٧ أيام') }, { key: 'month', label: c('30 days', '٣٠ يومًا') }, { key: 'all', label: c('Last 12 months', 'آخر ١٢ شهرًا') }];
   const enter = (i: number) => reduced ? undefined : FadeInDown.duration(260).delay(i * 50);
 
   if (ready && !user) return <View style={{ flex: 1, backgroundColor: colors.background }}><Screen rtl={ar}>

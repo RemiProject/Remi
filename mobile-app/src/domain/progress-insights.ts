@@ -8,7 +8,7 @@ export type ProgressMetric = 'calories' | 'proteinG' | 'carbsG' | 'fatG' | 'fibe
 export type ProgressRange = 'today' | 'week' | 'month' | 'all';
 
 export const PROGRESS_RANGE_DAYS: Record<ProgressRange, number> = { today: 1, week: 7, month: 30, all: 365 };
-/** Days per chart bar: single days for short ranges, weekly averages for the long "all time" window. */
+/** Days per chart bar: single days for short ranges, weekly averages for the last-12-month window. */
 export const PROGRESS_BUCKET_DAYS: Record<ProgressRange, number> = { today: 1, week: 1, month: 1, all: 7 };
 
 export const PROGRESS_METRICS: readonly { key: ProgressMetric; en: string; ar: string; unit: 'kcal' | 'g' | 'mg'; decimals: number }[] = [
