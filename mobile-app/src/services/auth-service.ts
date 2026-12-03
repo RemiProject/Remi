@@ -2,7 +2,7 @@ import { BackendError, type createBackendClient } from './backend-core';
 
 export type LoginInput = { password: string } & ({ identifier: string; email?: never } | { email: string; identifier?: never });
 export interface RegisterInput {
-  email: string; password: string; name: string; username?: string; phoneNumber?: string;
+  email: string; password: string; name: string; username: string; phoneNumber: string;
   countryCode?: string; localeCode?: string; timezone?: string; languageCode?: 'ar' | 'en';
 }
 export interface RegistrationReferences {

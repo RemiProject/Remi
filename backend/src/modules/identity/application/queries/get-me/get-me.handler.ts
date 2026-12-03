@@ -15,6 +15,6 @@ export class GetMeHandler implements IQueryHandler<GetMeQuery> {
   async execute({ userId }: GetMeQuery): Promise<MeView> {
     const u = await this.users.findById(this.tx.db, userId);
     if (!u) throw new UserNotFoundError();
-    return { id: u.id, email: u.email, name: u.name, timezone: u.timezone, emailVerifiedAt: u.emailVerifiedAt, languageCode: u.languageCode };
+    return { id: u.id, email: u.email, name: u.name, phoneNumber: u.phoneNumber, timezone: u.timezone, emailVerifiedAt: u.emailVerifiedAt, languageCode: u.languageCode };
   }
 }

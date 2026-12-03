@@ -11,7 +11,7 @@ const authForm = require('../src/services/auth-form.ts');
 const { authMessages } = require('../src/i18n/auth.ts');
 const user = { id: 'test-user', name: 'Test User', email: 'test@example.invalid', timezone: 'Africa/Cairo', languageCode: 'en', emailVerifiedAt: null };
 const refs = { countries: [{ code: 'EG', name: 'Egypt' }], locales: [{ code: 'en-EG', name: 'English', languageCode: 'en' }] };
-const valid = { email: user.email, identifier: user.email, password: 'Test-password1!', firstName: 'Test', lastName: 'User', consent: true };
+const valid = { email: user.email, identifier: user.email, password: 'Test-password1!', firstName: 'Test', lastName: 'User', username: 'test_user', phoneNumber: '+201012345678', consent: true };
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 // The same lightweight component harness pattern used by the existing screen tests.
@@ -101,14 +101,14 @@ test('failed login stays on form and shows verification guidance without raw bac
   assert.equal(h.render().find(n => n.props.label === authMessages.en.password).props.value, valid.password, 'failed login preserves the password for correction or retry');
 });
 
-test('signup validates six fields, hides locale/timezone and registers, then shows verification without logging in', async () => {
+test('signup validates required account fields, sends username and phone, then shows verification without logging in', async () => {
   let input, loginCalls = 0;
   const h = screenHarness({ signup: true, service: { register: async value => { input = value; return { userId: user.id }; } } });
   h.auth.loginWithResult = async () => { loginCalls++; return { ok: true }; };
   h.render(); h.flush(); await tick();
   h.press('signup'); assert.equal(input, undefined);
   h.fill(valid); h.press('signup'); await tick();
-  assert.deepEqual(input, { name: 'Test User', email: valid.email, password: valid.password, languageCode: 'en' }); assert.equal(loginCalls, 0);
+  assert.deepEqual(input, { name: 'Test User', username: valid.username, phoneNumber: valid.phoneNumber, email: valid.email, password: valid.password, languageCode: 'en' }); assert.equal(loginCalls, 0);
   const flow = h.render().find(n => n.type === 'EmailVerificationFlow');
   assert.deepEqual(flow.props.start, { origin: 'signup', email: valid.email }); assert.deepEqual(h.routes, []);
   assert.equal(flow.props.takePassword(), valid.password); assert.equal(flow.props.takePassword(), null, 'handed over once');
@@ -218,44 +218,35 @@ test('login stays usable when detached, as screens receive it, and useAuth expos
 
 test('signup validation enforces strength, confirmation, username and mobile formats', () => {
   assert.deepEqual(authForm.validateAuthDraft(valid, true), {});
-  for (const [field, value] of Object.entries({ firstName: ' ', lastName: ' ', password: 'short', email: 'invalid', consent: false })) assert.ok(authForm.validateAuthDraft({ ...valid, [field]: value }, true)[field], field);
+  for (const [field, value] of Object.entries({ firstName: ' ', lastName: ' ', username: '1bad', phoneNumber: '123', password: 'short', email: 'invalid', consent: false })) assert.ok(authForm.validateAuthDraft({ ...valid, [field]: value }, true)[field], field);
   for (const password of ['lower123!', 'Uppercase!', 'NoSpecial123']) assert.ok(authForm.validateAuthDraft({ ...valid, password }, true).password);
   assert.equal(authForm.validateAuthDraft({ ...valid, identifier: 'test_user' }, false).identifier, undefined);
   assert.deepEqual(Object.keys(authMessages.en).sort(), Object.keys(authMessages.ar).sort());
-  return;
-  assert.deepEqual(authForm.validateAuthDraft(valid, true, 'EG'), {});
-  for (const [field, value] of Object.entries({ name: ' ', password: 'short', email: 'invalid', username: '1bad', phoneNumber: '123', confirmPassword: 'mismatch' })) {
-    assert.ok(authForm.validateAuthDraft({ ...valid, [field]: value }, true, 'EG')[field], field);
-  }
-  for (const password of ['lower123!', 'Uppercase!', 'NoSpecial123', 'Strong1العربية']) assert.ok(authForm.validateAuthDraft({ ...valid, password, confirmPassword: password }, true, 'EG').password);
   assert.equal(authForm.normalizePhone('050 123 4567', 'SA'), '+966501234567');
   assert.equal(authForm.normalizePhone('+201012345678', 'EG'), '+201012345678');
   assert.equal(authForm.normalizePhone('+966501234567', 'EG'), '');
+  assert.equal(authForm.normalizeSupportedPhone('01012345678'), '+201012345678');
+  assert.equal(authForm.normalizeSupportedPhone('+966501234567'), '+966501234567');
   assert.deepEqual(authForm.validateAuthDraft({ ...valid, identifier: 'test_user' }, false, 'EG'), {});
-  assert.deepEqual(Object.keys(authMessages.en).sort(), Object.keys(authMessages.ar).sort());
-  for (const message of Object.values(authMessages.ar)) assert.match(message, /[\u0600-\u06ff]/u);
+  for (const key of ['signupTitle', 'usernameInvalid', 'phoneInvalid', 'emailInvalid', 'passwordSignup']) assert.match(authMessages.ar[key], /[\u0600-\u06ff]/u, key);
 });
 
-test('signup only shows the approved account inputs and login offers reset and social affordances', () => {
+test('signup shows the account fields required by the API and login offers reset and social affordances', () => {
   const signup = screenHarness({ signup: true }).render();
-  assert.deepEqual(signup.filter(n => n.type === 'FormField').map(n => n.props.label), ['First name', 'Last name', 'Email', 'Password']);
+  assert.deepEqual(signup.filter(n => n.type === 'FormField').map(n => n.props.label), ['First name', 'Last name', 'Username', 'Mobile phone number', 'Email', 'Password']);
   const h = screenHarness();
   assert.ok(h.render().some(n => n.type === 'Social'));
   h.press('forgotPassword'); assert.deepEqual(h.routes, ['/forgot-password']);
 });
 
-test('Egypt/Saudi calling code selection changes normalization without a country text field', async () => {
-  let input;
-  const h = screenHarness({ signup: true, service: { register: async v => { input = v; return { userId: user.id }; } } });
-  h.fill({ ...valid, consent: false }); h.press('signup'); await tick(); assert.equal(input, undefined);
-  h.fill(valid); h.press('signup'); await tick();
-  assert.equal('phoneNumber' in input, false); assert.equal('username' in input, false);
-  return;
-  const toggle = h.render().find(n => n.type === 'Pressable' && n.props.accessibilityLabel?.startsWith(authMessages.en.phoneCountry));
-  toggle.props.onPress();
-  h.render().filter(n => n.props.accessibilityRole === 'radio')[1].props.onPress();
-  h.fill({ ...valid, phoneNumber: '0501234567' }); h.press('signup'); await tick();
-  assert.equal(input.phoneNumber, '+966501234567');
+test('normalizes Egyptian and Saudi numbers before registration', async () => {
+  for (const [phoneNumber, expected] of [['01012345678', '+201012345678'], ['+966501234567', '+966501234567']]) {
+    let input;
+    const h = screenHarness({ signup: true, service: { register: async v => { input = v; return { userId: user.id }; } } });
+    h.fill({ ...valid, phoneNumber }); h.press('signup'); await tick();
+    assert.equal(input.phoneNumber, expected);
+    assert.equal(input.username, valid.username);
+  }
 });
 
 

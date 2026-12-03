@@ -7,13 +7,13 @@ import { useAuth } from '@/providers/auth-provider';
 import { useLanguage } from '@/providers/language-provider';
 import { getAuth } from '@/services/auth';
 import { authErrorKey } from '@/services/auth-validation';
-import { emptyAuthDraft, isEmailAddress, passwordRules, validateAuthDraft, type AuthDraft } from '@/services/auth-form';
+import { emptyAuthDraft, isEmailAddress, normalizeSupportedPhone, passwordRules, validateAuthDraft, type AuthDraft } from '@/services/auth-form';
 import { authMessages } from '@/i18n/auth';
 import { useRemyTheme } from '@/theme/provider';
 import { EmailVerificationFlow } from './email-verification-screen';
 import { useLaunch } from '@/components/launch/launch-context';
 
-type Field = 'firstName' | 'lastName' | 'email' | 'identifier' | 'password';
+type Field = 'firstName' | 'lastName' | 'username' | 'phoneNumber' | 'email' | 'identifier' | 'password';
 
 export default function AuthScreen({ signup = false }: { signup?: boolean }) {
   const auth = useAuth();
@@ -48,7 +48,7 @@ export default function AuthScreen({ signup = false }: { signup?: boolean }) {
     try {
       if (signup) {
         // The request owns this value while it is in flight; do not leave a password in rendered form state.
-        const registration = { name: `${draft.firstName.trim()} ${draft.lastName.trim()}`, email: draft.email.trim(), password: draft.password, languageCode: language };
+        const registration = { name: `${draft.firstName.trim()} ${draft.lastName.trim()}`, username: draft.username.trim(), phoneNumber: normalizeSupportedPhone(draft.phoneNumber), email: draft.email.trim(), password: draft.password, languageCode: language };
         setDraft(previous => ({ ...previous, password: '' }));
         await getAuth().register(registration);
         if (unmounted.current) return;
@@ -74,11 +74,11 @@ export default function AuthScreen({ signup = false }: { signup?: boolean }) {
 
   const field = (key: Field, options: { password?: boolean; placeholder?: string; maxLength?: number } = {}) => <AuthInput key={key} label={t[key]} value={draft[key]} error={errors[key] ? t[errors[key]!] : undefined}
     inputRef={input => { inputs.current[key] = input; }} onChangeText={value => change(key, value)} editable={!disabled}
-    autoCapitalize={key === 'firstName' || key === 'lastName' ? 'words' : 'none'} keyboardType={key === 'email' || key === 'identifier' ? 'email-address' : 'default'}
-    autoComplete={key === 'password' ? (signup ? 'new-password' : 'current-password') : key === 'email' || key === 'identifier' ? 'email' : key === 'firstName' ? 'given-name' : 'family-name'}
-    textContentType={key === 'password' ? (signup ? 'newPassword' : 'password') : key === 'email' || key === 'identifier' ? 'emailAddress' : key === 'firstName' ? 'givenName' : 'familyName'}
+    autoCapitalize={key === 'firstName' || key === 'lastName' ? 'words' : 'none'} keyboardType={key === 'email' || key === 'identifier' ? 'email-address' : key === 'phoneNumber' ? 'phone-pad' : 'default'}
+    autoComplete={key === 'password' ? (signup ? 'new-password' : 'current-password') : key === 'phoneNumber' ? 'tel' : key === 'username' ? 'username' : key === 'email' || key === 'identifier' ? 'email' : key === 'firstName' ? 'given-name' : 'family-name'}
+    textContentType={key === 'password' ? (signup ? 'newPassword' : 'password') : key === 'phoneNumber' ? 'telephoneNumber' : key === 'username' ? 'username' : key === 'email' || key === 'identifier' ? 'emailAddress' : key === 'firstName' ? 'givenName' : 'familyName'}
     returnKeyType={key === 'password' ? 'done' : 'next'} onSubmitEditing={() => {
-      const order: Field[] = signup ? ['firstName', 'lastName', 'email', 'password'] : ['identifier', 'password'];
+      const order: Field[] = signup ? ['firstName', 'lastName', 'username', 'phoneNumber', 'email', 'password'] : ['identifier', 'password'];
       const next = order[order.indexOf(key) + 1]; if (next) inputs.current[next]?.focus(); else void submit();
     }} {...options} />;
   const rules = passwordRules(draft.password);
@@ -86,6 +86,8 @@ export default function AuthScreen({ signup = false }: { signup?: boolean }) {
     {!auth.ready ? <AppText>{t.restoring}</AppText> : <>
       <AuthSocial />
       {signup ? <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}><View style={{ flex: 1, minWidth: 140 }}>{field('firstName', { maxLength: 50, placeholder: t.firstNamePlaceholder })}</View><View style={{ flex: 1, minWidth: 140 }}>{field('lastName', { maxLength: 50, placeholder: t.lastNamePlaceholder })}</View></View> : field('identifier', { maxLength: 254, placeholder: t.identifierPlaceholder })}
+      {signup && field('username', { maxLength: 30, placeholder: t.usernamePlaceholder })}
+      {signup && field('phoneNumber', { maxLength: 18, placeholder: t.phoneNumberPlaceholder })}
       {signup && field('email', { maxLength: 254, placeholder: 'you@example.com' })}
       {field('password', { password: true, maxLength: 128, placeholder: signup ? t.passwordPlaceholder : t.loginPasswordPlaceholder })}
       {signup && <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4 }}>{Object.entries(rules).map(([key, valid]) => <PasswordRule key={key} label={t[`rule_${key}`]} valid={valid} />)}</View>}

@@ -196,7 +196,7 @@ function SearchNote({ value, onChangeText, placeholder, rtl }: { value: string; 
       <Icon name="search" size={18} color="#4A5285" />
       <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#6B7194" accessibilityLabel={placeholder}
         autoCorrect={false} autoCapitalize="none" returnKeyType="search" clearButtonMode="while-editing"
-        style={{ flex: 1, minHeight: 44, fontSize: 16, fontFamily: fonts.body, color: KITCHEN.ink, textAlign: rtl ? 'right' : 'left' }} />
+        style={{ flex: 1, minHeight: 44, fontSize: 16, fontFamily: rtl ? fonts.arabicRegular : fonts.body, color: KITCHEN.ink, textAlign: rtl ? 'right' : 'left' }} />
     </PixelPanel>
     {/* The pin. */}
     <View pointerEvents="none" style={{ position: 'absolute', top: -3, left: '50%', marginLeft: -4, width: 4 * PX, height: 4 * PX, backgroundColor: '#ED2B8C', borderWidth: PX, borderColor: '#B5155E' }} />

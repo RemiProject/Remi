@@ -24,6 +24,10 @@ export class MeType {
   @Field(() => ID) id!: string;
   @Field() email!: string;
   @Field() name!: string;
+  @Field(() => String, { nullable: true }) phoneNumber?: string | null;
+  @Field(() => String, { nullable: true }) firstName?: string | null;
+  @Field(() => String, { nullable: true }) lastName?: string | null;
+  @Field(() => String, { nullable: true }) avatarUrl?: string | null;
   @Field() timezone!: string;
   @Field() languageCode!: string;
   @Field(() => Date, { nullable: true }) emailVerifiedAt?: Date | null;

@@ -50,7 +50,7 @@ export function AuthInput({ label, error, password = false, code = false, ltr = 
         secureTextEntry={password && !visible} placeholderTextColor={colors.placeholder} selectionColor={colors.primary}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         style={{ flex: 1, minWidth: 0, minHeight: 50, paddingHorizontal: 14, paddingVertical: 11,
-          fontFamily: fonts.body, color: colors.text, fontSize: 16, textAlign: language === 'ar' ? 'right' : 'left',
+          fontFamily: language === 'ar' ? fonts.arabicRegular : fonts.body, color: colors.text, fontSize: 16, textAlign: language === 'ar' ? 'right' : 'left',
           direction: language === 'ar' ? 'rtl' : 'ltr', writingDirection: language === 'ar' ? 'rtl' : 'ltr',
           ...(ltr ? { direction: 'ltr', writingDirection: 'ltr', textAlign: 'left' } as const : {}),
           ...(code ? { direction: 'ltr', writingDirection: 'ltr', textAlign: 'center', fontSize: 24, letterSpacing: 8, fontVariant: ['tabular-nums'] } as const : {}) }} />

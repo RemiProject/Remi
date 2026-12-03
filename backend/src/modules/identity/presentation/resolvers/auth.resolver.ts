@@ -146,6 +146,12 @@ export class AuthResolver {
     return this.queryBus.execute(new GetMeQuery(ctx.userId));
   }
 
+  @UseGuards(GqlAuthGuard)
+  @Query(() => MeType, { description: 'Profile details for the authenticated account.' })
+  accountProfile(@Ctx() ctx: RequestContext) {
+    return this.queryBus.execute(new GetMeQuery(ctx.userId));
+  }
+
   /** Needs only a logged-in user (the invitee may not be a member of anything yet) — so no HouseholdGuard. */
   @Throttle(AUTH_THROTTLE)
   @UseGuards(GqlAuthGuard)

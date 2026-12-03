@@ -4,12 +4,12 @@ import type { UserRecord } from '@/modules/identity/domain/entities/identity.rec
 import type { NewUser, UserRepository } from '@/modules/identity/domain/ports/user.repository.js';
 
 const select = {
-  id: true, email: true, passwordHash: true, name: true, timezone: true, emailVerifiedAt: true,
+  id: true, email: true, passwordHash: true, name: true, phoneNumber: true, timezone: true, emailVerifiedAt: true,
   preferredLanguage: { select: { code: true } },
 } as const;
 
 const toRecord = (r: any): UserRecord => ({
-  id: r.id, email: r.email, passwordHash: r.passwordHash, name: r.name, timezone: r.timezone,
+  id: r.id, email: r.email, passwordHash: r.passwordHash, name: r.name, phoneNumber: r.phoneNumber, timezone: r.timezone,
   emailVerifiedAt: r.emailVerifiedAt, languageCode: r.preferredLanguage.code,
 });
 

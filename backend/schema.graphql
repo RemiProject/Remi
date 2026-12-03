@@ -527,11 +527,15 @@ input LogoutInput {
 }
 
 type Me {
+  avatarUrl: String
   email: String!
   emailVerifiedAt: DateTime
+  firstName: String
   id: ID!
   languageCode: String!
+  lastName: String
   name: String!
+  phoneNumber: String
   timezone: String!
 }
 
@@ -968,6 +972,8 @@ type PurchaseReceiptType {
 }
 
 type Query {
+  """Profile details for the authenticated account."""
+  accountProfile: Me!
   cookbookImages: [Image!]!
   cookbookLeftovers: [CookbookLeftover!]!
   countries: [Country!]!

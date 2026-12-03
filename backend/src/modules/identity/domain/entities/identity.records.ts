@@ -6,6 +6,7 @@ export interface UserRecord {
   email: string;
   passwordHash: string;
   name: string;
+  phoneNumber: string | null;
   timezone: string;
   emailVerifiedAt: Date | null;
   languageCode: string; // preferred language (ar | en)

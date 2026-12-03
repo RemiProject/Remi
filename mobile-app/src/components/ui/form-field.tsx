@@ -24,7 +24,7 @@ export function FormField({ label, hint, error, onFocus, onBlur, inputDirection,
       style={{ minHeight: props.multiline ? 112 : 48, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radii.sm, borderWidth: focused ? 2 : 1,
         borderColor: error ? colors.errorText : focused ? colors.focusBorder : colors.inputBorder,
         backgroundColor: props.editable === false ? colors.disabledSurface : colors.inputSurface,
-        color: props.editable === false ? colors.disabledText : colors.text, fontFamily: fonts.body, fontSize: 16,
+        color: props.editable === false ? colors.disabledText : colors.text, fontFamily: language === 'ar' ? fonts.arabicRegular : fonts.body, fontSize: 16,
         textAlign: language === 'ar' ? 'right' : 'left', writingDirection: inputDirection ?? (language === 'ar' ? 'rtl' : 'ltr'), textAlignVertical: props.multiline ? 'top' : 'center' }} />
   </FieldGroup>;
 }

@@ -1,5 +1,5 @@
 import { Children, createContext, useContext, useEffect, useState, type PropsWithChildren, type Ref, type ReactElement } from 'react';
-import { I18nManager, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type ScrollViewInstance, type RefreshControlProps, type TextProps, type ViewProps, type TextInputProps } from 'react-native';
+import { I18nManager, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type ScrollViewInstance, type RefreshControlProps, type TextProps, type TextStyle, type ViewProps, type TextInputProps } from 'react-native';
 import { useRemyTheme } from '@/theme/provider';
 import { useRemyFonts } from '@/theme/fonts';
 import { layout, radii, spacing, typography } from '@/theme/tokens';
@@ -27,11 +27,17 @@ export function AppText({ variant = 'body', muted = false, style, dir, ...props 
   const rtl = useContext(ScreenDirection);
   const { language } = useLanguage();
   const cut = variant === 'brand' || variant === 'title' || variant === 'figure' ? fonts.brand : variant === 'heading' ? fonts.heading : variant === 'label' ? fonts.label : fonts.body;
-  const family = language === 'ar' ? typography.family : cut;
+  const requestedStyle: TextStyle = { ...textStyles[variant], ...(StyleSheet.flatten(style) ?? {}) };
+  const rawWeight = requestedStyle.fontWeight ?? '400';
+  const weight = rawWeight === 'bold' ? 700 : rawWeight === 'normal' ? 400 : Number(rawWeight) || 400;
+  const arabicFamily = weight >= 700 ? fonts.arabicBold : weight >= 600 ? fonts.arabicSemibold : weight >= 500 ? fonts.arabicMedium : fonts.arabicRegular;
+  const hasCustomFamily = !!requestedStyle.fontFamily;
+  const family = language === 'ar' && !hasCustomFamily ? arabicFamily : cut;
+  const arabicStaticFace = language === 'ar' && fonts.ready && !hasCustomFamily;
   // Static cuts carry their own weight; asking iOS for a heavier weight of a one-face family falls back to the system font.
   const display = variant !== 'body' && variant !== 'caption' && fonts.ready;
   // Native RTL layouts mirror physical alignment; keep layout physical and paragraph direction explicit.
-  return <Text {...props} {...(dir && Platform.OS === 'web' ? { dir } : {})} style={[textStyles[variant], { fontFamily: family, ...(display && language !== 'ar' ? { fontWeight: '400' as const, letterSpacing: tracking[variant] ?? 0 } : {}), color: muted ? colors.textSecondary : colors.text, textAlign: 'auto' }, rtl !== undefined && { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }, dir && { writingDirection: dir }, Platform.OS !== 'web' && { direction: 'ltr' }, style]} />;
+  return <Text {...props} {...(dir && Platform.OS === 'web' ? { dir } : {})} style={[textStyles[variant], { fontFamily: family, ...(display && language !== 'ar' ? { fontWeight: '400' as const, letterSpacing: tracking[variant] ?? 0 } : {}), color: muted ? colors.textSecondary : colors.text, textAlign: 'auto' }, rtl !== undefined && { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }, dir && { writingDirection: dir }, Platform.OS !== 'web' && { direction: 'ltr' }, style, arabicStaticFace && { fontWeight: '400' }]} />;
 }
 export function PageHeader({ title, subtitle, subtitleDirection, action, back, compact = false }: { title: string; subtitle?: string; subtitleDirection?: 'rtl' | 'ltr'; action?: React.ReactNode; back?: React.ReactNode; compact?: boolean }) {
   if (compact) return <View style={{ minHeight: 48, justifyContent: 'center' }}><View style={{ position: 'absolute', left: 0, zIndex: 1 }}>{back}</View><AppText variant="heading" accessibilityRole="header" style={{ fontSize: 21, lineHeight: 26, fontWeight: '600', textAlign: 'center' }}>{title}</AppText><View style={{ position: 'absolute', right: 0, zIndex: 1 }}>{action}</View></View>;
@@ -107,12 +113,13 @@ export function Chip({ label, selected, onPress, disabled = false }: { label: st
 export function SearchField({ onFocus, onBlur, style, ...props }: TextInputProps) {
   const { colors } = useRemyTheme();
   const fonts = useRemyFonts();
+  const { language } = useLanguage();
   const [focused, setFocused] = useState(false);
   return <View style={[styles.search, { backgroundColor: colors.inputSurface, borderColor: focused ? colors.focusBorder : colors.inputBorder, borderWidth: focused ? 2 : 1 }]}>
     <Icon name="search" color={colors.textSubtle} size={20} />
     <TextInput {...props} accessibilityLabel={props.accessibilityLabel ?? props.placeholder ?? 'Search'} placeholderTextColor={colors.placeholder}
       onFocus={(event) => { setFocused(true); onFocus?.(event); }} onBlur={(event) => { setFocused(false); onBlur?.(event); }}
-      style={[{ flex: 1, minHeight: layout.minTouchTarget, fontSize: 16, fontFamily: fonts.body, color: colors.text, textAlign: 'auto' }, style]} />
+      style={[{ flex: 1, minHeight: layout.minTouchTarget, fontSize: 16, fontFamily: language === 'ar' ? fonts.arabicRegular : fonts.body, color: colors.text, textAlign: 'auto' }, style]} />
   </View>;
 }
 export function EmptyState({ title, description, action, onPress }: { title: string; description: string; action?: string; onPress?: () => void }) {
