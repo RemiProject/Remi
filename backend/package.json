@@ -27,6 +27,7 @@
     "phase11:rls-audit": "node --env-file-if-exists=.env scripts/audit-phase11.mjs",
     "phase11:backup-restore": "node --env-file-if-exists=.env scripts/phase11-backup-restore.mjs",
     "verify:hydration-migration": "node --env-file-if-exists=.env scripts/verify-hydration-migration.mjs",
+    "backup:current-restore": "node --env-file-if-exists=.env scripts/backup-current-restore.mjs",
     "phase11:query-baseline": "node --env-file-if-exists=.env scripts/phase11-query-baseline.mjs",
     "phase11:load": "node --env-file-if-exists=.env scripts/load-phase11.mjs",
     "seed:safety": "node --env-file-if-exists=.env scripts/seed-safety.mjs",

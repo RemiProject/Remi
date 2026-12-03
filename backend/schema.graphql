@@ -319,6 +319,17 @@ enum HouseholdRole {
   OWNER
 }
 
+type HydrationDayType {
+  date: String!
+  totalMl: Int!
+}
+
+type HydrationRecordType {
+  amountMl: Int!
+  drankAt: DateTime!
+  id: String!
+}
+
 type Image {
   createdAt: DateTime!
   id: ID!
@@ -504,6 +515,11 @@ input LogFamilyMealInputType {
   totalServings: Decimal!
 }
 
+input LogHydrationInputType {
+  amountMl: Int!
+  drankAt: DateTime
+}
+
 input LogMealInputType {
   eatenAt: DateTime!
   idempotencyKey: String!
@@ -648,6 +664,7 @@ type Mutation {
   inviteMember(input: InviteMemberInput!): String!
   leaveHousehold: Boolean!
   logFamilyMeal(input: LogFamilyMealInputType!): MealLogResult!
+  logHydration(input: LogHydrationInputType!): HydrationRecordType!
   logMeal(input: LogMealInputType!): MealLogResult!
   login(input: LoginInput!): AuthTokens!
 
@@ -674,6 +691,7 @@ type Mutation {
   register(input: RegisterInput!): RegisterResult!
   registerDevice(appVersion: String, platform: UserDevicePlatform!, pushToken: String!): UserDeviceType!
   removeAllergy(input: RemoveAllergyInputType!): Boolean!
+  removeHydration(id: String!): Boolean!
   removeMember(input: RemoveMemberInput!): Boolean!
   removePlannedMeal(id: ID!): Boolean!
   removeShoppingItem(id: ID!): Boolean!
@@ -988,6 +1006,7 @@ type Query {
 
   """Requires x-household-id header"""
   householdMembers: [HouseholdMember!]!
+  hydrationDays(from: String!, to: String!): [HydrationDayType!]!
   image(id: ID!): Image!
   inventory(after: String, first: Int! = 20): InventoryConnectionType!
   inventoryItem(id: ID!, transactionAfter: String, transactionFirst: Int! = 20): InventoryItemDetailType!
