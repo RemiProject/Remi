@@ -84,7 +84,7 @@ export function HydrationView({ vm }: { vm: HydrationVm }) {
       {/* Hero: the bottle, the amount and the honest target line. */}
       <View accessible accessibilityLabel={goal ? t(`${number(total)} of ${number(goal)} millilitres logged`, `${number(total)} من ${number(goal)} مل مسجّلة`) : t(`${number(total)} millilitres logged, no target set`, `${number(total)} مل مسجّلة، بدون هدف`)}
         style={{ borderRadius: BLOOM_RADIUS.card, backgroundColor: palette.waterSurface, padding: 20, flexDirection: dir, alignItems: 'center', gap: 18, boxShadow: palette.dark ? 'none' : '0 10px 28px rgba(117,185,232,0.22)' } as object}>
-        <WaterBottle fraction={fraction} decorative={fraction === null && total > 0} height={176} />
+        <WaterBottle fraction={fraction ?? Math.min(1, total / 3000)} height={176} />
         <View style={{ flex: 1, minWidth: 0, gap: 6, alignItems: ar ? 'flex-end' : 'flex-start' }}>
           <AppText style={{ fontSize: 40, lineHeight: 46, fontWeight: '600', color: palette.text, fontVariant: ['tabular-nums'] }}>{number(total)}</AppText>
           <AppText variant="label" style={{ color: palette.water }}>{t('ml logged today', 'مل مسجّلة اليوم')}</AppText>
@@ -93,7 +93,7 @@ export function HydrationView({ vm }: { vm: HydrationVm }) {
               <View style={{ width: `${Math.round((fraction ?? 0) * 100)}%`, height: '100%', borderRadius: 4, backgroundColor: palette.water }} />
             </View>
             <AppText variant="caption" muted>{t(`${Math.round((fraction ?? 0) * 100)}% of your ${number(goal)} ml target`, `${number(Math.round((fraction ?? 0) * 100))}٪ من هدفك ${number(goal)} مل`)}</AppText>
-          </View> : <AppText variant="caption" muted>{t('No daily target set. Add one below if you want a goal to aim for.', 'لم يتم تحديد هدف يومي. أضف هدفاً أدناه إن أردت.')}</AppText>}
+          </View> : <AppText variant="caption" muted>{t('The bottle shows logged volume on a 3 L display scale. No daily target is set.', 'تُظهر الزجاجة الحجم المسجل على مقياس عرض ٣ لترات. لا يوجد هدف يومي.')}</AppText>}
         </View>
       </View>
 

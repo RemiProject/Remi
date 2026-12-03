@@ -62,6 +62,7 @@ function Navigation() {
           <Stack.Screen name="food/edit/[id]" options={{ presentation: 'modal', gestureEnabled: false }} />
           <Stack.Screen name="food/manual" options={{ presentation: 'modal', gestureEnabled: false }} />
           <Stack.Screen name="food-entry" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="add-ingredient" options={{ presentation: 'modal' }} />
           <Stack.Screen name="import-recipe" />
           <Stack.Screen name="image-credits" />
           <Stack.Screen name="place/[place]" />

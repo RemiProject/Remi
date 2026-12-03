@@ -142,6 +142,8 @@ export function HydrationCard({ totalMl, targetMl, quickAmount, busy, onQuickAdd
   const t = (en: string, arabic: string) => ar ? arabic : en;
   const number = numberFormat(language);
   const fraction = targetMl ? Math.min(1, totalMl / targetMl) : null;
+  // Without a goal, the bottle represents logged volume on a disclosed 3 L display capacity, never a fabricated goal.
+  const visualFraction = fraction ?? Math.min(1, totalMl / 3000);
   return <View style={{ flex: 1, minWidth: 0, minHeight: 252, borderRadius: BLOOM_RADIUS.card, backgroundColor: palette.waterSurface, overflow: 'hidden' }}>
     <Pressable accessibilityRole="button" accessibilityLabel={t(`Hydration, ${number(totalMl)} millilitres logged. Open hydration details`, `الترطيب، ${number(totalMl)} مل. افتح التفاصيل`)} onPress={() => router.push('/hydration')}
       style={{ padding: 14, gap: 8, flex: 1 }}>
@@ -152,7 +154,7 @@ export function HydrationCard({ totalMl, targetMl, quickAmount, busy, onQuickAdd
       <AppText style={{ fontSize: 26, lineHeight: 32, fontWeight: '600', color: palette.text, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>{number(totalMl)}<AppText variant="caption" muted> ml</AppText></AppText>
       <AppText variant="caption" muted numberOfLines={2}>{fraction === null ? (totalMl > 0 ? t('Logged · no target', 'مسجل · بلا هدف') : t('No target set', 'لم يتم تحديد هدف')) : t(`${Math.round(fraction * 100)}% of target`, `${number(Math.round(fraction * 100))}٪ من الهدف`)}</AppText>
       <View style={{ height: 78, alignItems: 'center', justifyContent: 'flex-end', marginTop: -2 }}>
-        <WaterBottle fraction={fraction} decorative={fraction === null && totalMl > 0} height={78} />
+        <WaterBottle fraction={visualFraction} height={78} />
       </View>
     </Pressable>
     {isToday ? <View style={{ paddingHorizontal: 14, paddingBottom: 14 }}>
