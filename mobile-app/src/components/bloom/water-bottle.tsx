@@ -24,7 +24,12 @@ export function WaterBottle({ fraction, height = 176, animate = true }: { fracti
   useEffect(() => {
     fill.set(reduced ? level : withTiming(level, { duration: 900, easing: EASE }));
   }, [fill, level, reduced]);
-  const waterStyle = useAnimatedStyle(() => ({ height: Math.max(0, fill.get()) * innerHeight * s }));
+  // Worklets run on the UI runtime and cannot call JS helpers such as `k`, so every size is computed here as a plain
+  // number on the JS side and captured by value.
+  const waterHeight = innerHeight * s;
+  const surfaceStart = -6 * s, surfaceSwing = 12 * s;
+  const bubbleARise = innerHeight * 0.7 * s, bubbleBRise = innerHeight * 0.55 * s;
+  const waterStyle = useAnimatedStyle(() => ({ height: Math.max(0, fill.get()) * waterHeight }));
   // The surface drifts side to side; the bubbles rise and fade. Both stop under Reduce Motion.
   const drift = useSharedValue(0);
   const bubbleA = useSharedValue(0), bubbleB = useSharedValue(0);
@@ -34,9 +39,9 @@ export function WaterBottle({ fraction, height = 176, animate = true }: { fracti
     bubbleA.set(withRepeat(withTiming(1, { duration: 3200, easing: EASE }), -1, false));
     bubbleB.set(withDelay(1200, withRepeat(withTiming(1, { duration: 3600, easing: EASE }), -1, false)));
   }, [animate, bubbleA, bubbleB, drift, reduced]);
-  const surfaceStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -k(6) + drift.get() * k(12) }] }));
-  const bubbleAStyle = useAnimatedStyle(() => ({ opacity: bubbleA.get() < 0.8 ? 0.7 : 0.7 * (1 - (bubbleA.get() - 0.8) / 0.2), transform: [{ translateY: -bubbleA.get() * k(innerHeight * 0.7) }] }));
-  const bubbleBStyle = useAnimatedStyle(() => ({ opacity: bubbleB.get() < 0.8 ? 0.6 : 0.6 * (1 - (bubbleB.get() - 0.8) / 0.2), transform: [{ translateY: -bubbleB.get() * k(innerHeight * 0.55) }] }));
+  const surfaceStyle = useAnimatedStyle(() => ({ transform: [{ translateX: surfaceStart + drift.get() * surfaceSwing }] }));
+  const bubbleAStyle = useAnimatedStyle(() => ({ opacity: bubbleA.get() < 0.8 ? 0.7 : 0.7 * (1 - (bubbleA.get() - 0.8) / 0.2), transform: [{ translateY: -bubbleA.get() * bubbleARise }] }));
+  const bubbleBStyle = useAnimatedStyle(() => ({ opacity: bubbleB.get() < 0.8 ? 0.6 : 0.6 * (1 - (bubbleB.get() - 0.8) / 0.2), transform: [{ translateY: -bubbleB.get() * bubbleBRise }] }));
 
   return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: k(GRID.width), height, alignItems: 'center' }}>
     {/* Ground shadow: soft, so the bottle sits in the room rather than floating. */}
