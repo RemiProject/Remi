@@ -3,9 +3,14 @@ import type { InventoryReadItem } from '../domain/backend-inventory-read-model';
 import { backendKitchenMessages } from '../i18n/backend-kitchen';
 import { homeUnitLabels } from '../i18n/home';
 import { inventoryMessages } from '../i18n/inventory';
+import { matchesSearch } from './search-text';
 
 export function backendFoodName(item: InventoryReadItem, language: 'en' | 'ar'): string {
   return language === 'ar' ? item.arabicName?.trim() || foodName(item.name, language) : item.name.charAt(0).toLocaleUpperCase('en') + item.name.slice(1);
+}
+/** Every name a kitchen item can be searched by, in both languages, whatever the app language. */
+export function backendFoodSearchNames(item: Pick<InventoryReadItem, 'name' | 'arabicName'>): string[] {
+  return [item.name, item.arabicName ?? '', foodName(item.name, 'ar')];
 }
 export function backendUnitLabel(item: InventoryReadItem, language: 'en' | 'ar'): string {
   if (item.unitId) return homeUnitLabels[language][item.unitId];
@@ -36,9 +41,9 @@ export function backendExpiryDays(item: InventoryReadItem, today: string): numbe
   if (!item.expirationDate || !today) return null;
   return (Date.parse(`${item.expirationDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000;
 }
+/** Search only filters here: the list keeps the sort the user picked (name or expiry). */
 export function backendKitchenView(items: readonly InventoryReadItem[], query: string, storage: string, sort: 'name' | 'expiry', priority: boolean, today: string, language: 'en' | 'ar') {
-  const term = query.trim().toLocaleLowerCase(language);
-  return items.filter(item => [item.name, backendFoodName(item, language)].some(name => name.toLocaleLowerCase(language).includes(term))
+  return items.filter(item => matchesSearch(backendFoodSearchNames(item), query)
     && (storage === 'all' || (item.storageId ?? item.backendStorageLocation) === storage)
     && (!priority || (backendExpiryDays(item, today) !== null && backendExpiryDays(item, today)! <= 3)))
     .sort((a, b) => (sort === 'expiry' ? (a.expirationDate ?? '9999').localeCompare(b.expirationDate ?? '9999') : 0)
