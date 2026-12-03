@@ -8,7 +8,7 @@ import { forgivingStreak, ringsFor, type Ring } from '@/domain/nutrition-rings';
 import { shiftDate, toDayTotals, type DayTotals } from '@/domain/nutrition-dashboard';
 import { useAuth } from '@/providers/auth-provider';
 import { useLanguage } from '@/providers/language-provider';
-import { kitchenRequest, todayKey } from '@/services/kitchen-api';
+import { kitchenRequest, operationKey, todayKey } from '@/services/kitchen-api';
 import { useRemyTheme } from '@/theme/provider';
 import { radii, spacing } from '@/theme/tokens';
 import { DataNotice, useKitchenData } from './connected-ui';
@@ -95,7 +95,7 @@ export default function BloomNutritionScreen() {
   const addWater = async () => {
     if (selectedDate !== today || loggingWater) return;
     setLoggingWater(true);
-    try { await kitchenRequest('mutation LogWater($input: LogHydrationInput!) { logHydration(input: $input) { id } }', { input: { amountMl: 250 } }); await state.reload(); } finally { setLoggingWater(false); }
+    try { await kitchenRequest('mutation LogWater($input: LogHydrationInputType!) { logHydration(input: $input) { id } }', { input: { amountMl: 250, drankAt: new Date().toISOString(), idempotencyKey: operationKey() } }); await state.reload(); } finally { setLoggingWater(false); }
   };
 
   if (ready && !user) return <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.lg }}>

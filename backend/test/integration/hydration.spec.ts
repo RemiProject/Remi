@@ -1,0 +1,129 @@
+import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import type { INestApplication } from '@nestjs/common';
+import { AppConfigService } from '@/platform/config/app-config.service.js';
+import { PrismaService } from '@/platform/db/prisma.service.js';
+
+// This suite creates, migrates, and destroys one loopback database. It never
+// uses the customer database and runs GraphQL through kitchen_runtime.
+const databaseName = `remi_hydration_test_${randomBytes(8).toString('hex')}`;
+const password = 'IntegrationOnly123!';
+let admin: pg.Pool;
+let fixtures: pg.Pool;
+let prisma: PrismaService;
+let app: INestApplication;
+let apiUrl: string;
+let databaseCreated = false;
+
+type GqlResult = { data?: Record<string, any>; errors?: Array<{ message: string; extensions: { code: string } }> };
+
+const errorCode = (r: GqlResult) => r.errors?.[0]?.extensions.code;
+
+beforeAll(async () => {
+  const source = process.env.DATABASE_URL_MIGRATOR || process.env.DATABASE_URL;
+  if (!source || process.env.NODE_ENV === 'production') throw new Error('Local migration credentials are required for the disposable integration database.');
+  const url = new URL(source);
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) throw new Error('Integration tests require a loopback PostgreSQL host.');
+  if (!/^remi_hydration_test_[a-f0-9]{16}$/.test(databaseName)) throw new Error('Unsafe test database name.');
+  admin = new pg.Pool({ connectionString: source, max: 1 });
+  await admin.query(`CREATE DATABASE "${databaseName}"`); databaseCreated = true;
+  url.pathname = `/${databaseName}`;
+  const dedicatedUrl = url.toString();
+  const env = { ...process.env, DATABASE_URL: dedicatedUrl, DATABASE_URL_MIGRATOR: dedicatedUrl };
+  execFileSync(process.execPath, ['scripts/migrate.mjs'], { env, stdio: 'pipe', timeout: 90_000 });
+  execFileSync(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'prisma/seed/reference.seed.ts'], { env, stdio: 'pipe', timeout: 30_000 });
+  fixtures = new pg.Pool({ connectionString: dedicatedUrl });
+  // The app itself connects as the restricted role; fixture assertions stay migrator-only.
+  url.searchParams.set('options', '-c role=kitchen_runtime');
+  const base = new AppConfigService().env;
+  const runtimeConfig = { env: { ...base, DATABASE_URL: url.toString(), NODE_ENV: 'test', EMAIL_VERIFICATION_REQUIRED: false, GRAPHQL_EMIT_SCHEMA: true, ENABLE_OUTBOX_POLLER: false, RUN_BACKGROUND_JOBS: false, S3_AUTO_CREATE_BUCKET: false, LOG_LEVEL: 'silent', MAIL_TEMPLATES_DIR: `${process.cwd()}/src/platform/mail/templates/emails` } } as AppConfigService;
+  prisma = new PrismaService(runtimeConfig); await prisma.$connect();
+  const { AppModule } = await import('../../dist/app.module.js');
+  const { AppConfigService: CompiledConfig } = await import('../../dist/platform/config/app-config.service.js');
+  const { PrismaService: CompiledPrisma } = await import('../../dist/platform/db/prisma.service.js');
+  const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(CompiledConfig).useValue(runtimeConfig).overrideProvider(CompiledPrisma).useValue(prisma).compile();
+  app = module.createNestApplication({ logger: false });
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  await app.listen(0, '127.0.0.1'); apiUrl = `${await app.getUrl()}/graphql`;
+});
+
+afterAll(async () => {
+  await app?.close(); await prisma?.$disconnect(); await fixtures?.end();
+  if (databaseCreated) await admin.query(`DROP DATABASE "${databaseName}"`);
+  await admin?.end();
+});
+
+async function gql(query: string, variables: Record<string, unknown> = {}, token?: string): Promise<GqlResult> {
+  const response = await fetch(apiUrl, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ query, variables }) });
+  return response.json() as Promise<GqlResult>;
+}
+
+async function account() {
+  const suffix = randomBytes(8).toString('hex'); const email = `${suffix}@hydration.invalid`;
+  const registration = await gql('mutation($input:RegisterInput!){register(input:$input){userId}}', { input: { email, username: `hydration_${suffix}`, name: 'Hydration Test', phoneNumber: '+201012345678', password, languageCode: 'en' } });
+  expect(registration.errors).toBeUndefined();
+  const login = await gql('mutation($input:LoginInput!){login(input:$input){accessToken}}', { input: { identifier: email, password } });
+  expect(login.errors).toBeUndefined();
+  return { userId: registration.data!.register.userId as string, token: login.data!.login.accessToken as string };
+}
+
+const log = (token: string, amountMl: number, drankAt: string, idempotencyKey: string) => gql('mutation($input:LogHydrationInputType!){logHydration(input:$input){id amountMl drankAt}}', { input: { amountMl, drankAt, idempotencyKey } }, token);
+const preference = (token: string, input: Record<string, unknown>) => gql('mutation($input:SetHydrationPreferenceInputType!){setHydrationPreference(input:$input){targetMl defaultAmountMl}}', { input }, token);
+
+describe('hydration API against a migrated database and kitchen_runtime', () => {
+  it('uses the restricted role, grants, RLS, and owner-scoped GraphQL requests', async () => {
+    expect((await prisma.$queryRaw<Array<{ role: string }>>`SELECT current_user AS role`)[0].role).toBe('kitchen_runtime');
+    expect((await fixtures.query(`SELECT has_table_privilege('kitchen_runtime','"HydrationPreference"','SELECT,INSERT,UPDATE,DELETE') AS allowed`)).rows[0].allowed).toBe(true);
+    expect((await fixtures.query(`SELECT relforcerowsecurity FROM pg_class WHERE oid='"HydrationPreference"'::regclass`)).rows[0].relforcerowsecurity).toBe(true);
+    const a = await account(); const b = await account(); const when = '2026-12-03T09:00:00.000Z';
+    const created = await log(a.token, 250, when, 'owner-a'); expect(created.errors).toBeUndefined();
+    const recordsB = await gql('query{hydrationRecords(from:"2026-12-03",to:"2026-12-03"){id}}', {}, b.token);
+    expect(recordsB.data!.hydrationRecords).toEqual([]);
+    const foreignDelete = await gql('mutation($id:String!){removeHydration(id:$id)}', { id: created.data!.logHydration.id }, b.token);
+    expect(foreignDelete.data!.removeHydration).toBe(false);
+  });
+
+  it('persists, partially updates, and clears optional preferences without crossing accounts', async () => {
+    const a = await account(); const b = await account();
+    expect((await preference(a.token, { targetMl: 2100, defaultAmountMl: 300 })).data!.setHydrationPreference).toEqual({ targetMl: 2100, defaultAmountMl: 300 });
+    expect((await preference(a.token, { targetMl: null })).data!.setHydrationPreference).toEqual({ targetMl: null, defaultAmountMl: 300 });
+    const readA = await gql('query{hydrationPreference{targetMl defaultAmountMl}}', {}, a.token);
+    const readB = await gql('query{hydrationPreference{targetMl defaultAmountMl}}', {}, b.token);
+    expect(readA.data!.hydrationPreference).toEqual({ targetMl: null, defaultAmountMl: 300 });
+    expect(readB.data!.hydrationPreference).toEqual({ targetMl: null, defaultAmountMl: null });
+  });
+
+  it('serializes matching concurrent retries, rejects conflicts, and permits distinct intentional glasses', async () => {
+    const a = await account(); const at = '2026-12-03T10:00:00.000Z';
+    const same = await Promise.all(Array.from({ length: 8 }, () => log(a.token, 250, at, 'same-logical-request')));
+    expect(same.every((r) => !r.errors)).toBe(true);
+    const ids = new Set(same.map((r) => r.data!.logHydration.id)); expect(ids.size).toBe(1);
+    expect((await fixtures.query('SELECT count(*)::int AS n FROM "HydrationRecord" WHERE "userId"=$1', [a.userId])).rows[0].n).toBe(1);
+    expect(errorCode(await log(a.token, 300, at, 'same-logical-request'))).toBe('IDEMPOTENCY_KEY_REUSED');
+    expect((await log(a.token, 250, '2026-12-03T10:01:00.000Z', 'second-glass')).errors).toBeUndefined();
+    expect((await fixtures.query('SELECT count(*)::int AS n FROM "HydrationRecord" WHERE "userId"=$1', [a.userId])).rows[0].n).toBe(2);
+  });
+
+  it('does not recreate a deleted/undone record when a delayed matching retry arrives', async () => {
+    const a = await account(); const at = '2026-12-03T11:00:00.000Z'; const key = 'undo-specific-record';
+    const created = await log(a.token, 400, at, key); const id = created.data!.logHydration.id as string;
+    expect((await gql('mutation($id:String!){removeHydration(id:$id)}', { id }, a.token)).data!.removeHydration).toBe(true);
+    expect(errorCode(await log(a.token, 400, at, key))).toBe('IDEMPOTENCY_KEY_COMPLETED');
+    expect((await fixtures.query('SELECT count(*)::int AS n FROM "HydrationRecord" WHERE "userId"=$1 AND id=$2', [a.userId, id])).rows[0].n).toBe(0);
+    expect((await fixtures.query('SELECT "recordId" FROM "HydrationWriteKey" WHERE "userId"=$1 AND key=$2', [a.userId, key])).rows[0].recordId).toBeNull();
+  });
+
+  it('rolls back a failed write atomically and a later retry with the same key succeeds', async () => {
+    const a = await account(); const at = '2026-12-03T12:00:00.000Z'; const key = 'forced-db-failure';
+    await fixtures.query(`CREATE FUNCTION hydration_test_fail_key() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.key='forced-db-failure' THEN RAISE EXCEPTION 'forced hydration key failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER hydration_test_fail BEFORE INSERT ON "HydrationWriteKey" FOR EACH ROW EXECUTE FUNCTION hydration_test_fail_key();`);
+    expect((await log(a.token, 500, at, key)).errors).toBeDefined();
+    expect((await fixtures.query('SELECT count(*)::int AS n FROM "HydrationRecord" WHERE "userId"=$1', [a.userId])).rows[0].n).toBe(0);
+    await fixtures.query('DROP TRIGGER hydration_test_fail ON "HydrationWriteKey"; DROP FUNCTION hydration_test_fail_key()');
+    const recovered = await log(a.token, 500, at, key); expect(recovered.errors).toBeUndefined();
+    expect((await fixtures.query('SELECT count(*)::int AS n FROM "HydrationRecord" WHERE "userId"=$1', [a.userId])).rows[0].n).toBe(1);
+  });
+});
