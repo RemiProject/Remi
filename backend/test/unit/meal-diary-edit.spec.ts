@@ -17,7 +17,7 @@ function harness(origin: 'AWAY' | 'UNKNOWN' | 'HOME', currentDate = '2026-06-01'
   const tx = {
     $queryRaw: vi.fn(async (strings: TemplateStringsArray) => {
       const sql = strings.join('?');
-      if (sql.includes('FOR UPDATE')) return [{ origin, oldDate: currentDate }];
+      if (sql.includes('FOR UPDATE')) return [{ origin, oldDate: currentDate, localDate: currentDate }];
       if (sql.includes('"localDate"')) return [{ localDate: nextDate }];
       if (sql.includes('FROM "Food"')) return [food];
       if (sql.includes('FROM "Meal" WHERE')) return [meal];
@@ -38,6 +38,11 @@ function harness(origin: 'AWAY' | 'UNKNOWN' | 'HOME', currentDate = '2026-06-01'
 }
 
 describe('updateDiaryMeal', () => {
+  it('reprojects the affected day after deleting a non-stock diary entry', async () => {
+    const h = harness('AWAY');
+    await expect(h.service.removeDiaryMeal('household', 'user', 'meal')).resolves.toBe(true);
+    expect(h.projected).toEqual([{ userId: 'user', date: '2026-06-01' }]);
+  });
   it('refuses kitchen (HOME) entries so stock is never reversed by an edit', async () => {
     const h = harness('HOME');
     await expect(h.service.updateDiaryMeal('household', 'user', 'meal', { mealType: 'LUNCH' })).rejects.toMatchObject({ code: 'HOME_MEAL_LOCKED' });

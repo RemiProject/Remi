@@ -56,7 +56,17 @@ export class MealLoggingService {
 
   /** Home meals consume stock, so removing them requires an inventory reversal workflow. Diary removal is intentionally limited to non-stock records. */
   removeDiaryMeal(householdId: string, userId: string, id: string) {
-    return this.transactions.run(async (tx) => (await tx.$queryRaw<Array<{ id: string }>>`DELETE FROM "Meal" WHERE "id"=${id}::uuid AND "householdId"=${householdId}::uuid AND "userId"=${userId}::uuid AND "origin" IN ('AWAY'::"ItemOrigin", 'UNKNOWN'::"ItemOrigin") RETURNING "id"`).length > 0, { householdId, userId });
+    return this.transactions.run(async (tx) => {
+      const [current] = await tx.$queryRaw<Array<{ localDate: string }>>`
+        SELECT (m."eatenAt" AT TIME ZONE u."timezone")::date::text AS "localDate"
+        FROM "Meal" m JOIN "User" u ON u."id"=m."userId"
+        WHERE m."id"=${id}::uuid AND m."householdId"=${householdId}::uuid AND m."userId"=${userId}::uuid
+          AND m."origin" IN ('AWAY'::"ItemOrigin", 'UNKNOWN'::"ItemOrigin") FOR UPDATE OF m`;
+      if (!current) return false;
+      await tx.$executeRaw`DELETE FROM "Meal" WHERE "id"=${id}::uuid AND "householdId"=${householdId}::uuid AND "userId"=${userId}::uuid`;
+      await projectDay(tx, userId, current.localDate);
+      return true;
+    }, { householdId, userId });
   }
 
   /**
