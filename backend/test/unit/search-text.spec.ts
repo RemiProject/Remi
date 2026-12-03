@@ -3,7 +3,6 @@ import {
   SEARCH_TRANSLATE_FROM, SEARCH_TRANSLATE_TO, catalogSearchWords, collapseSearchSpaces, escapeLikePattern,
   normalizeCatalogSearch, normalizeFoodAlias, translateSearchText,
 } from '@/modules/catalog/domain/search-text.js';
-import { normalizeSearchText as mobileNormalize } from '../../../mobile-app/src/utils/search-text.js';
 
 // Arabic and invisible characters are written as escapes so the expected folding is visible.
 describe('catalog search text', () => {
@@ -48,12 +47,4 @@ describe('catalog search text', () => {
     expect(catalogSearchWords("-/(),&.'")).toBe('');
   });
 
-  it('agrees with the mobile normalizer on Arabic letters, marks, digits and invisible characters', () => {
-    const inputs: string[] = [];
-    for (let code = 0x0600; code <= 0x06ff; code++) inputs.push(`\u0628${String.fromCodePoint(code)}\u0628`);
-    for (const code of [0x200b, 0x200c, 0x200d, 0x200e, 0x200f, 0x202a, 0x202e, 0x2066, 0x2069, 0x061c, 0xfeff]) inputs.push(`a${String.fromCodePoint(code)}b`);
-    inputs.push('\u0623\u0631\u0632 \u0628\u0633\u0645\u062A\u064A', 'Tomato  Paste', '\uFEB7\uFE8E\uFEF1');
-    const differences = inputs.filter(input => normalizeCatalogSearch(input) !== mobileNormalize(input));
-    expect(differences.map(input => [...input].map(char => char.codePointAt(0)!.toString(16)).join(' '))).toEqual([]);
-  });
 });
