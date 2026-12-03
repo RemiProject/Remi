@@ -17,6 +17,7 @@ import { getAuth } from '@/services/auth';
 import { BackendAddFoodStore, catalogChoiceName } from '@/services/backend-add-food';
 import { isSignedOutError } from '@/services/auth-validation';
 import { feedback } from '@/services/feedback';
+import { StudioHeader, StudioPanel, StudioSection } from '@/components/add-studio/add-studio-ui';
 
 export default function BackendAddFoodScreen() {
   const { user, busy, ready } = useAuth();
@@ -58,8 +59,11 @@ function BackendAddFoodForm() {
   const error = state.error as { codes?: string[] } | null;
   const message = isSignedOutError(error) ? t.signedOut : error?.codes?.includes('EMAIL_NOT_VERIFIED') ? t.verify
     : error?.codes?.includes('FORBIDDEN') ? t.forbidden : t.saveError;
-  return <Screen rtl={language === 'ar'}>
-    <PageHeader title={f.add} action={<Button label={f.cancel} variant="text" disabled={saving} onPress={() => router.replace('/kitchen')} />} />
+  const rtl = language === 'ar';
+  return <Screen rtl={rtl} contentGap={16}>
+    <StudioHeader title={rtl ? 'أضف مكوّناً' : 'Add an ingredient'} action="cancel" actionLabel={f.cancel} onAction={() => router.canGoBack() ? router.back() : router.replace('/kitchen')} rtl={rtl} />
+    <StudioPanel tone="blue"><AppText style={{ fontSize: 18, fontWeight: '600' }}>{rtl ? 'أضف طعاماً إلى مطبخك' : 'Add food to your kitchen'}</AppText><AppText variant="caption" muted>{rtl ? 'ابحث أولاً، ثم اختر الكمية والتخزين.' : 'Search first, then choose quantity and storage.'}</AppText></StudioPanel>
+    <StudioSection title={rtl ? 'المكوّن' : 'Ingredient'}>
     <FormField label={`${t.search} *`} value={draft.search} editable={!saving} onChangeText={value => store.change('search', value)} error={errors.food && t.choose} autoCorrect={false} />
     {draft.food && <Card><AppText variant="caption" muted>{t.selected}</AppText><AppText>{catalogChoiceName(draft.food, language)}</AppText></Card>}
     {state.searchStatus === 'loading' && <AppText accessibilityLiveRegion="polite">{t.searching}</AppText>}
@@ -67,15 +71,19 @@ function BackendAddFoodForm() {
     {state.searchStatus === 'error' && <Card><AppText accessibilityRole="alert">{t.searchError}</AppText><Button label={backendKitchenMessages[language].retry} disabled={saving} onPress={() => { void store.search(); }} /></Card>}
     {state.results.length > 0 && <Card style={{ padding: 0 }}>{state.results.map(food => <ActionRow key={food.id} title={catalogChoiceName(food, language)} disabled={saving} rtl={language === 'ar'} onPress={() => store.select(food)} />)}</Card>}
     {state.cursor && <Button label={t.more} variant="text" disabled={saving || state.searchStatus === 'loading'} onPress={() => { void store.search(true); }} />}
+    </StudioSection>
+    <StudioSection title={rtl ? 'الكمية والوحدة' : 'Quantity and unit'}>
     <FormField label={`${f.quantity} *`} value={draft.quantity} editable={!saving} keyboardType="decimal-pad" inputDirection="ltr" onChangeText={value => store.change('quantity', value)} error={errors.quantity && t.quantity} hint={t.numericHint} />
     <FieldGroup label={`${f.unit} *`} error={errors.unit && t.required}><View style={uiStyles.wrap}>
       {unitOptions.filter(unit => unit.id !== 'packs').map(unit => <Chip key={unit.id} label={homeUnitLabels[language][unit.id]} selected={draft.unit === unit.id} disabled={saving} onPress={() => store.change('unit', unit.id)} />)}
     </View></FieldGroup>
+    </StudioSection><StudioSection title={rtl ? 'مكان التخزين' : 'Storage location'}>
     <FieldGroup label={`${f.storage} *`} error={errors.storage && t.required}><View style={uiStyles.wrap}>
       {storageOptions.map(storage => <Chip key={storage.id} label={inventoryMessages[language][storage.id]} selected={draft.storage === storage.id} disabled={saving} onPress={() => store.change('storage', storage.id)} />)}
-    </View></FieldGroup>
+    </View></FieldGroup></StudioSection>
+    <StudioSection title={rtl ? 'تواريخ اختيارية' : 'Optional dates'}>
     <FormField label={f.purchase} value={draft.purchaseDate} editable={!saving} inputDirection="ltr" placeholder="YYYY-MM-DD" autoCorrect={false} onChangeText={value => store.change('purchaseDate', value)} error={errors.purchaseDate && t.date} hint={t.purchaseHint} />
-    <FormField label={f.expiration} value={draft.expiryDay} editable={!saving} inputDirection="ltr" placeholder="YYYY-MM-DD" autoCorrect={false} onChangeText={value => store.change('expiryDay', value)} error={errors.expiryDay && (errors.expiryDay === 'dateOrder' ? t.dateOrder : t.date)} hint={t.datesHint} />
+    <FormField label={f.expiration} value={draft.expiryDay} editable={!saving} inputDirection="ltr" placeholder="YYYY-MM-DD" autoCorrect={false} onChangeText={value => store.change('expiryDay', value)} error={errors.expiryDay && (errors.expiryDay === 'dateOrder' ? t.dateOrder : t.date)} hint={t.datesHint} /></StudioSection>
     {state.error !== null && <AppText accessibilityRole="alert">{message}</AppText>}
     {completionError && <AppText accessibilityRole="alert">{backendKitchenMessages[language].error}</AppText>}
     <Button label={saving ? f.saving : f.save} disabled={saving} onPress={() => { void save(); }} />
