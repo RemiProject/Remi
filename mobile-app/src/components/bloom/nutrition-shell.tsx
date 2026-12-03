@@ -27,10 +27,10 @@ export function NutritionHeader({ streakDays, standalone = false, children }: { 
     <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 10 }}>
       <View style={{ flex: 1, minWidth: 0, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
         <AppText accessibilityRole="header" numberOfLines={1} style={{ fontSize: 26, lineHeight: 32, fontWeight: '600', color: palette.text, flexShrink: 1 }}>{t('Nutrition', 'التغذية')}</AppText>
-        {streakDays > 0 && <View accessibilityLabel={streakLabel} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: BLOOM_RADIUS.pill, backgroundColor: palette.surfaceSoft }}>
+        <View accessibilityLabel={streakLabel} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: BLOOM_RADIUS.pill, backgroundColor: palette.surfaceSoft }}>
           <FlameArt size={16} />
           <AppText variant="caption" numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, fontWeight: '500', color: palette.text }}>{streakDays.toLocaleString(language)}</AppText>
-        </View>}
+        </View>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={t('My Health', 'صحتي')} onPress={() => router.push('/health')} hitSlop={6}
         style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: BLOOM.yellow, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.96 : 1 }],

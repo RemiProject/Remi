@@ -20,6 +20,7 @@ export function WaterBottle({ fraction, height = 176, animate = true, decorative
   const bodyTop = 26, bodyHeight = 146, inset = 4;
   const innerHeight = bodyHeight - inset * 2;
   const level = fraction === null ? (decorative ? 0.28 : 0) : Math.max(0, Math.min(1, fraction));
+  const hasWater = level > 0;
   const fill = useSharedValue(0);
   useEffect(() => {
     fill.set(reduced ? level : withTiming(level, { duration: 900, easing: EASE }));
@@ -52,7 +53,7 @@ export function WaterBottle({ fraction, height = 176, animate = true, decorative
     {/* Glass body. */}
     <View style={{ position: 'absolute', top: k(bodyTop), left: k(6), width: k(84), height: k(bodyHeight), borderRadius: k(28), backgroundColor: 'rgba(255,255,255,0.42)', borderWidth: Math.max(1.5, k(2)), borderColor: 'rgba(117,185,232,0.72)', overflow: 'hidden' }}>
       {/* Water: a blue column that rises to the level, with a soft top line. */}
-      <Animated.View style={[{ position: 'absolute', left: k(inset), right: k(inset), bottom: k(inset), borderBottomLeftRadius: k(24), borderBottomRightRadius: k(24), borderTopLeftRadius: k(6), borderTopRightRadius: k(6), backgroundColor: BLOOM.water, opacity: 0.78, overflow: 'visible' }, waterStyle]}>
+      {hasWater && <Animated.View style={[{ position: 'absolute', left: k(inset), right: k(inset), bottom: k(inset), borderBottomLeftRadius: k(24), borderBottomRightRadius: k(24), borderTopLeftRadius: k(6), borderTopRightRadius: k(6), backgroundColor: BLOOM.water, opacity: 0.78, overflow: 'visible' }, waterStyle]}>
         <Animated.View style={[{ position: 'absolute', top: -k(7), left: 0, width: k(120), height: k(14) }, surfaceStyle]}>
           <Svg width={k(120)} height={k(14)} viewBox="0 0 120 14" preserveAspectRatio="none">
             <Path d="M0 7 C10 1 20 1 30 7 S50 13 60 7 S80 1 90 7 S110 13 120 7 L120 14 L0 14Z" fill={BLOOM.water} fillOpacity={0.95} />
@@ -61,7 +62,7 @@ export function WaterBottle({ fraction, height = 176, animate = true, decorative
         </Animated.View>
         <Animated.View style={[{ position: 'absolute', left: k(14), bottom: k(12), width: k(6), height: k(6), borderRadius: k(3), backgroundColor: '#FFFFFF' }, bubbleAStyle]} />
         <Animated.View style={[{ position: 'absolute', left: k(44), bottom: k(10), width: k(4), height: k(4), borderRadius: k(2), backgroundColor: '#FFFFFF' }, bubbleBStyle]} />
-      </Animated.View>
+      </Animated.View>}
       {/* Reflections: a long soft highlight on the left and a short one on the right. */}
       <View style={{ position: 'absolute', left: k(10), top: k(14), width: k(8), height: k(bodyHeight - 40), borderRadius: k(4), backgroundColor: '#FFFFFF', opacity: 0.6 }} />
       <View style={{ position: 'absolute', right: k(9), top: k(24), width: k(4), height: k(34), borderRadius: k(2), backgroundColor: '#FFFFFF', opacity: 0.45 }} />

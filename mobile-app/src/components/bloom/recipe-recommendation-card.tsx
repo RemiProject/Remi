@@ -51,6 +51,7 @@ export function RecipeRecommendationCard({ sample }: { sample?: KitchenRecipePic
   // `sample` lets the visual preview render a known recipe without a server; the app itself never passes it.
   const state = sample === undefined ? live : { ...live, data: { pick: sample } };
   const [showMissing, setShowMissing] = useState(false);
+  const [imageHeight, setImageHeight] = useState(0);
   const pick = state.data?.pick ?? null;
   const loaded = state.data !== null;
   const nutrition = pick?.recipe.nutrition ?? null;
@@ -73,15 +74,15 @@ export function RecipeRecommendationCard({ sample }: { sample?: KitchenRecipePic
     </View>}
     {pick && <View style={{ borderRadius: BLOOM_RADIUS.card, overflow: 'hidden', backgroundColor: palette.surface, boxShadow: palette.dark ? 'none' : '0 10px 26px rgba(23,35,63,0.07)' } as object}>
       {/* A large photograph across the card, with the prep time pinned over its corner. */}
-      <View style={{ width: '100%', height: 176, backgroundColor: palette.surfaceSoft }}>
-        <RecipeArt id={pick.recipe.id} name={pick.recipe.name} width="100%" height={176} radius={0} uri={pick.recipe.imageUrl} />
+      <View style={{ width: '100%', aspectRatio: 16 / 9, flexShrink: 0, position: 'relative', backgroundColor: palette.surfaceSoft }} onLayout={event => setImageHeight(Math.round(event.nativeEvent.layout.height))}>
+        {imageHeight > 0 && <RecipeArt id={pick.recipe.id} name={pick.recipe.name} width="100%" height={imageHeight} radius={0} uri={pick.recipe.imageUrl} />}
         <View accessibilityLabel={prepLabel} style={{ position: 'absolute', top: 12, left: ar ? undefined : 12, right: ar ? 12 : undefined, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: BLOOM_RADIUS.pill, backgroundColor: 'rgba(255,255,255,0.94)' }}>
           <Icon name="clock" size={14} color={BLOOM.navy} />
           <AppText variant="caption" style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: BLOOM.navy }}>{prepLabel}</AppText>
         </View>
       </View>
 
-      <View style={{ padding: 16, gap: 12 }}>
+      <View style={{ position: 'relative', flexShrink: 0, padding: 16, gap: 12, backgroundColor: palette.surface }}>
         <AppText accessibilityRole="header" numberOfLines={2} style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: palette.text }}>{name}</AppText>
 
         {nutrition ? <View style={{ gap: 6 }}>

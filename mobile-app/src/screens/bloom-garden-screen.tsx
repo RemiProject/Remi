@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, G } from 'react-native-svg';
@@ -85,7 +85,7 @@ function Medal({ award, title, note, ar }: { award: Award; title: string; note: 
           </G>
         </>}
       </Svg>
-      <View style={{ opacity: award.earned ? 1 : 0.45 }}>
+      <View style={{ opacity: award.earned ? 1 : 0.82 }}>
         <Icon name={award.icon} size={24} color={award.earned ? onTint : palette.lockedInk} />
       </View>
       {award.earned ? <View style={{ position: 'absolute', right: 0, bottom: 2, width: 20, height: 20, borderRadius: 10, backgroundColor: BLOOM.navy, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: palette.surface }}>
@@ -112,6 +112,7 @@ export function BloomGardenPanel({ state }: { state: KitchenState<BloomData> }) 
   const today = todayKey();
   const userId = user?.id;
   const [scope, setScope] = useState<'daily' | 'weekly'>('daily');
+  const journeyRef = useRef<ScrollViewInstance>(null);
 
   // undefined while the stored record loads; null when this account has no stage recorded on this device yet.
   const [stored, setStored] = useState<number | null | undefined>(undefined);
@@ -188,7 +189,7 @@ export function BloomGardenPanel({ state }: { state: KitchenState<BloomData> }) 
           <AppText variant="label" style={{ color: palette.text }}>{t('Growth journey', 'رحلة النمو')}</AppText>
           <AppText variant="caption" muted>{stage < GARDEN_STAGE_COUNT ? t(`Next: level ${number((STAGE_FIRST_LEVEL as readonly number[])[stage] ?? 12)}`, `التالي: المستوى ${number((STAGE_FIRST_LEVEL as readonly number[])[stage] ?? 12)}`) : t('All stages reached', 'اكتملت كل المراحل')}</AppText>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8, paddingVertical: 2 }}>
+        <ScrollView ref={journeyRef} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => journeyRef.current?.scrollTo({ x: Math.max(0, (stage - 1) * 72), animated: false })} contentContainerStyle={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8, paddingVertical: 2 }}>
           {Array.from({ length: GARDEN_STAGE_COUNT }, (_, index) => {
             const journeyStage = (index + 1) as GardenStage; const current = journeyStage === stage; const unlockedStage = journeyStage <= stage;
             return <View key={journeyStage} accessibilityLabel={`${stageName(journeyStage)}, ${t(`level ${STAGE_FIRST_LEVEL[index]}`, `المستوى ${number(STAGE_FIRST_LEVEL[index])}`)}`} style={{ flex: 1, minWidth: 0, gap: 4, alignItems: 'center' }}>

@@ -103,7 +103,7 @@ function EnergyGauge({ progress, size = 92 }: { progress: number; size?: number 
 
 /** Energy and Hydration side by side. Equal widths, one clear number each, and no invented goal anywhere. */
 export function BentoPair({ children }: { children: React.ReactNode }) {
-  return <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>{children}</View>;
+  return <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>{children}</View>;
 }
 
 export function EnergyCard({ calories, target, protein, carbs, fat, logged }: { calories: number; target: number | null; protein: number; carbs: number; fat: number; logged: boolean }) {
@@ -111,7 +111,7 @@ export function EnergyCard({ calories, target, protein, carbs, fat, logged }: { 
   const t = (en: string, arabic: string) => ar ? arabic : en;
   const number = numberFormat(language);
   const progress = target ? calories / target : 0;
-  return <View style={{ flex: 1, minWidth: 0, borderRadius: BLOOM_RADIUS.card, padding: 14, gap: 8, backgroundColor: palette.surfaceSoft }}>
+  return <View style={{ flex: 1, minWidth: 0, minHeight: 252, borderRadius: BLOOM_RADIUS.card, padding: 14, gap: 8, justifyContent: 'space-between', backgroundColor: palette.surfaceSoft }}>
     <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
       <AppText variant="caption" muted numberOfLines={1}>{t('Energy', 'الطاقة')}</AppText>
       <FlameArt size={30} />
@@ -142,7 +142,7 @@ export function HydrationCard({ totalMl, targetMl, quickAmount, busy, onQuickAdd
   const t = (en: string, arabic: string) => ar ? arabic : en;
   const number = numberFormat(language);
   const fraction = targetMl ? Math.min(1, totalMl / targetMl) : null;
-  return <View style={{ flex: 1, minWidth: 0, borderRadius: BLOOM_RADIUS.card, backgroundColor: palette.waterSurface, overflow: 'hidden' }}>
+  return <View style={{ flex: 1, minWidth: 0, minHeight: 252, borderRadius: BLOOM_RADIUS.card, backgroundColor: palette.waterSurface, overflow: 'hidden' }}>
     <Pressable accessibilityRole="button" accessibilityLabel={t(`Hydration, ${number(totalMl)} millilitres logged. Open hydration details`, `الترطيب، ${number(totalMl)} مل. افتح التفاصيل`)} onPress={() => router.push('/hydration')}
       style={{ padding: 14, gap: 8, flex: 1 }}>
       <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>

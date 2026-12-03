@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
+import Svg, { Circle, G } from 'react-native-svg';
 import { AppText, Button, useBottomNavigationInset } from '@/components/ui/core';
 import { Icon } from '@/components/ui/icon';
 import { EmptyChartArt } from '@/components/bloom/bloom-art';
@@ -188,13 +189,13 @@ export function BloomProgressPanel({ state }: { state: KitchenState<BloomData> }
         <AppText variant="heading" style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: palette.text }}>{t('This week', 'هذا الأسبوع')}</AppText>
         <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
           {view.week.map(day => {
-            const barHeight = day.logged ? Math.max(12, (day.meals / 4) * 72) : 0;
+            const radius = 13, circumference = 2 * Math.PI * radius, fraction = Math.min(1, day.meals / 4);
             return <View key={day.date} accessible accessibilityLabel={`${dayLabel(day.date, { weekday: 'long' })}: ${day.logged ? t(`${number(day.meals)} meals`, `${number(day.meals)} وجبات`) : t('not logged', 'غير مسجّل')}`} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-              <View style={{ height: 72, width: '100%', alignItems: 'center', justifyContent: 'flex-end' }}>
-                {day.logged
-                  ? <View style={{ width: 20, height: barHeight, borderRadius: 10, backgroundColor: day.date === today ? BLOOM.cobalt : BLOOM.green }} />
-                  : <View style={{ width: 8, height: 8, borderRadius: 4, borderWidth: 1.5, borderColor: palette.subtle }} />}
-              </View>
+              <Svg width={36} height={36} viewBox="0 0 36 36">
+                <Circle cx={18} cy={18} r={radius} fill="none" stroke={palette.hairline} strokeWidth={4} />
+                {day.logged && <G x={18} y={18} rotation={-90}><Circle r={radius} fill="none" stroke={day.date === today ? BLOOM.cobalt : BLOOM.green} strokeWidth={4} strokeLinecap="round" strokeDasharray={`${circumference * fraction} ${circumference}`} /></G>}
+                {!day.logged && <Circle cx={18} cy={18} r={2} fill={palette.subtle} />}
+              </Svg>
               <AppText variant="caption" muted style={{ fontSize: 11, lineHeight: 14 }}>{dayLabel(day.date, { weekday: 'narrow' })}</AppText>
             </View>;
           })}
