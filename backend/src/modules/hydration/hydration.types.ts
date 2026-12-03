@@ -13,6 +13,11 @@ export class HydrationDayType {
   @Field() date!: string;
   @Field(() => Int) totalMl!: number;
 }
+@InputType()
+export class UpdateHydrationInputType {
+  @Field(() => Int) @IsInt() @Min(1) @Max(5000) amountMl!: number;
+  @Field(() => Date, { nullable: true }) @IsOptional() @IsDate() drankAt?: Date;
+}
 
 @InputType()
 export class LogHydrationInputType {
