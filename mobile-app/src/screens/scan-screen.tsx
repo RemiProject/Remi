@@ -15,6 +15,7 @@ import { matchReceiptItems, receiveReceipt } from '@/services/receipt-api';
 import { useRemyTheme } from '@/theme/provider';
 import { radii, spacing } from '@/theme/tokens';
 import { IntakeShell, intakeError } from './intake-shell';
+import { StudioPanel } from '@/components/add-studio/add-studio-ui';
 
 type Phase = { name: 'scanning' } | { name: 'looking'; code: string } | { name: 'found'; product: BarcodeProduct } | { name: 'missing'; code: string } | { name: 'done'; text: string };
 
@@ -66,10 +67,10 @@ function ScanBody() {
   };
   const valid = /^\d+(?:\.\d{1,3})?$/.test(amount.trim()) && Number(amount) > 0;
 
-  if (phase.name === 'done') return <Card style={{ gap: spacing.md }}>
+  if (phase.name === 'done') return <StudioPanel tone="mint">
     <AppText variant="heading" accessibilityLiveRegion="polite">{phase.text}</AppText>
     <View style={uiStyles.wrap}><Button label={c('Scan another', 'مسح منتج آخر')} onPress={again} /><Button label={c('Done', 'تم')} variant="secondary" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} /></View>
-  </Card>;
+  </StudioPanel>;
 
   if (phase.name === 'found') {
     const { product } = phase; const label = product.label;

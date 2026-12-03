@@ -22,6 +22,7 @@ import LocalReceiptScreen from './receipt-screen';
 import { isBackendInventoryEnabled } from '@/services/inventory-feature';
 import { IntakeShell, intakeError } from './intake-shell';
 import { feedback } from '@/services/feedback';
+import { StudioPanel } from '@/components/add-studio/add-studio-ui';
 
 type Language = 'en' | 'ar';
 // The app edits these three; room temperature is Pantry.
@@ -98,16 +99,16 @@ function ReceiptBody() {
   });
   const restart = () => { setAddedSoFar(0); setPhase({ name: 'capture' }); setLines([]); setPhotoRef(undefined); setTyped(''); setShowTyped(false); setNotice(''); setError(''); };
 
-  if (phase.name === 'done') return <Card style={{ gap: spacing.md }}>
+  if (phase.name === 'done') return <StudioPanel tone="mint">
     <AppText variant="heading" accessibilityLiveRegion="polite">{phase.replayed ? t.alreadyAdded : t.added(phase.added)}</AppText>
     <View style={uiStyles.wrap}><Button label={t.openKitchen} onPress={() => router.replace('/kitchen')} /><Button label={t.another} variant="secondary" onPress={restart} /></View>
-  </Card>;
+  </StudioPanel>;
 
   if (phase.name === 'review') return <ReviewView parse={phase.parse} lines={lines} setLines={setLines} busy={busy !== ''} adding={busy === 'adding'} error={error} notice={notice} language={language} onAdd={() => { void add(); }} onRestart={restart} />;
 
   const ar = language === 'ar';
   return <>
-    <AppText muted>{t.intro}</AppText>
+    <StudioPanel tone="blue"><AppText variant="heading">{ar ? 'التقط الإيصال ثم راجع كل سطر' : 'Capture it, then review every line'}</AppText><AppText muted>{t.intro}</AppText></StudioPanel>
     <FoodPhotoField label={t.photo} note={t.photoNote} photoRef={photoRef} onChange={ref => { setPhotoRef(ref); setNotice(''); setUploadedRef(''); }} disabled={busy !== ''} onBusy={setPicking} />
     <View style={uiStyles.wrap}>
       <Button label={busy === 'reading' ? t.reading : busy === 'matching' ? t.matching : t.read} disabled={!photoRef || busy !== '' || picking} onPress={() => { void read(); }} />
