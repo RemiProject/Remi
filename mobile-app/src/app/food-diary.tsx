@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { AppText, Button, Card, Chip, PageHeader, SectionHeader, useBottomNavigationInset } from '@/components/ui/core';
+import { AppText, Button, Chip, useBottomNavigationInset } from '@/components/ui/core';
 import { FormField } from '@/components/ui/form-field';
 import { useLanguage } from '@/providers/language-provider';
 import { useRemyTheme } from '@/theme/provider';
 import { spacing } from '@/theme/tokens';
 import { kitchenRequest, shiftDay, todayKey } from '@/services/kitchen-api';
 import { DataNotice, useAction, useKitchenData } from '@/screens/connected-ui';
+import { Icon } from '@/components/ui/icon';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { BLOOM, useBloomPalette } from '@/components/bloom/bloom-theme';
 
 type Item = { foodId: string; foodName: string; quantity: string; unit: string; calories: string | null; proteinG: string | null; carbsG: string | null; fatG: string | null };
 type Meal = { id: string; mealType: MealType; origin: 'HOME' | 'AWAY' | 'UNKNOWN'; name: string | null; eatenAt: string; items: Item[] };
@@ -38,6 +41,7 @@ export default function FoodDiary() {
   const { language } = useLanguage();
   const ar = language === 'ar';
   const { colors } = useRemyTheme();
+  const bloom = useBloomPalette();
   const bottom = useBottomNavigationInset();
   const t = (en: string, arabic: string) => ar ? arabic : en;
   const number = (value: number, digits = 0) => value.toLocaleString(language, { maximumFractionDigits: digits });
@@ -95,26 +99,38 @@ export default function FoodDiary() {
 
   const originLabel = (origin: Meal['origin']) => origin === 'AWAY' ? t('Eaten away', 'طعام خارج المنزل') : origin === 'UNKNOWN' ? t('Source unknown', 'مصدر غير معروف') : t('From your kitchen', 'من مطبخك');
 
-  return <View style={{ flex: 1, backgroundColor: colors.background }}>
+  return <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: bloom.background }}>
     <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: bottom + spacing.xl, gap: spacing.lg, direction: ar ? 'rtl' : 'ltr' }}>
-      <PageHeader title={t('Food Diary', 'سجل الطعام')} back={<Button variant="text" label={t('Back', 'رجوع')} onPress={() => router.back()} rtl={ar} />} />
+      <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Back', 'رجوع')} onPress={() => router.back()} hitSlop={8} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: bloom.surface }}>
+          <Icon name="back" size={20} color={bloom.text} rtl={ar} />
+        </Pressable>
+        <AppText accessibilityRole="header" style={{ fontSize: 22, lineHeight: 28, fontWeight: '600', color: bloom.text }}>{t('Food Diary', 'سجل الطعام')}</AppText>
+        <View style={{ width: 44 }} />
+      </View>
       <View style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-        <Button variant="secondary" label={t('Previous', 'السابق')} onPress={() => setDate(shiftDay(date, -1))} rtl={ar} />
-        <AppText variant="heading" accessibilityLiveRegion="polite" style={{ flexShrink: 1, textAlign: 'center' }}>{dayLabel}</AppText>
-        <Button variant="secondary" label={t('Next', 'التالي')} disabled={date >= today} onPress={() => setDate(shiftDay(date, 1))} rtl={ar} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Previous day', 'اليوم السابق')} onPress={() => setDate(shiftDay(date, -1))} hitSlop={6} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: bloom.surface }}>
+          <Icon name="chevron" size={18} color={bloom.text} rtl={!ar} />
+        </Pressable>
+        <AppText variant="label" accessibilityLiveRegion="polite" style={{ flexShrink: 1, textAlign: 'center', color: bloom.text, fontSize: 16 }}>{dayLabel}</AppText>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Next day', 'اليوم التالي')} disabled={date >= today} onPress={() => setDate(shiftDay(date, 1))} hitSlop={6} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: bloom.surface, opacity: date >= today ? 0.4 : 1 }}>
+          <Icon name="chevron" size={18} color={bloom.text} rtl={ar} />
+        </Pressable>
       </View>
       <DataNotice {...state} />
       {action.message && <AppText accessibilityLiveRegion="polite" style={{ color: colors.successText }}>{action.message}</AppText>}
       {action.busy && <AppText accessibilityLiveRegion="polite" muted>{t('Saving…', 'جارٍ الحفظ…')}</AppText>}
 
       {state.data && groups.map(group => <View key={group.type.key} style={{ gap: spacing.sm }}>
-        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <SectionHeader title={t(group.type.en, group.type.ar)} />
-          <Pressable accessibilityRole="button" accessibilityLabel={t(`Add to ${group.type.en}`, `أضف إلى ${group.type.ar}`)} disabled={action.busy} onPress={() => router.push({ pathname: '/quick-log', params: { meal: group.type.key } })}>
-            <AppText variant="label" style={{ color: colors.primary }}>+ {t('Add', 'إضافة')}</AppText>
+        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <AppText style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: bloom.text, flexShrink: 1 }}>{t(group.type.en, group.type.ar)}</AppText>
+          <Pressable accessibilityRole="button" accessibilityLabel={t(`Add to ${group.type.en}`, `أضف إلى ${group.type.ar}`)} disabled={action.busy} onPress={() => router.push({ pathname: '/quick-log', params: { meal: group.type.key } })}
+            style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: bloom.surfaceSoft }}>
+            <Icon name="add" size={14} color={BLOOM.cobalt} />
+            <AppText variant="label" style={{ color: BLOOM.cobalt, fontSize: 14 }}>{t('Add', 'إضافة')}</AppText>
           </Pressable>
         </View>
-        {group.meals.length ? <Card style={{ padding: 0, gap: 0 }}>{group.meals.map(meal => {
+        {group.meals.length ? <View style={{ borderRadius: 24, backgroundColor: bloom.surface, overflow: 'hidden' }}>{group.meals.map(meal => {
           const kcal = total(meal.items, 'calories'), protein = total(meal.items, 'proteinG');
           const editable = meal.origin !== 'HOME';
           const isEditing = draft?.id === meal.id;
@@ -144,8 +160,8 @@ export default function FoodDiary() {
               <Button variant="text" label={t('Cancel', 'إلغاء')} disabled={action.busy} onPress={() => { setDraft(null); setDraftError(null); }} rtl={ar} />
             </View>}
           </View>;
-        })}</Card> : <Card><AppText muted>{t('Nothing logged in this meal yet.', 'لم تُسجّل وجبات هنا بعد.')}</AppText></Card>}
+        })}</View> : <View style={{ borderRadius: 24, backgroundColor: bloom.surface, padding: spacing.lg }}><AppText muted>{t('Nothing logged in this meal yet.', 'لم تُسجّل وجبات هنا بعد.')}</AppText></View>}
       </View>)}
     </ScrollView>
-  </View>;
+  </SafeAreaView>;
 }

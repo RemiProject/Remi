@@ -13,20 +13,22 @@ import { FormField } from '@/components/ui/form-field';
 import { addFoodQuantity } from '@/services/backend-add-food';
 import { kitchenRequest, operationKey, searchFoods, shiftDay, todayKey, type CatalogFood, type NutritionDay, type Profile } from '@/services/kitchen-api';
 import { ConnectedScreen, DataNotice, Feedback, useAction, useCopy, useKitchenData, useKitchenIdentity } from './connected-ui';
+import { useBloomPalette } from '@/components/bloom/bloom-theme';
 
 const profileFields = 'dietaryPreferences profile { heightCm weightKg birthDate gender activityLevel } goal { goalType calorieTarget proteinTargetG targetWeightKg } allergies { foodId foodName severity } healthConditions { healthConditionId name status }';
 type HydrationPreference = { targetMl: number | null; defaultAmountMl: number | null };
 
 export function ConnectedHealthScreen({ embedded = false }: { embedded?: boolean }) { const identity = useKitchenIdentity(); return <HealthContent key={identity} embedded={embedded} />; }
 
-/** Small titled group; each group is one card so the screen reads as clear, compact sections. */
+/** Small titled group; each group is one soft surface, so the screen reads as clear, compact sections. */
 function Group({ title, caption, children }: { title: string; caption?: string; children: React.ReactNode }) {
+  const bloom = useBloomPalette();
   return <View style={{ gap: 8 }}>
-    <SectionHeader title={title} />
-    <Card style={{ gap: 10 }}>
+    <AppText style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: bloom.text, paddingHorizontal: 2 }}>{title}</AppText>
+    <View style={{ borderRadius: 24, padding: 16, gap: 10, backgroundColor: bloom.surface }}>
       {caption ? <AppText variant="caption" muted>{caption}</AppText> : null}
       {children}
-    </Card>
+    </View>
   </View>;
 }
 
