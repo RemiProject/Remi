@@ -217,6 +217,67 @@ enum DietaryPreference {
   VEGETARIAN
 }
 
+input EatingPlanBodyInputType {
+  activityLevel: ActivityLevel
+
+  """Only the year is stored, as 1 January."""
+  birthYear: Int
+  heightCm: Decimal
+  sex: Gender
+  weightKg: Decimal
+}
+
+input EatingPlanInputType {
+  body: EatingPlanBodyInputType
+
+  """"I am 18 or older", when the birth year cannot prove it."""
+  confirmedAdult: Boolean
+
+  """Weight loss only: 300-500 kcal."""
+  deficitKcal: Int
+
+  """Targets typed in by hand; leave out to calculate from body data."""
+  manual: ManualTargetsInputType
+  preset: EatingPlanPreset!
+  proteinPerKg: Float
+}
+
+enum EatingPlanPreset {
+  BALANCED
+  MUSCLE_GAIN
+  WEIGHT_LOSS
+}
+
+type EatingPlanPreviewType {
+  ageYears: Int
+  calorieAdjustment: Int
+  calorieTarget: Int
+  fiberTargetG: Int
+  goalType: GoalType
+
+  """MISSING_FIELDS: weightKg, heightCm, birthYear, sex, activityLevel."""
+  missingFields: [String!]!
+  needsKcal: Int
+  preset: EatingPlanPreset!
+  proteinPerKg: Float
+  proteinTargetG: Int
+
+  """
+  MANUAL_REQUIRED: NO_BODY_DATA, MISSING_FIELDS, SEX_NOT_SPECIFIED, CALCULATION_ADULTS_ONLY, IMPLAUSIBLE_RESULT. NOT_OFFERED: ADULTS_ONLY, ADULT_CONFIRMATION_REQUIRED, BELOW_CALORIE_FLOOR.
+  """
+  reason: String
+  restingKcal: Int
+  status: EatingPlanStatus!
+  targetSource: GoalTargetSource
+}
+
+enum EatingPlanStatus {
+  CALCULATED
+  MANUAL
+  MANUAL_REQUIRED
+  NOT_OFFERED
+}
+
 type Food {
   aliases: [FoodAlias!]!
   category: CatalogFoodCategory!
@@ -267,6 +328,11 @@ enum Gender {
   MALE
   OTHER
   PREFER_NOT_TO_SAY
+}
+
+enum GoalTargetSource {
+  CALCULATED
+  MANUAL
 }
 
 enum GoalType {
@@ -526,6 +592,11 @@ input LogoutInput {
   refreshToken: String!
 }
 
+input ManualTargetsInputType {
+  calorieTarget: Int
+  proteinTargetG: Int
+}
+
 type Me {
   avatarUrl: String
   email: String!
@@ -640,6 +711,11 @@ type Mutation {
   Permanently delete the signed-in account. Owned households pass to the next member or close.
   """
   deleteAccount(input: DeleteAccountInput!): Boolean!
+
+  """
+  Deletes height, weight, birth year, sex, activity level, the consent and the weight history. Targets are kept as MANUAL.
+  """
+  deleteBodyData: MyProfileType!
   deleteShoppingList(id: ID!): Boolean!
   discardStock(input: InventoryStockInput!): InventoryMutationResult!
   dismissRecommendation(id: String!): Boolean!
@@ -665,6 +741,9 @@ type Mutation {
   planMeal(input: PlanMealInputType!): PlannedMealType!
   receivePurchaseOrderItem(input: ReceivePurchaseOrderItemInputType!): PurchaseReceiptType!
   receiveReceipt(input: ReceiveReceiptInput!): ReceiveReceiptResultType!
+
+  """Agree to store and use body data for eating plans."""
+  recordBodyDataConsent: MyProfileType!
 
   """
   Rotates the refresh token and returns a new access + refresh pair (Session-backed).
@@ -697,11 +776,17 @@ type Mutation {
   revokeDevice(id: String!): Boolean!
   revokeInvitation(input: RevokeInvitationInput!): Boolean!
   saveCookbookLeftover(input: SaveCookbookLeftoverInput!): CookbookLeftover!
+
+  """
+  Starts a new goal from a preset: calculated from body data (with consent), or with targets typed in.
+  """
+  saveEatingPlan(input: EatingPlanInputType!): UserGoalType!
   saveImportedRecipe(input: SaveImportedRecipeInput!): RecipeType!
   setCookbookLeftoverStatus(id: ID!, status: String!): CookbookLeftover!
   setDietaryPreferences(input: SetDietaryPreferencesInputType!): MyProfileType!
   setGoal(input: SetGoalInputType!): UserGoalType!
   setHealthConditions(input: SetHealthConditionsInputType!): MyProfileType!
+  setHideNutritionNumbers(hidden: Boolean!): UserPreferenceType!
 
   """Called by a Remi device to get a pairing code. Public."""
   startDevicePairing(deviceName: String! = "Remi"): DevicePairingType!
@@ -739,6 +824,11 @@ type MyHousehold {
 type MyProfileType {
   allergies: [UserAllergyType!]!
   allergyCategories: [UserAllergyCategoryType!]!
+
+  """
+  True when the person has agreed (current consent version) to store and use body data.
+  """
+  bodyDataConsented: Boolean!
   dietaryPreferences: [String!]!
   dislikedCategoryIds: [String!]!
   dislikedFoodIds: [String!]!
@@ -1019,6 +1109,11 @@ type Query {
   """All-time nutrition averages over days with logged meals"""
   nutritionOverview: NutritionOverviewType!
   predictions(after: String, first: Int! = 20, type: PredictionType!): PredictionConnectionType!
+
+  """
+  What a plan would be. Read-only: stores nothing. Using body data needs consent first.
+  """
+  previewEatingPlan(input: EatingPlanInputType!): EatingPlanPreviewType!
   previewRecipeImport(url: String!): RecipeImportPreviewType!
   productByBarcode(barcode: String!): BarcodeProductType
 
@@ -1653,11 +1748,20 @@ type UserDeviceType {
 }
 
 type UserGoalType {
+  """
+  Calculated goals: calorieTarget minus daily needs (0, +250, or -300 to -500).
+  """
+  calorieAdjustment: Int
   calorieTarget: Int
   endedAt: DateTime
+  fiberTargetG: Int
   goalType: GoalType!
+  proteinPerKg: Float
   proteinTargetG: Int
   startedAt: DateTime!
+
+  """CALCULATED from body data, or MANUAL (typed in, or older goals)."""
+  targetSource: GoalTargetSource!
   targetWeightKg: Decimal
 }
 
@@ -1672,6 +1776,8 @@ type UserHealthConditionType {
 }
 
 type UserPreferenceType {
+  """Hide calorie numbers in the app; ranking still uses the plan."""
+  hideNutritionNumbers: Boolean!
   maxPrepTimeMin: Int
   preferredDifficulty: String
 }
@@ -1679,6 +1785,17 @@ type UserPreferenceType {
 type UserProfileDataType {
   activityLevel: ActivityLevel
   birthDate: DateTime
+
+  """
+  The year of birthDate; eating plans store only the year (as 1 January).
+  """
+  birthYear: Int
+
+  """
+  When the person agreed to store and use body data; null means body data is never used.
+  """
+  bodyDataConsentAt: DateTime
+  bodyDataConsentVersion: Int
   gender: Gender
   heightCm: Decimal
   weightKg: Decimal

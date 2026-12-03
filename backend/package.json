@@ -19,6 +19,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --configLoader native",
     "test:integration:catalog-search": "pnpm run build && node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --configLoader native --config vitest.catalog-search.config.ts",
+    "test:integration:eating-plans": "pnpm run build && node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --configLoader native --config vitest.eating-plans.config.ts",
     "test:integration:email-verification": "pnpm run build && node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --configLoader native --config vitest.email-verification.config.ts",
     "test:integration:password-reset": "pnpm run build && node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --configLoader native --config vitest.password-reset.config.ts",
     "test:integration:phase5": "pnpm run build && node --env-file-if-exists=.env scripts/verify-phase5.mjs",

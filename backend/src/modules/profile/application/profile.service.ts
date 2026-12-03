@@ -4,6 +4,7 @@ import { newId } from '@/shared/ids.js';
 import { TransactionRunner } from '@/platform/db/transaction-runner.js';
 import { NotesCipher } from '@/modules/safety/infrastructure/notes-cipher.js';
 import { SafetyProfileLoader } from '@/modules/safety/application/safety-profile.loader.js';
+import { BODY_DATA_CONSENT_VERSION } from './eating-plan.service.js';
 
 export type GoalTypeValue = 'LOSE_WEIGHT' | 'GAIN_MUSCLE' | 'MAINTAIN' | 'CUSTOM';
 export type AllergySeverityValue = 'MILD' | 'MODERATE' | 'SEVERE' | 'LIFE_THREATENING';
@@ -44,16 +45,17 @@ export class ProfileService {
       const rows = await tx.$queryRaw<Array<{ data: Record<string, any> }>>`
         SELECT jsonb_build_object(
           'userId', ${userId}::text,
-          'profile', (SELECT jsonb_build_object('heightCm', p."heightCm"::text, 'weightKg', p."weightKg"::text, 'birthDate', p."birthDate", 'gender', p."gender"::text, 'activityLevel', p."activityLevel"::text) FROM "UserProfile" p WHERE p."userId" = ${userId}::uuid),
-          'goal', (SELECT jsonb_build_object('goalType', g."goalType"::text, 'targetWeightKg', g."targetWeightKg"::text, 'calorieTarget', g."calorieTarget", 'proteinTargetG', g."proteinTargetG", 'startedAt', g."startedAt", 'endedAt', g."endedAt") FROM "UserGoal" g WHERE g."userId" = ${userId}::uuid AND g."endedAt" IS NULL),
-          'preferences', (SELECT jsonb_build_object('preferredDifficulty', p."preferredDifficulty"::text, 'maxPrepTimeMin', p."maxPrepTimeMin") FROM "UserPreference" p WHERE p."userId" = ${userId}::uuid),
+          'profile', (SELECT jsonb_build_object('heightCm', p."heightCm"::text, 'weightKg', p."weightKg"::text, 'birthDate', p."birthDate", 'gender', p."gender"::text, 'activityLevel', p."activityLevel"::text, 'birthYear', EXTRACT(YEAR FROM p."birthDate")::int, 'bodyDataConsentAt', p."bodyDataConsentAt", 'bodyDataConsentVersion', p."bodyDataConsentVersion") FROM "UserProfile" p WHERE p."userId" = ${userId}::uuid),
+          'goal', (SELECT jsonb_build_object('goalType', g."goalType"::text, 'targetWeightKg', g."targetWeightKg"::text, 'calorieTarget', g."calorieTarget", 'proteinTargetG', g."proteinTargetG", 'startedAt', g."startedAt", 'endedAt', g."endedAt", 'targetSource', g."targetSource"::text, 'fiberTargetG', g."fiberTargetG", 'proteinPerKg', g."proteinPerKg"::float8, 'calorieAdjustment', g."calorieAdjustment") FROM "UserGoal" g WHERE g."userId" = ${userId}::uuid AND g."endedAt" IS NULL),
+          'preferences', (SELECT jsonb_build_object('preferredDifficulty', p."preferredDifficulty"::text, 'maxPrepTimeMin', p."maxPrepTimeMin", 'hideNutritionNumbers', p."hideNutritionNumbers") FROM "UserPreference" p WHERE p."userId" = ${userId}::uuid),
           'dietaryPreferences', COALESCE((SELECT jsonb_agg("dietaryPreference"::text ORDER BY "dietaryPreference") FROM "UserDietaryPreference" WHERE "userId" = ${userId}::uuid), '[]'::jsonb),
           'preferredCuisines', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', c."id", 'code', c."code", 'name', c."name") ORDER BY c."name") FROM "UserPreferredCuisine" uc JOIN "Cuisine" c ON c."id" = uc."cuisineId" WHERE uc."userId" = ${userId}::uuid), '[]'::jsonb),
           'dislikedFoodIds', COALESCE((SELECT jsonb_agg("foodId"::text) FROM "UserDislikedFood" WHERE "userId" = ${userId}::uuid), '[]'::jsonb),
           'dislikedCategoryIds', COALESCE((SELECT jsonb_agg("categoryId"::text) FROM "UserDislikedCategory" WHERE "userId" = ${userId}::uuid), '[]'::jsonb),
           'allergies', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', a."id", 'foodId', a."foodId", 'foodName', f."name", 'severity', a."severity"::text, 'notes', a."notes")) FROM "UserAllergy" a JOIN "Food" f ON f."id" = a."foodId" WHERE a."userId" = ${userId}::uuid), '[]'::jsonb),
           'allergyCategories', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', a."id", 'categoryId', a."categoryId", 'categoryName', c."name", 'severity', a."severity"::text)) FROM "UserAllergyCategory" a JOIN "FoodCategory" c ON c."id" = a."categoryId" WHERE a."userId" = ${userId}::uuid), '[]'::jsonb),
-          'healthConditions', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', hc."id", 'healthConditionId', hc."healthConditionId", 'code', c."code", 'name', c."name", 'status', hc."status"::text, 'diagnosedAt', hc."diagnosedAt", 'notes', hc."notes")) FROM "UserHealthCondition" hc JOIN "HealthCondition" c ON c."id" = hc."healthConditionId" WHERE hc."userId" = ${userId}::uuid), '[]'::jsonb)
+          'healthConditions', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', hc."id", 'healthConditionId', hc."healthConditionId", 'code', c."code", 'name', c."name", 'status', hc."status"::text, 'diagnosedAt', hc."diagnosedAt", 'notes', hc."notes")) FROM "UserHealthCondition" hc JOIN "HealthCondition" c ON c."id" = hc."healthConditionId" WHERE hc."userId" = ${userId}::uuid), '[]'::jsonb),
+          'bodyDataConsented', COALESCE((SELECT p."bodyDataConsentVersion" >= ${BODY_DATA_CONSENT_VERSION} FROM "UserProfile" p WHERE p."userId" = ${userId}::uuid), false)
         ) AS data`;
       const data = rows[0].data;
       data.allergies = data.allergies.map((row: any) => ({ ...row, notes: this.notes.decrypt(row.notes, 'UserAllergy', row.id, userId) }));
@@ -78,7 +80,7 @@ export class ProfileService {
   async setGoal(userId: string, input: SetGoalInput) {
     return this.transactions.run(async (tx) => {
       await tx.$executeRaw`UPDATE "UserGoal" SET "endedAt" = now() WHERE "userId" = ${userId}::uuid AND "endedAt" IS NULL`;
-      const rows = await tx.$queryRaw<Array<Record<string, unknown>>>`INSERT INTO "UserGoal" ("id", "userId", "goalType", "targetWeightKg", "calorieTarget", "proteinTargetG") VALUES (${newId()}::uuid, ${userId}::uuid, ${input.goalType}::"GoalType", ${input.targetWeightKg ?? null}::numeric, ${input.calorieTarget ?? null}, ${input.proteinTargetG ?? null}) RETURNING "goalType"::text AS "goalType", "targetWeightKg"::text AS "targetWeightKg", "calorieTarget", "proteinTargetG", "startedAt", "endedAt"`;
+      const rows = await tx.$queryRaw<Array<Record<string, unknown>>>`INSERT INTO "UserGoal" ("id", "userId", "goalType", "targetWeightKg", "calorieTarget", "proteinTargetG") VALUES (${newId()}::uuid, ${userId}::uuid, ${input.goalType}::"GoalType", ${input.targetWeightKg ?? null}::numeric, ${input.calorieTarget ?? null}, ${input.proteinTargetG ?? null}) RETURNING "goalType"::text AS "goalType", "targetWeightKg"::text AS "targetWeightKg", "calorieTarget", "proteinTargetG", "startedAt", "endedAt", "targetSource"::text AS "targetSource", "fiberTargetG", "proteinPerKg"::float8 AS "proteinPerKg", "calorieAdjustment"`;
       return rows[0];
     }, { userId });
   }

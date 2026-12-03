@@ -1,0 +1,314 @@
+import { execFileSync } from 'node:child_process';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { readdir, readFile } from 'node:fs/promises';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { AppConfigService } from '@/platform/config/app-config.service.js';
+import { PrismaService } from '@/platform/db/prisma.service.js';
+import { calculatePlanTargets } from '@/modules/profile/domain/eating-plan-targets.js';
+import { localDayIn } from '@/modules/profile/application/eating-plan.service.js';
+
+// Every run owns a NEW database, never DATABASE_URL or a pre-existing shared test database.
+const databaseName = `remi_eating_plans_test_${randomBytes(8).toString('hex')}`;
+const MIGRATION = '0038_eating_plans.sql';
+let admin: pg.Pool;
+let fixtures: pg.Pool;
+let runtime: pg.Pool;
+let prisma: PrismaService;
+let app: INestApplication;
+let apiUrl: string;
+let databaseCreated = false;
+let migrateOutput = '';
+const legacyUser = randomUUID();
+const legacyGoal = randomUUID();
+
+beforeAll(async () => {
+  const source = process.env.DATABASE_URL_MIGRATOR || process.env.DATABASE_URL;
+  if (!source || process.env.NODE_ENV === 'production') throw new Error('Local migration credentials are required for the disposable integration database.');
+  const url = new URL(source);
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) throw new Error('Integration tests require a loopback PostgreSQL host.');
+  admin = new pg.Pool({ connectionString: source, max: 1 });
+  if (!/^remi_eating_plans_test_[a-f0-9]{16}$/.test(databaseName)) throw new Error('Unsafe test database name.');
+  await admin.query(`CREATE DATABASE "${databaseName}"`);
+  databaseCreated = true;
+  url.pathname = `/${databaseName}`;
+  const dedicatedUrl = url.toString();
+  const env = { ...process.env, DATABASE_URL: dedicatedUrl, DATABASE_URL_MIGRATOR: dedicatedUrl };
+
+  // Bring the database to the state before 0038 the way scripts/migrate.mjs does (same table, same LF checksums),
+  // so 0038 itself then runs through the real runner on a database that already holds an older manual goal.
+  const before = new pg.Client({ connectionString: dedicatedUrl });
+  await before.connect();
+  try {
+    await before.query('CREATE TABLE IF NOT EXISTS "_migrations" (name text PRIMARY KEY, checksum text NOT NULL, "appliedAt" timestamptz NOT NULL DEFAULT now())');
+    const dir = new URL('../../prisma/migrations/', import.meta.url);
+    for (const file of (await readdir(dir)).filter(name => name.endsWith('.sql') && name < MIGRATION).sort()) {
+      const sql = (await readFile(new URL(file, dir), 'utf8')).replace(/\r\n/g, '\n');
+      await before.query('BEGIN');
+      await before.query(sql);
+      await before.query('INSERT INTO "_migrations" (name, checksum) VALUES ($1, $2)', [file, createHash('sha256').update(sql).digest('hex')]);
+      await before.query('COMMIT');
+    }
+  } finally { await before.end(); }
+  execFileSync(process.execPath, ['node_modules/tsx/dist/cli.mjs', 'prisma/seed/reference.seed.ts'], { env, stdio: 'pipe', timeout: 30_000 });
+  fixtures = new pg.Pool({ connectionString: dedicatedUrl });
+  await fixtures.query(`INSERT INTO "User" (id,email,"passwordHash",name,"countryId","localeId","preferredLanguageId",timezone)
+    SELECT $1,$2,'integration-only','Legacy Test',c.id,l.id,g.id,'UTC' FROM "Country" c,"Locale" l,"Language" g WHERE c.code='EG' AND l.code='en-US' AND g.code='en'`,
+  [legacyUser, `${legacyUser}@eating-plans.invalid`]);
+  await asUser(legacyUser, async (db) => {
+    // Saved before consent existed, and a hand-typed weight-loss goal under the new 1,200 kcal floor.
+    await db.query(`INSERT INTO "UserProfile" (id,"userId","heightCm","weightKg","birthDate",gender,"activityLevel") VALUES ($1,$2,170.0,70.00,'1990-05-17','FEMALE','LIGHT')`, [randomUUID(), legacyUser]);
+    await db.query(`INSERT INTO "UserGoal" (id,"userId","goalType","calorieTarget","proteinTargetG") VALUES ($1,$2,'LOSE_WEIGHT',1000,80)`, [legacyGoal, legacyUser]);
+  });
+
+  migrateOutput = execFileSync(process.execPath, ['scripts/migrate.mjs'], { env, encoding: 'utf8', timeout: 90_000 });
+
+  // The API role, as production runs it: not the migration role.
+  url.searchParams.set('options', '-c role=kitchen_runtime');
+  runtime = new pg.Pool({ connectionString: url.toString() });
+  const config = { env: { ...new AppConfigService().env, DATABASE_URL: url.toString() } } as AppConfigService;
+  prisma = new PrismaService(config);
+  await prisma.$connect();
+  // The compiled app. GRAPHQL_EMIT_SCHEMA is off so schema.graphql is never rewritten.
+  const { AppModule } = await import('../../dist/app.module.js');
+  const { AppConfigService: CompiledConfig } = await import('../../dist/platform/config/app-config.service.js');
+  const { PrismaService: CompiledPrisma } = await import('../../dist/platform/db/prisma.service.js');
+  const apiConfig = Object.assign(Object.create(CompiledConfig.prototype), { env: {
+    ...config.env, NODE_ENV: 'test', EMAIL_VERIFICATION_REQUIRED: false, GRAPHQL_EMIT_SCHEMA: false, ENABLE_OUTBOX_POLLER: false, RUN_BACKGROUND_JOBS: false,
+    S3_AUTO_CREATE_BUCKET: false, LOG_LEVEL: 'silent', MAIL_TEMPLATES_DIR: `${process.cwd()}/src/platform/mail/templates/emails`,
+  } });
+  const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(CompiledConfig).useValue(apiConfig)
+    .overrideProvider(CompiledPrisma).useValue(prisma).compile();
+  app = module.createNestApplication({ logger: false });
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  await app.listen(0, '127.0.0.1');
+  apiUrl = `${await app.getUrl()}/graphql`;
+});
+
+afterAll(async () => {
+  await app?.close();
+  await prisma?.$disconnect();
+  await runtime?.end();
+  await fixtures?.end();
+  if (databaseCreated) await admin.query(`DROP DATABASE "${databaseName}"`);
+  await admin?.end();
+});
+
+/** Runs as the given person, so owner-only row-level security applies whatever role the pool uses. */
+async function asUser<T>(userId: string, fn: (db: pg.PoolClient) => Promise<T>, pool: pg.Pool = fixtures): Promise<T> {
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    await db.query(`SELECT set_config('app.user_id', $1, true)`, [userId]);
+    const result = await fn(db);
+    await db.query('COMMIT');
+    return result;
+  } catch (error) {
+    await db.query('ROLLBACK');
+    throw error;
+  } finally { db.release(); }
+}
+const rows = (userId: string, sql: string, params: unknown[] = [userId]) => asUser(userId, async db => (await db.query(sql, params)).rows);
+
+type GqlResult = { data?: Record<string, any> | null; errors?: Array<{ message: string; extensions: Record<string, any> }> };
+async function gql(query: string, variables: Record<string, unknown> = {}, accessToken?: string): Promise<GqlResult> {
+  const response = await fetch(apiUrl, { method: 'POST', headers: { 'content-type': 'application/json', ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}) }, body: JSON.stringify({ query, variables }) });
+  return response.json() as Promise<GqlResult>;
+}
+async function signUp(): Promise<{ id: string; token: string }> {
+  const suffix = randomBytes(6).toString('hex'), email = `${suffix}@eating-plans.invalid`, password = 'IntegrationOnly123!';
+  const registered = await gql('mutation($input:RegisterInput!){register(input:$input){userId}}', { input: {
+    email, username: `plan_${suffix}`, name: 'Plan Test', phoneNumber: '+201012345678', password, languageCode: 'en' } });
+  expect(registered.errors).toBeUndefined();
+  const login = await gql('mutation($input:LoginInput!){login(input:$input){accessToken}}', { input: { identifier: email, password } });
+  expect(login.errors).toBeUndefined();
+  return { id: registered.data!.register.userId, token: login.data!.login.accessToken };
+}
+const PREVIEW = 'query($input:EatingPlanInputType!){previewEatingPlan(input:$input){status preset goalType targetSource reason missingFields ageYears needsKcal calorieTarget calorieAdjustment proteinPerKg proteinTargetG fiberTargetG}}';
+const SAVE = 'mutation($input:EatingPlanInputType!){saveEatingPlan(input:$input){goalType targetSource calorieTarget proteinTargetG fiberTargetG proteinPerKg calorieAdjustment endedAt}}';
+const PROFILE = '{myProfile{bodyDataConsented profile{heightCm weightKg birthYear gender activityLevel bodyDataConsentAt bodyDataConsentVersion} goal{goalType targetSource calorieTarget proteinTargetG fiberTargetG proteinPerKg calorieAdjustment} preferences{hideNutritionNumbers}}}';
+const body = { weightKg: '80', heightCm: '180', birthYear: 1990, sex: 'MALE', activityLevel: 'MODERATE' };
+/** Everything the plan API could write for one person. */
+const snapshot = async (userId: string) => ({
+  profile: await rows(userId, 'SELECT row_to_json(p) AS row FROM "UserProfile" p WHERE "userId" = $1'),
+  goals: await rows(userId, 'SELECT row_to_json(g) AS row FROM "UserGoal" g WHERE "userId" = $1 ORDER BY "startedAt", id'),
+  weights: await rows(userId, 'SELECT row_to_json(w) AS row FROM "UserWeightLog" w WHERE "userId" = $1 ORDER BY "measuredAt"'),
+  preferences: await rows(userId, 'SELECT row_to_json(p) AS row FROM "UserPreference" p WHERE "userId" = $1'),
+});
+const timezoneOf = async (userId: string) => (await fixtures.query('SELECT timezone FROM "User" WHERE id = $1', [userId])).rows[0].timezone as string;
+
+describe('migration 0038', () => {
+  it('runs through the real migration runner on top of existing data', () => {
+    expect(migrateOutput).toContain(`applying ${MIGRATION}`);
+    expect(migrateOutput.match(/^applying /gm)).toHaveLength(1);
+  });
+
+  it('keeps an existing manual goal under 1,200 kcal and body data saved before consent', async () => {
+    expect(await rows(legacyUser, 'SELECT "goalType"::text, "calorieTarget", "proteinTargetG", "targetSource"::text, "fiberTargetG", "proteinPerKg", "calorieAdjustment", "endedAt" FROM "UserGoal" WHERE id = $1', [legacyGoal]))
+      .toEqual([{ goalType: 'LOSE_WEIGHT', calorieTarget: 1000, proteinTargetG: 80, targetSource: 'MANUAL', fiberTargetG: null, proteinPerKg: null, calorieAdjustment: null, endedAt: null }]);
+    expect(await rows(legacyUser, 'SELECT "heightCm"::text, "weightKg"::text, "birthDate"::text, "bodyDataConsentAt", "bodyDataConsentVersion" FROM "UserProfile" WHERE "userId" = $1'))
+      .toEqual([{ heightCm: '170.0', weightKg: '70.00', birthDate: '1990-05-17', bodyDataConsentAt: null, bodyDataConsentVersion: null }]);
+  });
+
+  it('adds nullable columns, a MANUAL default and hideNutritionNumbers off by default', async () => {
+    const columns = (await fixtures.query(`SELECT table_name, column_name, is_nullable, column_default FROM information_schema.columns
+      WHERE (table_name, column_name) IN (('UserGoal','targetSource'),('UserGoal','fiberTargetG'),('UserGoal','proteinPerKg'),('UserGoal','calorieAdjustment'),
+        ('UserProfile','bodyDataConsentAt'),('UserProfile','bodyDataConsentVersion'),('UserPreference','hideNutritionNumbers')) ORDER BY table_name, column_name`)).rows;
+    expect(columns).toEqual([
+      { table_name: 'UserGoal', column_name: 'calorieAdjustment', is_nullable: 'YES', column_default: null },
+      { table_name: 'UserGoal', column_name: 'fiberTargetG', is_nullable: 'YES', column_default: null },
+      { table_name: 'UserGoal', column_name: 'proteinPerKg', is_nullable: 'YES', column_default: null },
+      { table_name: 'UserGoal', column_name: 'targetSource', is_nullable: 'NO', column_default: `'MANUAL'::"GoalTargetSource"` },
+      { table_name: 'UserPreference', column_name: 'hideNutritionNumbers', is_nullable: 'NO', column_default: 'false' },
+      { table_name: 'UserProfile', column_name: 'bodyDataConsentAt', is_nullable: 'YES', column_default: null },
+      { table_name: 'UserProfile', column_name: 'bodyDataConsentVersion', is_nullable: 'YES', column_default: null },
+    ]);
+    const preference = await rows(legacyUser, `INSERT INTO "UserPreference" (id,"userId") VALUES ($1,$2) RETURNING "hideNutritionNumbers"`, [randomUUID(), legacyUser]);
+    expect(preference).toEqual([{ hideNutritionNumbers: false }]);
+  });
+});
+
+describe('constraints', () => {
+  // Past goals (endedAt set), so the one-active-goal index never interferes.
+  const insertGoal = (values: { goalType: string; source: string; calories: number | null; protein?: number | null; perKg?: number | null; adjustment?: number | null; fibre?: number | null }) =>
+    asUser(legacyUser, db => db.query(`INSERT INTO "UserGoal" (id,"userId","goalType","targetSource","calorieTarget","proteinTargetG","proteinPerKg","calorieAdjustment","fiberTargetG","endedAt")
+      VALUES ($1,$2,$3::"GoalType",$4::"GoalTargetSource",$5,$6,$7,$8,$9,now())`,
+    [randomUUID(), legacyUser, values.goalType, values.source, values.calories, values.protein === undefined ? 100 : values.protein,
+      values.perKg === undefined ? 1.4 : values.perKg, values.adjustment === undefined ? -400 : values.adjustment, values.fibre ?? null]));
+  const violation = (constraint: string) => expect.objectContaining({ code: '23514', constraint });
+
+  it('checks the floor and the deficit only on calculated goals', async () => {
+    await expect(insertGoal({ goalType: 'LOSE_WEIGHT', source: 'CALCULATED', calories: 1199 })).rejects.toEqual(violation('UserGoal_calculated_ck'));
+    await expect(insertGoal({ goalType: 'LOSE_WEIGHT', source: 'CALCULATED', calories: 1800, adjustment: -501 })).rejects.toEqual(violation('UserGoal_calculated_ck'));
+    await expect(insertGoal({ goalType: 'LOSE_WEIGHT', source: 'CALCULATED', calories: 1800, adjustment: -299 })).rejects.toEqual(violation('UserGoal_calculated_ck'));
+    await expect(insertGoal({ goalType: 'LOSE_WEIGHT', source: 'CALCULATED', calories: 1200, adjustment: -324 })).resolves.toBeDefined();
+    await expect(insertGoal({ goalType: 'LOSE_WEIGHT', source: 'MANUAL', calories: 900, perKg: null, adjustment: null })).resolves.toBeDefined();
+    await expect(insertGoal({ goalType: 'MAINTAIN', source: 'CALCULATED', calories: 1100, perKg: 0.8, adjustment: 0 })).resolves.toBeDefined();
+  });
+
+  it('requires every figure on a calculated goal, and sane fibre and protein-per-kg values', async () => {
+    await expect(insertGoal({ goalType: 'MAINTAIN', source: 'CALCULATED', calories: 2000, perKg: null, adjustment: 0 })).rejects.toEqual(violation('UserGoal_calculated_ck'));
+    await expect(insertGoal({ goalType: 'GAIN_MUSCLE', source: 'CALCULATED', calories: null, adjustment: 250 })).rejects.toEqual(violation('UserGoal_calculated_ck'));
+    await expect(insertGoal({ goalType: 'MAINTAIN', source: 'MANUAL', calories: 2000, fibre: 0, perKg: null, adjustment: null })).rejects.toEqual(violation('UserGoal_fiber_ck'));
+    await expect(insertGoal({ goalType: 'MAINTAIN', source: 'MANUAL', calories: 2000, perKg: 3.5, adjustment: null })).rejects.toEqual(violation('UserGoal_protein_per_kg_ck'));
+  });
+
+  it('records consent as a time and a version together', async () => {
+    const setConsent = (at: string | null, version: number | null) => asUser(legacyUser, db => db.query(
+      `UPDATE "UserProfile" SET "bodyDataConsentAt" = $2::timestamptz, "bodyDataConsentVersion" = $3 WHERE "userId" = $1`, [legacyUser, at, version]));
+    await expect(setConsent(new Date().toISOString(), null)).rejects.toEqual(violation('UserProfile_body_consent_ck'));
+    await expect(setConsent(null, 1)).rejects.toEqual(violation('UserProfile_body_consent_ck'));
+    await expect(setConsent(new Date().toISOString(), 0)).rejects.toEqual(violation('UserProfile_body_consent_ck'));
+    await expect(setConsent(null, null)).resolves.toBeDefined();
+  });
+});
+
+describe('row-level security on the new columns', () => {
+  it('hides and protects another person\'s goal, consent and preference from the API role', async () => {
+    const stranger = randomUUID();
+    const asStranger = <T>(fn: (db: pg.PoolClient) => Promise<T>) => asUser(stranger, fn, runtime);
+    expect(await asStranger(async db => (await db.query('SELECT current_user')).rows[0].current_user)).toBe('kitchen_runtime');
+    expect(await asStranger(async db => (await db.query('SELECT "targetSource", "fiberTargetG", "proteinPerKg", "calorieAdjustment" FROM "UserGoal" WHERE "userId" = $1', [legacyUser])).rowCount)).toBe(0);
+    expect(await asStranger(async db => (await db.query(`UPDATE "UserGoal" SET "fiberTargetG" = 30 WHERE "userId" = $1`, [legacyUser])).rowCount)).toBe(0);
+    expect(await asStranger(async db => (await db.query(`UPDATE "UserProfile" SET "bodyDataConsentAt" = now(), "bodyDataConsentVersion" = 1 WHERE "userId" = $1`, [legacyUser])).rowCount)).toBe(0);
+    expect(await asStranger(async db => (await db.query(`UPDATE "UserPreference" SET "hideNutritionNumbers" = true WHERE "userId" = $1`, [legacyUser])).rowCount)).toBe(0);
+    await expect(asStranger(db => db.query(`INSERT INTO "UserGoal" (id,"userId","goalType","targetSource","calorieTarget","proteinTargetG","proteinPerKg","calorieAdjustment","endedAt")
+      VALUES ($1,$2,'MAINTAIN','CALCULATED',2000,100,0.8,0,now())`, [randomUUID(), legacyUser]))).rejects.toMatchObject({ code: '42501' });
+    // The owner, through the same role, sees their own new columns.
+    expect(await asUser(legacyUser, async db => (await db.query('SELECT "targetSource"::text FROM "UserGoal" WHERE id = $1', [legacyGoal])).rows, runtime)).toEqual([{ targetSource: 'MANUAL' }]);
+    expect((await rows(legacyUser, 'SELECT "hideNutritionNumbers", "bodyDataConsentAt" FROM "UserPreference" pr JOIN "UserProfile" p USING ("userId") WHERE "userId" = $1'))[0])
+      .toEqual({ hideNutritionNumbers: false, bodyDataConsentAt: null });
+  });
+});
+
+describe('eating plans API', () => {
+  it('never uses body data without consent, including body data saved earlier', async () => {
+    const person = await signUp();
+    const withBody = await gql(PREVIEW, { input: { preset: 'BALANCED', body } }, person.token);
+    expect(withBody.errors?.[0]?.extensions).toMatchObject({ code: 'BODY_DATA_CONSENT_REQUIRED', status: 403 });
+    // The older profile editor can still save body data without consent; the plan API ignores it.
+    const saved = await gql('mutation($input:UpdateProfileInputType!){updateProfile(input:$input){heightCm}}', { input: { heightCm: '180', weightKg: '80', birthDate: '1990-01-01', gender: 'MALE', activityLevel: 'MODERATE' } }, person.token);
+    expect(saved.errors).toBeUndefined();
+    const ignored = await gql(PREVIEW, { input: { preset: 'BALANCED' } }, person.token);
+    expect(ignored.data!.previewEatingPlan).toMatchObject({ status: 'MANUAL_REQUIRED', reason: 'NO_BODY_DATA', calorieTarget: null });
+    await expect(gql(SAVE, { input: { preset: 'BALANCED' } }, person.token)).resolves.toMatchObject({ errors: [expect.objectContaining({ extensions: expect.objectContaining({ code: 'EATING_PLAN_MANUAL_REQUIRED', reason: 'NO_BODY_DATA' }) })] });
+    const consented = await gql('mutation{recordBodyDataConsent{bodyDataConsented profile{bodyDataConsentVersion}}}', {}, person.token);
+    expect(consented.data!.recordBodyDataConsent).toEqual({ bodyDataConsented: true, profile: { bodyDataConsentVersion: 1 } });
+    expect((await gql(PREVIEW, { input: { preset: 'BALANCED' } }, person.token)).data!.previewEatingPlan.status).toBe('CALCULATED');
+  });
+
+  it('previews a plan without storing anything', async () => {
+    const person = await signUp();
+    await gql('mutation{recordBodyDataConsent{bodyDataConsented}}', {}, person.token);
+    const before = await snapshot(person.id);
+    const preview = await gql(PREVIEW, { input: { preset: 'WEIGHT_LOSS', body, deficitKcal: 500 } }, person.token);
+    expect(preview.errors).toBeUndefined();
+    const expected = calculatePlanTargets({ preset: 'WEIGHT_LOSS', deficitKcal: 500, today: localDayIn(await timezoneOf(person.id), new Date()),
+      body: { weightKg: 80, heightCm: 180, birthYear: 1990, sex: 'MALE', activityLevel: 'MODERATE' } });
+    expect(expected.status).toBe('CALCULATED');
+    expect(preview.data!.previewEatingPlan).toMatchObject({ status: 'CALCULATED', goalType: 'LOSE_WEIGHT', targetSource: 'CALCULATED', calorieAdjustment: -500, proteinPerKg: 1.4, proteinTargetG: 112,
+      calorieTarget: (expected as { calorieTarget: number }).calorieTarget, needsKcal: (expected as { needsKcal: number }).needsKcal });
+    expect(await snapshot(person.id)).toEqual(before);
+  });
+
+  it('saves a calculated plan with its body data, then refuses plans it cannot offer without storing anything', async () => {
+    const person = await signUp();
+    await gql('mutation{recordBodyDataConsent{bodyDataConsented}}', {}, person.token);
+    const saved = await gql(SAVE, { input: { preset: 'MUSCLE_GAIN', body, proteinPerKg: 2 } }, person.token);
+    expect(saved.errors).toBeUndefined();
+    expect(saved.data!.saveEatingPlan).toMatchObject({ goalType: 'GAIN_MUSCLE', targetSource: 'CALCULATED', proteinTargetG: 160, proteinPerKg: 2, calorieAdjustment: 250, endedAt: null });
+    expect(await rows(person.id, 'SELECT "birthDate"::text, "weightKg"::text, gender::text FROM "UserProfile" WHERE "userId" = $1')).toEqual([{ birthDate: '1990-01-01', weightKg: '80.00', gender: 'MALE' }]);
+    expect(await rows(person.id, 'SELECT "weightKg"::text FROM "UserWeightLog" WHERE "userId" = $1')).toEqual([{ weightKg: '80.00' }]);
+    const profile = await gql(PROFILE, {}, person.token);
+    expect(profile.data!.myProfile).toMatchObject({ bodyDataConsented: true, profile: { birthYear: 1990, bodyDataConsentVersion: 1 }, goal: { targetSource: 'CALCULATED', fiberTargetG: saved.data!.saveEatingPlan.fiberTargetG } });
+
+    const before = await snapshot(person.id);
+    const low = await gql(SAVE, { input: { preset: 'WEIGHT_LOSS', manual: { calorieTarget: 1100 }, confirmedAdult: true } }, person.token);
+    expect(low.errors?.[0]?.extensions).toMatchObject({ code: 'EATING_PLAN_NOT_OFFERED', reason: 'BELOW_CALORIE_FLOOR' });
+    const mixed = await gql(SAVE, { input: { preset: 'BALANCED', manual: { calorieTarget: 2000 }, body } }, person.token);
+    expect(mixed.errors?.[0]?.extensions.code).toBe('INVALID_EATING_PLAN_INPUT');
+    expect(await snapshot(person.id)).toEqual(before);
+
+    const manual = await gql(SAVE, { input: { preset: 'BALANCED', manual: { calorieTarget: 2100, proteinTargetG: 90 } } }, person.token);
+    expect(manual.data!.saveEatingPlan).toMatchObject({ goalType: 'MAINTAIN', targetSource: 'MANUAL', calorieTarget: 2100, fiberTargetG: 29, proteinPerKg: null, calorieAdjustment: null });
+    expect(await rows(person.id, 'SELECT count(*)::int AS n FROM "UserGoal" WHERE "userId" = $1 AND "endedAt" IS NULL')).toEqual([{ n: 1 }]);
+  });
+
+  it('saves hideNutritionNumbers', async () => {
+    const person = await signUp();
+    expect((await gql('mutation{setHideNutritionNumbers(hidden:true){hideNutritionNumbers}}', {}, person.token)).data!.setHideNutritionNumbers).toEqual({ hideNutritionNumbers: true });
+    expect((await gql(PROFILE, {}, person.token)).data!.myProfile.preferences).toEqual({ hideNutritionNumbers: true });
+    expect((await gql('mutation{setHideNutritionNumbers(hidden:false){hideNutritionNumbers}}', {}, person.token)).data!.setHideNutritionNumbers).toEqual({ hideNutritionNumbers: false });
+  });
+
+  it('deletes body data, consent and weight history, and keeps the targets as MANUAL', async () => {
+    const person = await signUp();
+    await gql('mutation{recordBodyDataConsent{bodyDataConsented}}', {}, person.token);
+    await gql(SAVE, { input: { preset: 'WEIGHT_LOSS', body } }, person.token);
+    await gql(SAVE, { input: { preset: 'BALANCED', body: { weightKg: '78.5' } } }, person.token);
+    const target = (await gql(PROFILE, {}, person.token)).data!.myProfile.goal;
+    expect(target.targetSource).toBe('CALCULATED');
+    expect(await rows(person.id, 'SELECT count(*)::int AS n FROM "UserWeightLog" WHERE "userId" = $1')).toEqual([{ n: 2 }]);
+
+    const deleted = await gql('mutation{deleteBodyData{bodyDataConsented profile{heightCm weightKg birthYear gender activityLevel bodyDataConsentAt bodyDataConsentVersion} goal{targetSource calorieTarget proteinTargetG fiberTargetG proteinPerKg calorieAdjustment}}}', {}, person.token);
+    expect(deleted.errors).toBeUndefined();
+    expect(deleted.data!.deleteBodyData).toEqual({
+      bodyDataConsented: false,
+      profile: { heightCm: null, weightKg: null, birthYear: null, gender: null, activityLevel: null, bodyDataConsentAt: null, bodyDataConsentVersion: null },
+      goal: { targetSource: 'MANUAL', calorieTarget: target.calorieTarget, proteinTargetG: target.proteinTargetG, fiberTargetG: target.fiberTargetG, proteinPerKg: null, calorieAdjustment: null },
+    });
+    expect(await rows(person.id, 'SELECT count(*)::int AS n FROM "UserWeightLog" WHERE "userId" = $1')).toEqual([{ n: 0 }]);
+    expect(await rows(person.id, `SELECT count(*)::int AS n FROM "UserGoal" WHERE "userId" = $1 AND ("targetSource" <> 'MANUAL' OR "proteinPerKg" IS NOT NULL OR "calorieAdjustment" IS NOT NULL)`)).toEqual([{ n: 0 }]);
+    expect((await gql(PREVIEW, { input: { preset: 'BALANCED' } }, person.token)).data!.previewEatingPlan).toMatchObject({ status: 'MANUAL_REQUIRED', reason: 'NO_BODY_DATA' });
+  });
+
+  it('keeps setGoal working, as a MANUAL goal', async () => {
+    const person = await signUp();
+    const result = await gql('mutation{setGoal(input:{goalType:MAINTAIN,calorieTarget:2000,proteinTargetG:90}){goalType targetSource calorieTarget fiberTargetG proteinPerKg calorieAdjustment}}', {}, person.token);
+    expect(result.errors).toBeUndefined();
+    expect(result.data!.setGoal).toEqual({ goalType: 'MAINTAIN', targetSource: 'MANUAL', calorieTarget: 2000, fiberTargetG: null, proteinPerKg: null, calorieAdjustment: null });
+  });
+});
