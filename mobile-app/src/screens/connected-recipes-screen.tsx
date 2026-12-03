@@ -1,4 +1,5 @@
-import { recipeName, recipeNameMatches } from '@/i18n/recipe-names';
+import { recipeName } from '@/i18n/recipe-names';
+import { rankRecipesBySearch } from '@/utils/recipe-search';
 import { recipeContent } from '@/i18n/recipe-content';
 import { catalogLabel, localizedUnit } from '@/i18n/catalog-labels';
 import { useLanguage } from '@/providers/language-provider';
@@ -43,7 +44,7 @@ function CatalogueScreen({ initial, onSuggestions }: { initial: string; onSugges
   const copy = useCopy(); const { language } = useLanguage(); const state = useKitchenData(loadRecipes, 'recipes'); const width = useGridCardWidth();
   const [query, setQuery] = useState(''); const [tab, setTab] = useState(initial); const [limit, setLimit] = useState(24);
   const all = [...(state.data ?? [])].sort((a, b) => Number(!!getCookbookContent(b.name, b.id)) - Number(!!getCookbookContent(a.name, a.id)));
-  const visible = filterRecipes(all, tab).filter(recipe => recipeNameMatches(recipe.name, query, language));
+  const visible = rankRecipesBySearch(filterRecipes(all, tab), query);
   const choose = (key: string) => { if (key === 'kitchen') onSuggestions(); else { setTab(key); setLimit(24); } };
   const time = (recipe: (typeof all)[number]) => { const m = recipeMinutes(recipe); return m === null ? null : `${m} ${copy('min', 'دقيقة')}`; };
   return <ConnectedScreen title={copy('The cookbook', 'كتاب الطبخ')}>

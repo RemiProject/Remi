@@ -52,7 +52,7 @@ test('High protein and Under 500 kcal tabs filter on complete nutrition only', (
 });
 
 test('Arabic titles cover all 400 catalogue photos while English and unknown recipe names stay intact', () => {
-  const { recipeName, recipeNameMatches } = require('../src/i18n/recipe-names.ts');
+  const { recipeName } = require('../src/i18n/recipe-names.ts');
   const names = [...fs.readFileSync('src/data/food-images.ts', 'utf8').split('};')[0].matchAll(/^  "([^"]+)": require/gm)].map(match => match[1]);
   assert.equal(names.length, 400);
   for (const name of names) {
@@ -63,9 +63,6 @@ test('Arabic titles cover all 400 catalogue photos while English and unknown rec
   assert.equal(recipeName('Chicken Broth with Vegetables', 'ar'), 'شوربة دجاج بالخضار');
   assert.equal(recipeName('Roasted tomato pasta', 'ar'), 'باستا بالطماطم المشوية');
   assert.equal(recipeName('Family special', 'ar'), 'Family special');
-  assert(recipeNameMatches('Molokhia with Chicken', 'ملوخية', 'ar'));
-  assert(recipeNameMatches('Molokhia with Chicken', 'chicken', 'ar'));
-  assert(!recipeNameMatches('Molokhia with Chicken', 'ملوخية', 'en'));
 });
 
 test('switching language changes visible card titles and accessibility labels without changing photos or recipe ids', () => {

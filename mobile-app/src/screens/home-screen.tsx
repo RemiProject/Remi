@@ -1,4 +1,5 @@
-import { recipeName, recipeNameMatches } from '@/i18n/recipe-names';
+import { recipeName } from '@/i18n/recipe-names';
+import { rankRecipesBySearch } from '@/utils/recipe-search';
 import { RecipeArt, RecipeCard, RecipeGrid, RecipeTabs, filterRecipes, recipeMinutes, recipeTabs, useGridCardWidth } from '@/components/recipe-card';
 import { energyLabel } from '@/domain/nutrition';
 import { Brand } from '@/components/brand';
@@ -16,7 +17,8 @@ import { useRemyTheme } from '@/theme/provider';
 import { useLanguage } from '@/providers/language-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { useBackendKitchen } from '@/providers/backend-kitchen-provider';
-import { backendExpiryDays, backendFoodName, backendQuantityLabel } from '@/utils/backend-kitchen-view';
+import { backendExpiryDays, backendFoodName, backendFoodSearchNames, backendQuantityLabel } from '@/utils/backend-kitchen-view';
+import { rankBySearch } from '@/utils/search-text';
 import { getCookbookContent } from '@/data/cookbook-content';
 import { loadRecipe, loadRecipes, loadPlans, loadShopping, shiftDay, todayKey } from '@/services/kitchen-api';
 import { addPlannedMealsToShopping } from '@/services/plan-shopping';
@@ -47,9 +49,10 @@ export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
   const row = (key: string, title: string, caption: string, onPress: () => void, recipeId?: string) => <Pressable key={key} accessibilityRole="button" accessibilityLabel={`${recipeName(title, language)}. ${caption}`} onPress={onPress} style={({ pressed }) => [uiStyles.row, { paddingVertical: 8, borderRadius: 16, backgroundColor: pressed ? colors.pressedSurface : 'transparent' }]}>
     {recipeId && thumb(title, recipeId)}<View style={{ flex: 1, gap: 2 }}><AppText variant="label">{recipeName(title, language)}</AppText><AppText variant="caption" muted>{caption}</AppText></View><Icon name="chevron" size={16} rtl={rtl} /></Pressable>;
   const catalogue = [...(data.data?.recipes ?? [])].sort((a, b) => Number(!!getCookbookContent(b.name, b.id)) - Number(!!getCookbookContent(a.name, a.id)));
-  const recipes = catalogue.filter(recipe => recipeNameMatches(recipe.name, query, language));
+  // Search matches English and Arabic names in either app language, best match first.
+  const recipes = rankRecipesBySearch(catalogue, query);
   const shown = filterRecipes(catalogue, tab); const cardWidth = useGridCardWidth();
-  const foods = kitchen.items.filter(item => backendFoodName(item, language).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const foods = rankBySearch(kitchen.items, query, backendFoodSearchNames);
   const priority = kitchen.items.filter(item => { const days = backendExpiryDays(item, kitchen.today); return days !== null && days >= 0 && days <= 3; }).sort((a,b) => (backendExpiryDays(a,kitchen.today) ?? 99) - (backendExpiryDays(b,kitchen.today) ?? 99));
   const upcoming = data.data?.upcoming ?? []; const onList = data.data?.onList ?? [];
   if (user && (kitchen.status === 'loading' && !kitchen.items.length || data.loading && !data.data)) return <AppSkeleton navigation={false} />;
