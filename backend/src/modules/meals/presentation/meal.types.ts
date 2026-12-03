@@ -140,3 +140,11 @@ export class MealPlanTypeObject {
   @Field(() => LocalDateScalar) endDate!: string;
   @Field(() => [PlannedMealType]) meals!: PlannedMealType[];
 }
+
+/** Edits to a diary entry. Only AWAY and UNKNOWN entries can be edited: kitchen (HOME) meals consumed stock. */
+@InputType()
+export class UpdateDiaryMealInputType {
+  @Field(() => MealType, { nullable: true }) @IsOptional() @IsEnum(MealType) mealType?: MealType;
+  @Field(() => Date, { nullable: true }) @IsOptional() @IsDate() eatenAt?: Date;
+  @Field(() => [MealFoodInputType], { nullable: true }) @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100) @ValidateNested({ each: true }) @Type(() => MealFoodInputType) items?: MealFoodInputType[];
+}

@@ -11,7 +11,7 @@ import { DomainError } from '@/shared/domain-error.js';
 import {
   CreateMealPlanInputType, LogFamilyMealInputType, LogMealInputType,
   MealLogResult, MealLogSuccessType, MealPlanTypeObject, MealTypeObject, PlannedMealType, PlanMealInputType,
-  SharesMismatchType, UserDailyNutritionType,
+  SharesMismatchType, UpdateDiaryMealInputType, UserDailyNutritionType,
 } from './meal.types.js';
 import { InsufficientStockType } from '@/modules/inventory/presentation/inventory.types.js';
 
@@ -84,5 +84,10 @@ export class MealResolver {
   @Mutation(() => Boolean)
   removeDiaryMeal(@Ctx() ctx: RequestContext, @Args('id', { type: () => ID }) id: string) {
     return this.meals.removeDiaryMeal(ctx.householdId!, ctx.userId, id);
+  }
+
+  @Mutation(() => MealTypeObject)
+  updateDiaryMeal(@Ctx() ctx: RequestContext, @Args('id', { type: () => ID }) id: string, @Args('input') input: UpdateDiaryMealInputType) {
+    return this.meals.updateDiaryMeal(ctx.householdId!, ctx.userId, id, input);
   }
 }

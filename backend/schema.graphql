@@ -738,6 +738,7 @@ type Mutation {
   """
   transferOwnership(input: TransferOwnershipInput!): Boolean!
   transitionPurchaseOrder(input: TransitionPurchaseOrderInputType!): PurchaseOrderType!
+  updateDiaryMeal(id: ID!, input: UpdateDiaryMealInputType!): MealTypeObject!
   updateHydration(id: String!, input: UpdateHydrationInputType!): HydrationRecordType!
   updateInventoryMetadata(input: InventoryMetadataInput!): InventoryItemType!
   updateNotificationPreference(channel: NotificationChannel!, isEnabled: Boolean!, quietHoursEnd: String, quietHoursStart: String, type: NotificationType!): NotificationPreferenceType!
@@ -1624,6 +1625,12 @@ enum Unit {
   PIECE
   TABLESPOON
   TEASPOON
+}
+
+input UpdateDiaryMealInputType {
+  eatenAt: DateTime
+  items: [MealFoodInputType!]
+  mealType: MealType
 }
 
 input UpdateHydrationInputType {
