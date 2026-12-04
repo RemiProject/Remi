@@ -8,7 +8,8 @@ Baseline: `e83212d9f01c24950c36aebdac7f812fdb95ed43`.
 - [x] Returning-user login issues a signed five-minute challenge and requires the matching nonce in the verified Google token. PostgreSQL consumes each challenge atomically, and successful exchanges clean up expired claims.
 - [ ] Bind registration and linking to their own challenges, add end-to-end replay coverage, and verify that a verified email collision never automatically links an account.
 - [ ] Implement passwordless registration and audit password-dependent login, deletion, reset, linking and unlinking. Add the required credential migration only with an audited rollout plan.
-- [ ] Add the native and web clients, protected account settings and localized screen states.
+- [x] Hide Apple on Login and Signup. Connect the existing Google button on Android to the nonce-bound returning-user exchange and Remi session restore. Missing client configuration and Expo Go keep the button disabled.
+- [ ] Complete registration/profile and account settings UI, iOS and web clients, and verify the native Android build.
 - [ ] Verify against disposable databases and a restored backup before considering the original database migration.
 - [ ] Run mocked and database-backed regression suites, then test live Google in an Android development build.
 

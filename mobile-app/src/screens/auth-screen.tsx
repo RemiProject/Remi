@@ -12,6 +12,7 @@ import { authMessages } from '@/i18n/auth';
 import { useRemyTheme } from '@/theme/provider';
 import { EmailVerificationFlow } from './email-verification-screen';
 import { useLaunch } from '@/components/launch/launch-context';
+import { googleSignInAvailable, requestGoogleIdToken } from '@/services/google-sign-in';
 
 type Field = 'firstName' | 'lastName' | 'username' | 'phoneNumber' | 'email' | 'identifier' | 'password';
 
@@ -26,6 +27,8 @@ export default function AuthScreen({ signup = false }: { signup?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [hideRestoredError, setHideRestoredError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState<string | null>(null);
   const submitting = useRef(false);
   const signupPassword = useRef<string | null>(null);
@@ -68,7 +71,29 @@ export default function AuthScreen({ signup = false }: { signup?: boolean }) {
     } catch (e) { setError(authErrorKey(e)); }
     finally { submitting.current = false; setBusy(false); }
   }
-  const disabled = busy || auth.busy || !auth.ready;
+  async function submitGoogle() {
+    if (submitting.current || auth.busy || !auth.ready) return;
+    submitting.current = true;
+    setGoogleBusy(true);
+    setGoogleError(null);
+    try {
+      const service = getAuth();
+      const { challenge, nonce } = await service.beginGoogleLogin();
+      const idToken = await requestGoogleIdToken(nonce);
+      if (!idToken || unmounted.current) return;
+      await service.loginWithGoogle(idToken, challenge);
+      await auth.restore();
+    } catch (error) {
+      const unlinked = (error as { codes?: string[] } | null)?.codes?.includes('GOOGLE_ACCOUNT_NOT_LINKED');
+      setGoogleError(unlinked
+        ? (language === 'ar' ? 'حساب Google هذا غير مرتبط بريمي. استخدم البريد الإلكتروني لتسجيل الدخول أو التسجيل.' : 'This Google account is not linked to Remi. Use email to sign in or register.')
+        : (language === 'ar' ? 'تعذّر تسجيل الدخول باستخدام Google. تحقق من الاتصال وحاول مجدداً.' : 'Google sign-in could not finish. Check your connection and try again.'));
+    } finally {
+      submitting.current = false;
+      if (!unmounted.current) setGoogleBusy(false);
+    }
+  }
+  const disabled = busy || googleBusy || auth.busy || !auth.ready;
   if (verifying !== null) return <EmailVerificationFlow start={{ origin: 'signup', email: verifying }} takePassword={() => { const password = signupPassword.current; signupPassword.current = null; return password; }} onCancel={() => { signupPassword.current = null; router.dismissTo('/login'); }} />;
   if (auth.user) return <Redirect href="/" />;
 
@@ -84,7 +109,8 @@ export default function AuthScreen({ signup = false }: { signup?: boolean }) {
   const rules = passwordRules(draft.password);
   return <AuthShell title={signup ? t.signupTitle : t.loginTitle} subtitle={signup ? t.signupIntro : t.intro} onBack={signup ? () => { if (!busy) router.replace('/login'); } : undefined}>
     {!auth.ready ? <AppText>{t.restoring}</AppText> : <>
-      <AuthSocial />
+      <AuthSocial onGoogle={googleSignInAvailable() ? () => { void submitGoogle(); } : undefined} busy={googleBusy || auth.busy || busy} />
+      {googleError && <AuthNotice>{googleError}</AuthNotice>}
       {signup ? <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}><View style={{ flex: 1, minWidth: 140 }}>{field('firstName', { maxLength: 50, placeholder: t.firstNamePlaceholder })}</View><View style={{ flex: 1, minWidth: 140 }}>{field('lastName', { maxLength: 50, placeholder: t.lastNamePlaceholder })}</View></View> : field('identifier', { maxLength: 254, placeholder: t.identifierPlaceholder })}
       {signup && field('username', { maxLength: 30, placeholder: t.usernamePlaceholder })}
       {signup && field('phoneNumber', { maxLength: 18, placeholder: t.phoneNumberPlaceholder })}

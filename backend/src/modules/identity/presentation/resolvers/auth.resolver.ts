@@ -1,6 +1,6 @@
 import { UseGuards } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { Args, Context, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Args, Context, Field, Mutation, ObjectType, Query, Resolver } from '@nestjs/graphql';
 import { Throttle } from '@nestjs/throttler';
 import { AUTH_THROTTLE } from '@/platform/graphql/throttle.js';
 import { GqlAuthGuard } from '@/platform/tenancy/gql-auth.guard.js';
@@ -37,6 +37,12 @@ import {
 import { AuthTokensType, MeType, PasswordResetTokenType, RegisterResultType } from '@/modules/identity/presentation/types/identity.types.js';
 import { GoogleSessionExchange } from '@/modules/identity/application/services/google-session-exchange.js';
 
+@ObjectType()
+class GoogleLoginChallenge {
+  @Field() challenge!: string;
+  @Field() nonce!: string;
+}
+
 /** Resolvers only translate GraphQL <-> commands/queries. No business logic here. */
 @Resolver()
 export class AuthResolver {
@@ -47,7 +53,7 @@ export class AuthResolver {
   ) {}
 
   @Throttle(AUTH_THROTTLE)
-  @Mutation(() => String)
+  @Mutation(() => GoogleLoginChallenge)
   beginGoogleLogin() {
     return this.googleSessions.issueLoginChallenge();
   }
