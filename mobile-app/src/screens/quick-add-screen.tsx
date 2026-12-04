@@ -24,16 +24,14 @@ const actions: Record<Destination, Action[]> = {
   recipe: [{ title: ['Save a recipe from a link', 'احفظ وصفة من رابط'], body: ['Import a supported recipe page and inspect it before saving.', 'استورد صفحة وصفة مدعومة وراجعها قبل الحفظ.'], art: 'recipe', accent: '#FFF0EE', onPress: () => router.push('/import-recipe') }],
 };
 
-function ActionCard({ action, ar, index }: { action: Action; ar: boolean; index: number }) {
+function ActionCard({ action, ar }: { action: Action; ar: boolean }) {
   const palette = useBloomPalette(); const title = ar ? action.title[1] : action.title[0]; const body = ar ? action.body[1] : action.body[0];
-  return <Pressable accessibilityRole="button" accessibilityLabel={title + '. ' + body} onPress={action.onPress} style={({ pressed }) => ({ minHeight: 132, borderRadius: BLOOM_RADIUS.card, overflow: 'hidden', flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'stretch', backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.hairline, opacity: pressed ? .9 : 1, transform: [{ scale: pressed ? .99 : 1 }] })}>
-    <View style={{ width: 108, alignItems: 'center', justifyContent: 'center', backgroundColor: action.accent }}><AddStudioArt kind={action.art} size={82} /></View>
-    <View style={{ flex: 1, minWidth: 0, padding: 16, justifyContent: 'center', gap: 4 }}>
-      <AppText variant="caption" style={{ color: palette.cobalt, fontWeight: '600' }}>{String(index + 1).padStart(2, '0')}</AppText>
-      <AppText style={{ color: palette.text, fontSize: 20, lineHeight: 25, fontWeight: '600' }}>{title}</AppText>
-      <AppText numberOfLines={2} style={{ color: palette.muted, fontSize: 14, lineHeight: 20 }}>{body}</AppText>
+  return <Pressable accessibilityRole="button" accessibilityLabel={title + '. ' + body} onPress={action.onPress} style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 152, borderRadius: 20, overflow: 'hidden', padding: 12, justifyContent: 'space-between', backgroundColor: action.accent, borderWidth: 1, borderColor: palette.dark ? '#3D4C66' : '#FFFFFF', opacity: pressed ? .86 : 1, transform: [{ scale: pressed ? .98 : 1 }] })}>
+    <View style={{ alignItems: ar ? 'flex-start' : 'flex-end' }}><AddStudioArt kind={action.art} size={76} /></View>
+    <View style={{ gap: 3 }}>
+      <AppText style={{ color: BLOOM.navy, fontSize: 17, lineHeight: 21, fontWeight: '700' }}>{title}</AppText>
+      <AppText numberOfLines={2} style={{ color: '#34415D', fontSize: 12, lineHeight: 16 }}>{body}</AppText>
     </View>
-    <View style={{ width: 34, alignItems: 'center', justifyContent: 'center' }}><Icon name="chevron" size={19} color={palette.subtle} rtl={ar} /></View>
   </Pressable>;
 }
 
@@ -45,7 +43,7 @@ export default function QuickAddScreen() {
     <View style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 }}><View style={{ flex: 1, minWidth: 0 }}><AppText style={{ color: palette.text, fontSize: 28, lineHeight: 34, fontWeight: '600' }}>{ar ? 'أضف الطعام' : 'Add food'}</AppText><AppText variant="caption" style={{ color: palette.muted }}>{ar ? 'استوديو ريمي للمطبخ اليومي' : 'Remi’s everyday kitchen studio'}</AppText></View><Button label={ar ? 'إغلاق' : 'Close'} variant="text" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} /></View>
     <View accessibilityRole="tablist" style={{ flexDirection: ar ? 'row-reverse' : 'row', padding: 5, borderRadius: 22, backgroundColor: palette.dark ? '#25304A' : '#EEEFF5' }}>{tabs.map(tab => { const active = tab.key === destination; return <Pressable key={tab.key} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={() => setDestination(tab.key)} style={{ flex: 1, minHeight: 46, borderRadius: 18, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: active ? BLOOM.yellow : 'transparent' }}><Icon name={tab.icon} size={18} color={active ? BLOOM.navy : palette.muted} /><AppText numberOfLines={1} style={{ color: active ? BLOOM.navy : palette.muted, fontSize: 13, fontWeight: active ? '600' : '500' }}>{ar ? tab.ar : tab.en}</AppText></Pressable>; })}</View>
     <View style={{ borderLeftWidth: ar ? 0 : 4, borderRightWidth: ar ? 4 : 0, borderColor: destination === 'kitchen' ? BLOOM.cobalt : destination === 'shopping' ? BLOOM.yellow : BLOOM.pink, paddingHorizontal: 14, gap: 3 }}><AppText style={{ color: palette.text, fontSize: 22, lineHeight: 28, fontWeight: '600' }}>{ar ? 'ابدأ بالطريقة المناسبة لك' : 'Start in the way that suits you'}</AppText><AppText style={{ color: palette.muted, fontSize: 15, lineHeight: 21 }}>{intro}</AppText></View>
-    <View style={{ gap: 12 }}>{actions[destination].map((action, index) => <ActionCard key={action.title[0]} action={action} ar={ar} index={index} />)}</View>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{actions[destination].map(action => <View key={action.title[0]} style={{ width: destination === 'kitchen' ? '48.5%' : '100%' }}><ActionCard action={action} ar={ar} /></View>)}</View>
     {destination !== 'shopping' && <Pressable accessibilityRole="button" onPress={() => router.push('/nutrition')} style={({ pressed }) => ({ minHeight: 76, borderRadius: BLOOM_RADIUS.card, padding: 14, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 12, backgroundColor: palette.dark ? '#382A43' : '#FDEDEF', opacity: pressed ? .88 : 1 })}><View style={{ width: 48, height: 48, borderRadius: 18, backgroundColor: BLOOM.yellow, alignItems: 'center', justifyContent: 'center' }}><Icon name="nutrition" size={24} color={BLOOM.navy} /></View><View style={{ flex: 1 }}><AppText style={{ color: palette.text, fontWeight: '600' }}>{ar ? 'هل أكلت بالفعل؟' : 'Already ate something?'}</AppText><AppText style={{ color: palette.cobalt }}>{ar ? 'سجّلها من التغذية ←' : 'Log it from Nutrition →'}</AppText></View></Pressable>}
   </Screen></SafeAreaView>;
 }
