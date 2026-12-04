@@ -23,6 +23,7 @@ import { isBackendInventoryEnabled } from '@/services/inventory-feature';
 import { IntakeShell, intakeError } from './intake-shell';
 import { feedback } from '@/services/feedback';
 import { StudioPanel } from '@/components/add-studio/add-studio-ui';
+import { AddStudioArt } from '@/components/add-studio/add-studio-art';
 
 type Language = 'en' | 'ar';
 // The app edits these three; room temperature is Pantry.
@@ -108,7 +109,7 @@ function ReceiptBody() {
 
   const ar = language === 'ar';
   return <>
-    <StudioPanel tone="blue"><AppText variant="heading">{ar ? 'التقط الإيصال ثم راجع كل سطر' : 'Capture it, then review every line'}</AppText><AppText muted>{t.intro}</AppText></StudioPanel>
+    <StudioPanel tone="mint"><View style={{ alignItems: 'center', gap: 8 }}><View style={{ width: '100%', minHeight: 132, borderRadius: 22, backgroundColor: '#DFF2D9', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#218C50', borderStyle: 'dashed' }}><AddStudioArt kind="receipt" size={106} /></View><AppText variant="heading">{ar ? 'التقط الإيصال ثم راجع كل سطر' : 'Capture it, then review every line'}</AppText><AppText muted style={{ textAlign: 'center' }}>{t.intro}</AppText></View></StudioPanel>
     <FoodPhotoField label={t.photo} note={t.photoNote} photoRef={photoRef} onChange={ref => { setPhotoRef(ref); setNotice(''); setUploadedRef(''); }} disabled={busy !== ''} onBusy={setPicking} />
     <View style={uiStyles.wrap}>
       <Button label={busy === 'reading' ? t.reading : busy === 'matching' ? t.matching : t.read} disabled={!photoRef || busy !== '' || picking} onPress={() => { void read(); }} />
