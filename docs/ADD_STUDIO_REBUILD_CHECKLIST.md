@@ -45,6 +45,14 @@ This is the delivery checklist for the mounted Expo Router experience opened by 
 
 ## Cross-cutting verification
 
+### Release QA for the approved design
+
+- Design baseline: `f6a6545`. Visual changes are frozen.
+- Passed: mobile typecheck, lint, all eight mobile verification scripts, backend typecheck, 304 backend unit tests, and 58 isolated integration cases across hydration/shopping, email verification, and password reset.
+- Authenticated shopping coverage verifies quantity persistence, validation, household isolation, and status-only compatibility. Hydration coverage verifies actual persistence, timezone aggregation, ownership, preferences, undo and retry behavior.
+- LAN Android bundle responded HTTP 200 on Metro 8083. Bloom readiness returned OK on 3001. PostgreSQL reported healthy.
+- Release acceptance still needs a device session for camera/OCR, barcode, recipe import, inventory and diary journeys, hydration bottle animation, keyboard and safe areas, and English/Arabic in light/dark themes. Unit, API and bundle checks are not device acceptance.
+
 - Meal review now estimates nutrients for the selected portion using catalogue density or piece weight and the backend's kitchen measure constants. Missing nutrition is disclosed, and portions without a supported conversion prompt the user to edit their choices. Next in Batch A: Food Diary editor composition, logging-screen visual audit, and authenticated persistence and gamification verification.
 
 ### Nutrition continuation
