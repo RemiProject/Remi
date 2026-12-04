@@ -9,6 +9,7 @@ import { TransactionRunner } from '@/platform/db/transaction-runner.js';
 import type { Tx } from '@/platform/db/tx-context.js';
 import { OutboxPublisher } from '@/platform/outbox/outbox.publisher.js';
 import { allocateShares } from '@/modules/meals/domain/share-allocator.js';
+import { projectDay } from '@/modules/meals/application/daily-nutrition.projector.js';
 
 export type MealOrigin = 'HOME' | 'AWAY' | 'UNKNOWN';
 export type MealTypeValue = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'OTHER';
@@ -42,6 +43,80 @@ export class MealLoggingService {
 
   logFamilyMeal(householdId: string, actorUserId: string, input: FamilyMealLogInput) {
     return this.transactions.run((tx) => this.logWithinTransaction(tx, householdId, actorUserId, input.shares.map((share) => share.userId), input, input), { householdId, userId: actorUserId });
+  }
+
+  /** Read only the caller's diary rows; this protects household-member boundaries. */
+  diary(householdId: string, userId: string, from: string, to: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) throw new DomainError('INVALID_DATE_RANGE', 'from and to must be ISO dates in ascending order.');
+    return this.transactions.run(async (tx) => {
+      const rows = await tx.$queryRaw<MealRow[]>`SELECT "id", "userId", "mealType"::text AS "mealType", "eatenAt", "origin"::text AS "origin", "name" FROM "Meal" WHERE "householdId"=${householdId}::uuid AND "userId"=${userId}::uuid AND "eatenAt" >= ${from}::date AND "eatenAt" < (${to}::date + interval '1 day') ORDER BY "eatenAt" DESC, "id" DESC`;
+      return loadMeals(tx, householdId, rows.map((row) => row.id));
+    }, { householdId, userId });
+  }
+
+  /** Home meals consume stock, so removing them requires an inventory reversal workflow. Diary removal is intentionally limited to non-stock records. */
+  removeDiaryMeal(householdId: string, userId: string, id: string) {
+    return this.transactions.run(async (tx) => {
+      const [current] = await tx.$queryRaw<Array<{ localDate: string }>>`
+        SELECT (m."eatenAt" AT TIME ZONE u."timezone")::date::text AS "localDate"
+        FROM "Meal" m JOIN "User" u ON u."id"=m."userId"
+        WHERE m."id"=${id}::uuid AND m."householdId"=${householdId}::uuid AND m."userId"=${userId}::uuid
+          AND m."origin" IN ('AWAY'::"ItemOrigin", 'UNKNOWN'::"ItemOrigin") FOR UPDATE OF m`;
+      if (!current) return false;
+      await tx.$executeRaw`DELETE FROM "Meal" WHERE "id"=${id}::uuid AND "householdId"=${householdId}::uuid AND "userId"=${userId}::uuid`;
+      await projectDay(tx, userId, current.localDate);
+      return true;
+    }, { householdId, userId });
+  }
+
+  /**
+   * Edits a caller's own AWAY or UNKNOWN diary entry: meal category, consumption time and/or the item list (servings).
+   * Kitchen (HOME) entries are refused because their stock was consumed and cannot be reversed safely here.
+   * Nutrition is recalculated from current food data, and the daily totals of both affected days are refreshed at once.
+   */
+  updateDiaryMeal(householdId: string, userId: string, id: string, input: { mealType?: MealTypeValue; eatenAt?: Date; items?: MealFoodInput[] }) {
+    return this.transactions.run(async (tx) => {
+      const [current] = await tx.$queryRaw<Array<{ origin: MealOrigin; oldDate: string }>>`
+        SELECT m."origin"::text AS "origin", (m."eatenAt" AT TIME ZONE u."timezone")::date::text AS "oldDate"
+        FROM "Meal" m JOIN "User" u ON u."id" = m."userId"
+        WHERE m."id" = ${id}::uuid AND m."householdId" = ${householdId}::uuid AND m."userId" = ${userId}::uuid
+        FOR UPDATE OF m`;
+      if (!current) throw new DomainError('MEAL_NOT_FOUND', 'That diary entry was not found.', 404);
+      if (current.origin === 'HOME') throw new DomainError('HOME_MEAL_LOCKED', 'Kitchen meals used stock, so they cannot be edited here.', 422);
+      if (input.eatenAt !== undefined && (!(input.eatenAt instanceof Date) || Number.isNaN(input.eatenAt.getTime()))) throw new DomainError('INVALID_DATETIME', 'eatenAt must be a valid timestamp.');
+      if (input.items !== undefined) {
+        if (!input.items.length || input.items.length > 100) throw new DomainError('INVALID_MEAL_ITEMS', 'A meal must include between 1 and 100 foods.');
+        for (const item of input.items) if (!/^\d+(?:\.\d{1,3})?$/.test(item.amount) || decimalMilli(item.amount) <= 0n) throw new DomainError('INVALID_QUANTITY', 'Meal quantities must be positive decimals with at most three decimal places.');
+        const foodIds = input.items.map((item) => item.foodId);
+        if (new Set(foodIds).size !== foodIds.length) throw new DomainError('DUPLICATE_MEAL_FOOD', 'A food may appear only once in a meal.');
+      }
+      const items = input.items ? [...input.items].sort((a, b) => a.foodId.localeCompare(b.foodId)) : null;
+      const foodFacts = new Map<string, FoodFacts>();
+      if (items) {
+        const factsRows = await tx.$queryRaw<FoodFacts[]>`
+          SELECT f."id", f."name", f."densityGPerMl"::text AS "densityGPerMl", f."gramsPerPiece"::text AS "gramsPerPiece",
+            n."caloriesPer100g"::text AS "calories", n."proteinG"::text AS "proteinG", n."carbsG"::text AS "carbsG", n."fatG"::text AS "fatG",
+            n."fiberG"::text AS "fiberG", n."sugarG"::text AS "sugarG", n."sodiumMg"::text AS "sodiumMg"
+          FROM "Food" f LEFT JOIN "NutritionProfile" n ON n."foodId" = f."id"
+          WHERE f."id" = ANY(${items.map((item) => item.foodId)}::uuid[]) AND f."archivedAt" IS NULL ORDER BY f."id"`;
+        if (factsRows.length !== items.length) throw new DomainError('FOOD_NOT_FOUND', 'One or more meal foods do not exist.', 404);
+        for (const food of factsRows) foodFacts.set(food.id, food);
+      }
+      await tx.$executeRaw`UPDATE "Meal" SET
+        "mealType" = COALESCE(${input.mealType ?? null}::"MealType", "mealType"),
+        "eatenAt" = COALESCE(${input.eatenAt ?? null}::timestamptz, "eatenAt")
+        WHERE "id" = ${id}::uuid AND "householdId" = ${householdId}::uuid`;
+      if (items) {
+        await tx.$executeRaw`DELETE FROM "MealItem" WHERE "mealId" = ${id}::uuid AND "householdId" = ${householdId}::uuid`;
+        for (const item of items) await this.insertMealItem(tx, householdId, id, item, item.amount, foodFacts.get(item.foodId)!);
+      }
+      const [updated] = await tx.$queryRaw<Array<{ localDate: string }>>`
+        SELECT (m."eatenAt" AT TIME ZONE u."timezone")::date::text AS "localDate"
+        FROM "Meal" m JOIN "User" u ON u."id" = m."userId" WHERE m."id" = ${id}::uuid`;
+      // Both the old and the new day are recalculated, so a moved entry leaves no stale totals behind.
+      for (const date of new Set([current.oldDate, updated.localDate])) await projectDay(tx, userId, date);
+      return (await loadMeals(tx, householdId, [id]))[0];
+    }, { householdId, userId });
   }
 
   private async logWithinTransaction(tx: Tx, householdId: string, actorUserId: string, requestedUsers: string[], input: MealLogInput, family: FamilyMealLogInput | null) {

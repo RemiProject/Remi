@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, G } from 'react-native-svg';
+import Svg, { Circle, G, Path } from 'react-native-svg';
 import { AppText } from '@/components/ui/core';
 import { Icon } from '@/components/ui/icon';
 import type { Award, Ring, RingKey } from '@/domain/nutrition-rings';
@@ -41,6 +41,12 @@ export function ActivityRings({ rings, size, stroke, animate = true, label }: { 
       <G x={size / 2} y={size / 2} rotation={-90}>
         {rings.map((ring, i) => <Arc key={ring.key} radius={size / 2 - stroke / 2 - i * (stroke + gap)} stroke={stroke} color={ringColors[ring.key]} track={colors.onHero}
           progress={ring.progress} delay={i * 120} animate={animate && !reduced} />)}
+        {/* The rings grow around Remy's small sprout: a purposeful botanical centre, not an unrelated icon. */}
+        <G rotation={90}>
+          <Path d={`M0 ${size * .16} C0 ${size * .05} 2 ${-size * .05} 0 ${-size * .14}`} fill="none" stroke={colors.successText} strokeWidth={Math.max(2, size * .022)} strokeLinecap="round" />
+          <Path d={`M0 ${-size * .01} C${size * .1} ${-size * .01} ${size * .12} ${-size * .11} ${size * .035} ${-size * .1} C${size * .005} ${-size * .08} 0 ${-size * .04} 0 ${-size * .01}Z`} fill={colors.ringFibre} />
+          <Path d={`M0 ${-size * .055} C${-size * .09} ${-size * .06} ${-size * .11} ${-size * .15} ${-size * .028} ${-size * .14} C${-size * .002} ${-size * .12} 0 ${-size * .085} 0 ${-size * .055}Z`} fill={colors.ringProtein} />
+        </G>
       </G>
     </Svg>
   </View>;

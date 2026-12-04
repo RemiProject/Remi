@@ -319,6 +319,22 @@ enum HouseholdRole {
   OWNER
 }
 
+type HydrationDayType {
+  date: String!
+  totalMl: Int!
+}
+
+type HydrationPreferenceType {
+  defaultAmountMl: Int
+  targetMl: Int
+}
+
+type HydrationRecordType {
+  amountMl: Int!
+  drankAt: DateTime!
+  id: String!
+}
+
 type Image {
   createdAt: DateTime!
   id: ID!
@@ -504,6 +520,12 @@ input LogFamilyMealInputType {
   totalServings: Decimal!
 }
 
+input LogHydrationInputType {
+  amountMl: Int!
+  drankAt: DateTime
+  idempotencyKey: String
+}
+
 input LogMealInputType {
   eatenAt: DateTime!
   idempotencyKey: String!
@@ -648,6 +670,7 @@ type Mutation {
   inviteMember(input: InviteMemberInput!): String!
   leaveHousehold: Boolean!
   logFamilyMeal(input: LogFamilyMealInputType!): MealLogResult!
+  logHydration(input: LogHydrationInputType!): HydrationRecordType!
   logMeal(input: LogMealInputType!): MealLogResult!
   login(input: LoginInput!): AuthTokens!
 
@@ -674,6 +697,8 @@ type Mutation {
   register(input: RegisterInput!): RegisterResult!
   registerDevice(appVersion: String, platform: UserDevicePlatform!, pushToken: String!): UserDeviceType!
   removeAllergy(input: RemoveAllergyInputType!): Boolean!
+  removeDiaryMeal(id: ID!): Boolean!
+  removeHydration(id: String!): Boolean!
   removeMember(input: RemoveMemberInput!): Boolean!
   removePlannedMeal(id: ID!): Boolean!
   removeShoppingItem(id: ID!): Boolean!
@@ -702,6 +727,7 @@ type Mutation {
   setDietaryPreferences(input: SetDietaryPreferencesInputType!): MyProfileType!
   setGoal(input: SetGoalInputType!): UserGoalType!
   setHealthConditions(input: SetHealthConditionsInputType!): MyProfileType!
+  setHydrationPreference(input: SetHydrationPreferenceInputType!): HydrationPreferenceType!
 
   """Called by a Remi device to get a pairing code. Public."""
   startDevicePairing(deviceName: String! = "Remi"): DevicePairingType!
@@ -712,6 +738,8 @@ type Mutation {
   """
   transferOwnership(input: TransferOwnershipInput!): Boolean!
   transitionPurchaseOrder(input: TransitionPurchaseOrderInputType!): PurchaseOrderType!
+  updateDiaryMeal(id: ID!, input: UpdateDiaryMealInputType!): MealTypeObject!
+  updateHydration(id: String!, input: UpdateHydrationInputType!): HydrationRecordType!
   updateInventoryMetadata(input: InventoryMetadataInput!): InventoryItemType!
   updateNotificationPreference(channel: NotificationChannel!, isEnabled: Boolean!, quietHoursEnd: String, quietHoursStart: String, type: NotificationType!): NotificationPreferenceType!
   updateProfile(input: UpdateProfileInputType!): UserProfileDataType!
@@ -988,6 +1016,9 @@ type Query {
 
   """Requires x-household-id header"""
   householdMembers: [HouseholdMember!]!
+  hydrationDays(from: String!, to: String!): [HydrationDayType!]!
+  hydrationPreference: HydrationPreferenceType!
+  hydrationRecords(from: String!, to: String!): [HydrationRecordType!]!
   image(id: ID!): Image!
   inventory(after: String, first: Int! = 20): InventoryConnectionType!
   inventoryItem(id: ID!, transactionAfter: String, transactionFirst: Int! = 20): InventoryItemDetailType!
@@ -995,6 +1026,7 @@ type Query {
   locales: [Locale!]!
   matchReceiptItems(names: [String!]!): [ReceiptLineMatchType!]!
   me: Me!
+  mealDiary(from: String!, to: String!): [MealTypeObject!]!
   mealPlans(from: String!, to: String!): [MealPlanTypeObject!]!
   myCookbookFeedback: [CookbookFeedback!]!
   myDevices: [UserDeviceType!]!
@@ -1495,6 +1527,11 @@ input SetHealthConditionsInputType {
   conditions: [HealthConditionInputType!]!
 }
 
+input SetHydrationPreferenceInputType {
+  defaultAmountMl: Int
+  targetMl: Int
+}
+
 type SharesMismatchType {
   actualServings: Decimal!
   expectedServings: Decimal!
@@ -1590,6 +1627,17 @@ enum Unit {
   TEASPOON
 }
 
+input UpdateDiaryMealInputType {
+  eatenAt: DateTime
+  items: [MealFoodInputType!]
+  mealType: MealType
+}
+
+input UpdateHydrationInputType {
+  amountMl: Int!
+  drankAt: DateTime
+}
+
 input UpdateProfileInputType {
   activityLevel: ActivityLevel
   birthDate: String
@@ -1600,7 +1648,8 @@ input UpdateProfileInputType {
 
 input UpdateShoppingItemInputType {
   id: ID!
-  status: ShoppingItemStatus!
+  quantity: Decimal
+  status: ShoppingItemStatus
 }
 
 input UpdateShoppingListInputType {

@@ -1,6 +1,4 @@
-import FoodEntryChooser from '@/screens/food-entry-chooser';
-import BackendAddFoodScreen from '@/screens/backend-add-food-screen';
-import { isBackendInventoryEnabled } from '@/services/inventory-feature';
+import FoodLogScreen from '@/screens/food-log-screen';
 export default function FoodEntryRoute() {
-  return isBackendInventoryEnabled() ? <BackendAddFoodScreen /> : <FoodEntryChooser />;
+  return <FoodLogScreen />;
 }

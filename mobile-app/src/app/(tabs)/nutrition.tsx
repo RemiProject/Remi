@@ -1,1 +1,1 @@
-export { default } from '@/screens/nutrition-screen';
+export { default } from '@/screens/bloom-nutrition-screen';

@@ -1,4 +1,5 @@
 import { LeftoversModule } from './modules/leftovers/leftovers.module.js';
+import { HydrationModule } from './modules/hydration/hydration.module.js';
 import { Module } from '@nestjs/common';
 import { ApolloDriver, type ApolloDriverConfig } from '@nestjs/apollo';
 import { APP_GUARD } from '@nestjs/core';
@@ -86,6 +87,7 @@ import { TenancyModule } from './platform/tenancy/tenancy.module.js';
       }),
     }),
     LeftoversModule,
+    HydrationModule,
     ReceiptsModule,
     DeviceModule,
     ReferenceModule,

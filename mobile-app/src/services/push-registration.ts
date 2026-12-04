@@ -1,5 +1,4 @@
 import Constants from 'expo-constants';
-import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { getAuth } from './auth';
 
@@ -8,14 +7,26 @@ export type PushState = 'on' | 'off' | 'blocked' | 'unavailable';
 
 const register = 'mutation RegisterDevice($platform: UserDevicePlatform!, $pushToken: String!, $appVersion: String) { registerDevice(platform: $platform, pushToken: $pushToken, appVersion: $appVersion) { id } }';
 
-// Show reminders that arrive while Remi is open, as a banner.
-if (Platform.OS !== 'web') Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
-});
+/** Expo Go does not include Android remote-push native modules. Never import expo-notifications there: its module graph reaches ExpoApplication during evaluation. */
+export function canUseRemotePush(): boolean {
+  return Platform.OS !== 'web' && Constants.executionEnvironment !== 'storeClient' && Constants.appOwnership !== 'expo';
+}
+
+async function notificationsModule() {
+  if (!canUseRemotePush()) return null;
+  try {
+    const notifications = await import('expo-notifications');
+    notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }) });
+    return notifications;
+  } catch {
+    return null;
+  }
+}
 
 /** Registers this device's push token with the account. Asks for permission only when `ask` is true (a tap, never on launch). */
 export async function enablePush(ask: boolean): Promise<PushState> {
-  if (Platform.OS === 'web') return 'unavailable';
+  const Notifications = await notificationsModule();
+  if (!Notifications) return 'unavailable';
   try {
     let permission = await Notifications.getPermissionsAsync();
     if (!permission.granted && ask && permission.canAskAgain) permission = await Notifications.requestPermissionsAsync();

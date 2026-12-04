@@ -8,7 +8,7 @@ import { ShoppingService } from '@/modules/shopping/application/shopping.service
 import {
   AddToShoppingListInputType, CreatePurchaseOrderInputType, CreateShoppingListInputType,
   PurchaseOrderConnectionType, PurchaseOrderStatusType, PurchaseOrderType, PurchaseReceiptType,
-  ReceivePurchaseOrderItemInputType, ShoppingItemStatusType, ShoppingListItemType, ShoppingListType,
+  ReceivePurchaseOrderItemInputType, ShoppingListItemType, ShoppingListType,
   TransitionPurchaseOrderInputType, UpdateShoppingItemInputType, UpdateShoppingListInputType,
 } from './shopping.types.js';
 
@@ -58,7 +58,7 @@ export class ShoppingResolver {
 
   @Mutation(() => ShoppingListItemType)
   async updateShoppingListItem(@Ctx() ctx: RequestContext, @Args('input') input: UpdateShoppingItemInputType) {
-    return this.shopping.updateShoppingItem(ctx.householdId!, input.id, input.status as ShoppingItemStatusType);
+    return this.shopping.updateShoppingItem(ctx.householdId!, input.id, input.status, input.quantity);
   }
 
   @Mutation(() => PurchaseOrderType)

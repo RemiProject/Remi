@@ -1,6 +1,4 @@
-import FoodEntryChooser from '@/screens/food-entry-chooser';
-import BackendAddFoodScreen from '@/screens/backend-add-food-screen';
-import { isBackendInventoryEnabled } from '@/services/inventory-feature';
-export default function AddRoute() {
-  return isBackendInventoryEnabled() ? <BackendAddFoodScreen /> : <FoodEntryChooser />;
-}
+import QuickAddScreen from '@/screens/quick-add-screen';
+
+/** The central plus opens Add Studio; actions lead into the existing real flows. */
+export default function AddRoute() { return <QuickAddScreen />; }
