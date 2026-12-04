@@ -7,6 +7,7 @@ export interface VerifiedGoogleIdentity {
   email: string;
   name: string | null;
   expiresAt: Date;
+  authoritativeEmail: boolean;
 }
 
 /**
@@ -33,6 +34,7 @@ export class GoogleIdTokenVerifier {
       || (expectedNonce !== undefined && payload.nonce !== expectedNonce)) throw invalid();
     const email = normalizeEmail(payload.email);
     if (!email || email.length > 254 || !email.includes('@')) throw invalid();
-    return { subject: payload.sub, email, name: payload.name?.trim() || null, expiresAt: new Date(payload.exp * 1000) };
+    return { subject: payload.sub, email, name: payload.name?.trim() || null, expiresAt: new Date(payload.exp * 1000),
+      authoritativeEmail: email.endsWith('@gmail.com') || !!payload.hd };
   }
 }

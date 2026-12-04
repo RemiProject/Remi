@@ -31,7 +31,7 @@ export class DeleteAccountHandler implements ICommandHandler<DeleteAccountComman
 
   async execute({ userId, password }: DeleteAccountCommand): Promise<void> {
     const user = (await this.tx.db.$queryRaw<Array<{ passwordHash: string }>>`SELECT "passwordHash" FROM "User" WHERE "id" = ${userId}::uuid AND "deletedAt" IS NULL`)[0];
-    if (!user || !(await this.hasher.verify(user.passwordHash, password))) {
+    if (!user?.passwordHash || !(await this.hasher.verify(user.passwordHash, password))) {
       throw new DomainError('INVALID_PASSWORD', 'That password is not right.', 403);
     }
     await this.tx.run(async (tx) => {
