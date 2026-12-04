@@ -19,3 +19,7 @@ Planned configuration keys (placeholders only until the exchange and native clie
 Android client registration is tied to package and signing certificate in Google Cloud. Configure the server/web client ID in the native SDK when requesting ID tokens for Remi's backend. Keep development and production audience allowlists separate. Public OAuth client IDs are distinct from client secrets.
 
 Native Google Sign-In requires a custom Expo development build. Expo Go should retain the existing email authentication flow. The current branch has no end-to-end Google exchange yet.
+
+The returning-user backend exchange uses `beginGoogleLogin` to issue a five-minute nonce and `loginWithGoogle(idToken:, challenge:)` to consume it. The provider client must send the challenge as the Google request nonce and return the same value alongside the ID token. Use a nonce-capable SDK on each platform.
+
+No Android development signing keystore was found in the project or the local Android user directory. The SHA-1 must come from the certificate actually used for the development APK. Once that build exists, use `apksigner verify --print-certs <development.apk>` and register the printed SHA-1 for `com.remi.cookbook.v4`. Use that build's certificate, rather than a guessed debug fingerprint.

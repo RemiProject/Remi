@@ -33,4 +33,9 @@ describe('Google token claim handling with a mocked Google verifier', () => {
     verifyIdToken.mockRejectedValueOnce(new Error('sensitive provider details'));
     await expect(subject.verify('test-token')).rejects.toMatchObject({ message: 'Google sign-in could not be verified.' });
   });
+
+  it('requires the signed nonce to match the server challenge', async () => {
+    await expect(verifier({ nonce: 'other' }).subject.verify('test-token', 'challenge')).rejects.toMatchObject({ code: 'INVALID_GOOGLE_CREDENTIAL' });
+    await expect(verifier({ nonce: 'challenge' }).subject.verify('test-token', 'challenge')).resolves.toMatchObject({ subject: 'google-subject' });
+  });
 });

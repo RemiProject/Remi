@@ -20,7 +20,7 @@ export class GoogleIdTokenVerifier {
     private readonly client = new OAuth2Client(),
   ) {}
 
-  async verify(idToken: string): Promise<VerifiedGoogleIdentity> {
+  async verify(idToken: string, expectedNonce?: string): Promise<VerifiedGoogleIdentity> {
     if (!this.audiences.length) throw new DomainError('GOOGLE_AUTH_UNAVAILABLE', 'Google sign-in is unavailable.', 503);
     const invalid = () => new DomainError('INVALID_GOOGLE_CREDENTIAL', 'Google sign-in could not be verified.', 401);
     if (!idToken || idToken.length > 8192) throw invalid();
@@ -29,7 +29,8 @@ export class GoogleIdTokenVerifier {
     if (!payload || !['accounts.google.com', 'https://accounts.google.com'].includes(payload.iss)
       || !this.audiences.includes(payload.aud) || !Number.isSafeInteger(payload.exp)
       || payload.exp <= Math.floor(Date.now() / 1000) || payload.email_verified !== true
-      || !payload.email || !payload.sub || !/^[\x21-\x7E]{1,255}$/.test(payload.sub)) throw invalid();
+      || !payload.email || !payload.sub || !/^[\x21-\x7E]{1,255}$/.test(payload.sub)
+      || (expectedNonce !== undefined && payload.nonce !== expectedNonce)) throw invalid();
     const email = normalizeEmail(payload.email);
     if (!email || email.length > 254 || !email.includes('@')) throw invalid();
     return { subject: payload.sub, email, name: payload.name?.trim() || null, expiresAt: new Date(payload.exp * 1000) };

@@ -47,9 +47,15 @@ export class AuthResolver {
   ) {}
 
   @Throttle(AUTH_THROTTLE)
+  @Mutation(() => String)
+  beginGoogleLogin() {
+    return this.googleSessions.issueLoginChallenge();
+  }
+
+  @Throttle(AUTH_THROTTLE)
   @Mutation(() => AuthTokensType)
-  loginWithGoogle(@Args('idToken') idToken: string) {
-    return this.googleSessions.login(idToken);
+  loginWithGoogle(@Args('idToken') idToken: string, @Args('challenge') challenge: string) {
+    return this.googleSessions.login(idToken, challenge);
   }
 
   @Throttle(AUTH_THROTTLE)
