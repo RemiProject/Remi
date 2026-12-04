@@ -15,6 +15,8 @@ This is the delivery checklist for the mounted Expo Router experience opened by 
 
 ## Shopping
 
+- Latest implementation: the mounted ingredient screen now uses a catalogue search bar, selected-food preview, inline quantity/unit controls, dedicated storage art, expandable date controls and a green Save action. Connected Shopping puts live progress first and opens its catalogue add flow in a dedicated modal. Continue with shopping rows, filters and finish action. The existing shopping update API supports status changes only, so quantity editing remains a separate functional gap. Next in route order: receipt review and confirmation. Visual verification is pending.
+
 - [ ] `/feature?feature=shopping` — real connected shopping list: summary, search, filters, item states, compact composer, edit/remove and meal-plan actions.
 - [ ] `/quick-shopping` — device-only list: editor, validation, saved rows, removal, empty/error/success states.
 
