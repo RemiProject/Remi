@@ -135,6 +135,8 @@ function ScanBody() {
     {permission?.granted ? <View style={{ height: 260, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: '#000' }}>
       <CameraView style={{ flex: 1 }} facing="back" active={scanning} barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
         onBarcodeScanned={scanning ? ({ data }) => { void lookUp(data); } : undefined} accessibilityLabel={c('Camera viewfinder for barcodes', 'عدسة الكاميرا لمسح الباركود')} />
+      <View pointerEvents="none" style={{ position: 'absolute', left: '12%', right: '12%', top: 72, height: 110, borderWidth: 3, borderColor: '#FFDC55', borderRadius: 16 }} />
+      <View pointerEvents="none" style={{ position: 'absolute', bottom: 18, alignSelf: 'center', backgroundColor: 'rgba(23,35,63,0.72)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 7 }}><AppText style={{ color: '#FFFFFF', fontSize: 12 }}>{c('Align the lines inside the frame', 'حاذِ الخطوط داخل الإطار')}</AppText></View>
     </View> : <Card style={{ gap: spacing.sm }}>
       <AppText>{permission && !permission.canAskAgain ? c('Camera access is off. Turn it on for Remi in Settings, or type the barcode below.', 'الوصول للكاميرا متوقف. فعّله لريمي من الإعدادات، أو اكتب الباركود بالأسفل.') : c('Remi needs the camera to read barcodes.', 'يحتاج ريمي إلى الكاميرا لقراءة الباركود.')}</AppText>
       {(!permission || permission.canAskAgain) && <Button label={c('Allow camera', 'السماح بالكاميرا')} onPress={() => { void requestPermission(); }} />}
