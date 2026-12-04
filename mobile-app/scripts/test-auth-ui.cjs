@@ -49,6 +49,7 @@ function screenHarness({ signup = false, service = {}, language = 'en', snapshot
     '@/components/brand': { Brand: 'Brand' },
     '@/components/launch/launch-context': { useLaunch: () => ({ finish() {}, play() {} }) },
     '@/components/auth-ui': { AuthAction: 'Button', AuthCheckbox: 'AuthCheckbox', AuthLink: 'Button', AuthInput: 'FormField', AuthNotice: 'AppText', AuthShell: 'Screen', AuthSocial: 'Social', PasswordRule: 'PasswordRule' },
+    '@/services/google-sign-in': { googleSignInAvailable: () => false },
     '@/services/auth': { getAuth: () => ({ registrationReferences: async () => refs, register: async () => ({ userId: user.id }), ...service }) },
     '@/services/account-service': { getAccountProfile: async () => user, updateAccountProfile: async value => value, changeAccountEmail: async () => {}, changeAccountPassword: async () => {}, exportPersonalData: async () => '{}', uploadAvatar: async () => user, removeAvatar: async () => {} },
     '@/services/auth-validation': { authErrorKey }, '@/i18n/auth': { authMessages },

@@ -633,7 +633,7 @@ type MoneyType {
 }
 
 type Mutation {
-  beginGoogleLogin: String!
+  beginGoogleLogin: GoogleLoginChallenge!
   """Returns the id of the joined household"""
   acceptInvitation(input: TokenInput!): String!
   acceptRecommendation(id: String!): Boolean!
@@ -758,6 +758,11 @@ type Mutation {
   Public: exchanges a reset code from the email for a single-use resetPassword token valid for 10 minutes. Wrong, expired, used or malformed codes, unknown emails and locked accounts share one generic error.
   """
   verifyPasswordResetCode(input: VerifyPasswordResetCodeInput!): PasswordResetToken!
+}
+
+type GoogleLoginChallenge {
+  challenge: String!
+  nonce: String!
 }
 
 type MyHousehold {

@@ -20,6 +20,6 @@ Android client registration is tied to package and signing certificate in Google
 
 Native Google Sign-In requires a custom Expo development build. Expo Go should retain the existing email authentication flow. The current branch has no end-to-end Google exchange yet.
 
-The returning-user backend exchange uses `beginGoogleLogin` to issue a five-minute nonce and `loginWithGoogle(idToken:, challenge:)` to consume it. The provider client must send the challenge as the Google request nonce and return the same value alongside the ID token. Use a nonce-capable SDK on each platform.
+The Android returning-user client uses Nitro Google Sign-In's explicit Credential Manager flow. `beginGoogleLogin` returns a five-minute challenge and its SHA-256 nonce. The client passes the nonce to Google and sends the challenge with the resulting ID token to `loginWithGoogle(idToken:, challenge:)`. Set `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in the mobile build and put that exact Web client ID in `GOOGLE_ID_TOKEN_AUDIENCES` on the backend. Android uses the native account dialog and requires no browser origin or redirect URL. iOS and web are pending.
 
 No Android development signing keystore was found in the project or the local Android user directory. The SHA-1 must come from the certificate actually used for the development APK. Once that build exists, use `apksigner verify --print-certs <development.apk>` and register the printed SHA-1 for `com.remi.cookbook.v4`. Use that build's certificate, rather than a guessed debug fingerprint.

@@ -24,14 +24,15 @@ export class GoogleSessionExchange {
     @Inject(TOKEN_SIGNER) private readonly signer: TokenSignerPort,
   ) {}
 
-  issueLoginChallenge(): string {
-    return issueGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET);
+  issueLoginChallenge(): { challenge: string; nonce: string } {
+    const challenge = issueGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET);
+    return { challenge, nonce: createHash('sha256').update(challenge).digest('hex') };
   }
 
   async login(idToken: string, challenge: string): Promise<AuthTokens> {
     verifyGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET, challenge);
-    const identity = await this.verifier.verify(idToken, challenge);
     const digest = createHash('sha256').update(challenge).digest('hex');
+    const identity = await this.verifier.verify(idToken, digest);
     const refresh = this.signer.createRefreshToken();
     const sessionId = newId();
     const familyId = newId();
