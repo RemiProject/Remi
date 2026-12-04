@@ -8,8 +8,8 @@ import {
   type ActivityLevel, type BodyData, type CalculatePlanResult, type EatingPlanPreset, type ManualTargets, type NotOffered, type Sex,
 } from '@/modules/profile/domain/eating-plan-targets.js';
 
-/** Bump when the consent wording changes; older consents then count as missing. */
-export const BODY_DATA_CONSENT_VERSION = 1;
+import { BODY_DATA_CONSENT_VERSION } from '@/modules/profile/domain/profile-policy.js';
+export { BODY_DATA_CONSENT_VERSION };
 
 /** Body fields the person sends with a plan. A field left out (or null) keeps the saved value. */
 export interface EatingPlanBodyInput {

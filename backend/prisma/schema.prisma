@@ -964,6 +964,10 @@ model UserProfile {
   /// Consent to store and use body data; body data saved without it is never used.
   bodyDataConsentAt      DateTime? @db.Timestamptz(6)
   bodyDataConsentVersion Int?
+  /// An explicit adult self-declaration. Null means none was recorded.
+  selfConfirmedAdult      Boolean?
+  /// First local calendar year in which the recorded minor restriction has expired.
+  minorRestrictionEndsYear Int?
   createdAt     DateTime       @default(now()) @db.Timestamptz(6)
   updatedAt     DateTime       @default(now()) @db.Timestamptz(6)
   User          User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
