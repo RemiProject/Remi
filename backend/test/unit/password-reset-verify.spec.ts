@@ -36,7 +36,7 @@ describe('verifyPasswordResetCode at the GraphQL boundary', () => {
   it('passes the input fields to the command and returns the reset token result', async () => {
     const result = { resetToken: 'token', expiresAt: new Date('2026-11-27T12:10:00Z') };
     const commands = { execute: vi.fn(async () => result) };
-    const resolver = new AuthResolver(commands as any, {} as any);
+    const resolver = new AuthResolver(commands as any, {} as any, {} as any);
     expect(await resolver.verifyPasswordResetCode(Object.assign(new VerifyPasswordResetCodeInput(), { email: 'a@b.co', code: '012345' }))).toBe(result);
     const [command] = commands.execute.mock.calls[0] as unknown as [VerifyPasswordResetCodeCommand];
     expect(command).toBeInstanceOf(VerifyPasswordResetCodeCommand);

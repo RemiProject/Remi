@@ -35,6 +35,7 @@ import {
   VerifyPasswordResetCodeInput,
 } from '@/modules/identity/presentation/inputs/identity.inputs.js';
 import { AuthTokensType, MeType, PasswordResetTokenType, RegisterResultType } from '@/modules/identity/presentation/types/identity.types.js';
+import { GoogleSessionExchange } from '@/modules/identity/application/services/google-session-exchange.js';
 
 /** Resolvers only translate GraphQL <-> commands/queries. No business logic here. */
 @Resolver()
@@ -42,7 +43,14 @@ export class AuthResolver {
   constructor(
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,
+    private readonly googleSessions: GoogleSessionExchange,
   ) {}
+
+  @Throttle(AUTH_THROTTLE)
+  @Mutation(() => AuthTokensType)
+  loginWithGoogle(@Args('idToken') idToken: string) {
+    return this.googleSessions.login(idToken);
+  }
 
   @Throttle(AUTH_THROTTLE)
   @Mutation(() => RegisterResultType)

@@ -61,6 +61,7 @@ import { PrismaSessionRepository } from './infrastructure/repositories/prisma-se
 import { PrismaTokenRepository } from './infrastructure/repositories/prisma-token.repository.js';
 import { PrismaUserRepository } from './infrastructure/repositories/prisma-user.repository.js';
 import { AuthResolver } from './presentation/resolvers/auth.resolver.js';
+import { GoogleSessionExchange } from './application/services/google-session-exchange.js';
 import { HouseholdResolver } from './presentation/resolvers/household.resolver.js';
 import { InvitationResolver } from './presentation/resolvers/invitation.resolver.js';
 
@@ -109,6 +110,7 @@ const OutboxHandlers = [
 
 @Module({
   providers: [
+    GoogleSessionExchange,
     ...CommandHandlers,
     ...QueryHandlers,
     ...EventHandlers,
