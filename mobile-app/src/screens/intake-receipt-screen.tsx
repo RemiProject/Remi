@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { Icon } from '@/components/ui/icon';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { AppText, Badge, Button, Card, Chip, SectionHeader, uiStyles } from '@/components/ui/core';
 import { FormField } from '@/components/ui/form-field';
 import { FoodPhotoField } from '@/components/food-photo-field';
@@ -22,6 +23,8 @@ import LocalReceiptScreen from './receipt-screen';
 import { isBackendInventoryEnabled } from '@/services/inventory-feature';
 import { IntakeShell, intakeError } from './intake-shell';
 import { feedback } from '@/services/feedback';
+import { StudioPanel } from '@/components/add-studio/add-studio-ui';
+import { AddStudioArt } from '@/components/add-studio/add-studio-art';
 
 type Language = 'en' | 'ar';
 // The app edits these three; room temperature is Pantry.
@@ -32,8 +35,10 @@ const foodName = (food: ReceiptFoodOption, language: Language) => language === '
 export default function IntakeReceiptScreen() {
   const { user } = useAuth();
   const { language } = useLanguage();
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
   if (!isBackendInventoryEnabled()) return <LocalReceiptScreen />;
-  return <IntakeShell title={receiptReviewCopy[language].title}><ReceiptBody key={user?.id} /></IntakeShell>;
+  const title = mode === 'purchase' ? (language === 'ar' ? 'أضف مشترياتك' : 'Add purchases') : receiptReviewCopy[language].title;
+  return <IntakeShell title={title}><ReceiptBody key={user?.id} /></IntakeShell>;
 }
 
 type Phase = { name: 'capture' } | { name: 'review'; parse: ReceiptParse } | { name: 'done'; added: number; replayed: boolean };
@@ -47,7 +52,9 @@ function ReceiptBody() {
   const [photoRef, setPhotoRef] = useState<string>();
   const [picking, setPicking] = useState(false);
   const [typed, setTyped] = useState('');
-  const [showTyped, setShowTyped] = useState(false);
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const purchaseMode = mode === 'purchase';
+  const [showTyped, setShowTyped] = useState(purchaseMode);
   const [lines, setLines] = useState<ReviewLine[]>([]);
   const [busy, setBusy] = useState<Busy>('');
   const [notice, setNotice] = useState('');
@@ -96,27 +103,38 @@ function ReceiptBody() {
     feedback.success();
     setPhase({ name: 'done', added: addedSoFar + done.added, replayed: done.replayed });
   });
-  const restart = () => { setAddedSoFar(0); setPhase({ name: 'capture' }); setLines([]); setPhotoRef(undefined); setTyped(''); setShowTyped(false); setNotice(''); setError(''); };
+  const restart = () => { setAddedSoFar(0); setPhase({ name: 'capture' }); setLines([]); setPhotoRef(undefined); setTyped(''); setShowTyped(purchaseMode); setNotice(''); setError(''); };
 
-  if (phase.name === 'done') return <Card style={{ gap: spacing.md }}>
+  if (phase.name === 'done') return <StudioPanel tone="mint">
     <AppText variant="heading" accessibilityLiveRegion="polite">{phase.replayed ? t.alreadyAdded : t.added(phase.added)}</AppText>
     <View style={uiStyles.wrap}><Button label={t.openKitchen} onPress={() => router.replace('/kitchen')} /><Button label={t.another} variant="secondary" onPress={restart} /></View>
-  </Card>;
+  </StudioPanel>;
 
-  if (phase.name === 'review') return <ReviewView parse={phase.parse} lines={lines} setLines={setLines} busy={busy !== ''} adding={busy === 'adding'} error={error} notice={notice} language={language} onAdd={() => { void add(); }} onRestart={restart} />;
+  if (phase.name === 'review') return <ReviewView purchaseMode={purchaseMode} parse={phase.parse} lines={lines} setLines={setLines} busy={busy !== ''} adding={busy === 'adding'} error={error} notice={notice} language={language} onAdd={() => { void add(); }} onRestart={restart} />;
 
   const ar = language === 'ar';
   return <>
-    <AppText muted>{t.intro}</AppText>
-    <FoodPhotoField label={t.photo} note={t.photoNote} photoRef={photoRef} onChange={ref => { setPhotoRef(ref); setNotice(''); setUploadedRef(''); }} disabled={busy !== ''} onBusy={setPicking} />
-    <View style={uiStyles.wrap}>
-      <Button label={busy === 'reading' ? t.reading : busy === 'matching' ? t.matching : t.read} disabled={!photoRef || busy !== '' || picking} onPress={() => { void read(); }} />
+    <View style={{ alignItems: 'center', gap: 12 }}>
+      {(!photoRef || purchaseMode) && <View style={{ alignSelf: 'stretch', minHeight: 160, borderRadius: 24, backgroundColor: purchaseMode ? '#E3EEFC' : '#DFF2D9', alignItems: 'center', justifyContent: 'center' }}>
+        {purchaseMode ? <AddStudioArt kind="voice" size={132} /> : <ReceiptCaptureArt />}
+      </View>}
+      <AppText variant="heading">{purchaseMode ? (ar ? 'ماذا اشتريت؟' : 'What did you buy?') : photoRef ? (ar ? 'راجع الصورة' : 'Check your photo') : (ar ? 'التقط. راجع. أضف.' : 'Snap. Review. Add.')}</AppText>
+      <AppText muted>{purchaseMode ? (ar ? 'راجع القائمة قبل إضافتها.' : 'Review your list before adding it.') : (ar ? 'تأكد من وضوح كل سطر في الصورة.' : 'Keep every line in focus and in the frame.')}</AppText>
+    </View>
+    {!purchaseMode && <>
+    <FoodPhotoField label={t.photo} note={ar ? 'حفظ الصورة يضيفها إلى أرشيف الأسرة.' : 'Saving the image adds it to your household archive.'} photoRef={photoRef} onChange={ref => { setPhotoRef(ref); setNotice(''); setUploadedRef(''); }} disabled={busy !== ''} onBusy={setPicking} Actions={ReceiptPhotoActions} />
+    {photoRef && <Button label={ar ? 'أزل الصورة' : 'Remove photo'} variant="text" disabled={busy !== '' || picking} onPress={() => { setPhotoRef(undefined); setUploadedRef(''); setNotice(''); }} />}
+    {photoRef && <View style={{ gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ disabled: !photoRef || busy !== '' || picking, busy: busy !== '' }} disabled={!photoRef || busy !== '' || picking} onPress={() => { void read(); }} style={{ minHeight: 52, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#197443', opacity: !photoRef || busy !== '' || picking ? 0.55 : 1 }}>
+        <AppText variant="label" style={{ color: '#FFFFFF' }}>{busy === 'reading' ? t.reading : busy === 'matching' ? t.matching : t.read}</AppText>
+      </Pressable>
       <Button label={uploadedRef === photoRef && photoRef ? (ar ? 'حُفظت الصورة' : 'Image saved') : (ar ? 'حفظ صورة الإيصال' : 'Save receipt image')} variant="secondary" disabled={!photoRef || busy !== '' || picking || uploadedRef === photoRef}
         onPress={() => { void run('saving', async () => { if (photoRef) { await uploadKitchenImage(photoRef, 'RECEIPT'); setUploadedRef(photoRef); setNotice(ar ? 'حُفظت الصورة في أرشيف صور الأسرة.' : 'Saved to your household image archive.'); } }); }} />
-    </View>
-    <VoiceInput prompt={ar ? 'قل ما اشتريته' : 'Say what you bought'} disabled={busy !== '' || picking}
+    </View>}
+    </>}
+    {purchaseMode && <VoiceInput prompt={ar ? 'قل ما اشتريته' : 'Say what you bought'} disabled={busy !== '' || picking}
       example={ar ? 'مثال: «كيلو طماطم و٢ لتر لبن وعلبة جبنة»' : 'For example: "two kilos of tomatoes, a litre of milk and some basil"'}
-      onResult={text => { void run('matching', () => reviewParse(parseSpokenItems(text), text)); }} />
+      onResult={text => { setTyped(text); setShowTyped(true); }} />}
     {notice !== '' && <AppText accessibilityLiveRegion="polite">{notice}</AppText>}
     {error !== '' && <AppText accessibilityRole="alert">{error}</AppText>}
     {!showTyped ? <Button label={t.typeInstead} variant="text" onPress={() => setShowTyped(true)} /> : <>
@@ -126,7 +144,35 @@ function ReceiptBody() {
   </>;
 }
 
-function ReviewView({ parse, lines, setLines, busy, adding, error, notice, language, onAdd, onRestart }: {
+function ReceiptCaptureArt() {
+  return <Svg width="100%" height={156} viewBox="0 0 280 156" accessible={false}>
+    <Path d="M7 117c23-22 45-23 72-9 29 15 54 14 84-7 38-26 81-24 110 13v29H7z" fill="#C1DFB6" />
+    <Path d="M40 123c-10-19-3-35 16-42 9 15 4 30-16 42m8 0c11-21 25-25 40-17-7 14-20 20-40 17m185 1c-13-17-8-32 8-44 13 15 10 30-8 44" fill="#69A76A" />
+    <Path d="M96 28h89l-9 100-9-7-9 7-9-7-9 7-9-7-9 7-9-7-8 7z" fill="#AAC69D" />
+    <Path d="M98 22h84l-7 100-9-6-8 6-9-6-8 6-9-6-8 6-9-6-8 6z" fill="#FFFCF1" />
+    <Path d="M118 44h43m-45 13h34m-31 17h43m-43 12h25m-24 13h39" stroke="#8FAB9D" strokeWidth="3" strokeLinecap="round" />
+    <Path d="M79 45V29q0-9 9-9h16m73 0h16q9 0 9 9v16m0 62v16q0 9-9 9h-16m-73 0H88q-9 0-9-9v-16" stroke="#176B40" strokeWidth="4" strokeLinecap="round" fill="none" />
+    <Circle cx="65" cy="56" r="4" fill="#EAA843" /><Circle cx="217" cy="68" r="5" fill="#EAA843" />
+  </Svg>;
+}
+
+function ReceiptPhotoActions({ takePhoto, choosePhoto, busy, photoRef }: { takePhoto: () => void; choosePhoto: () => void; busy: boolean; photoRef?: string }) {
+  const { language } = useLanguage();
+  const { colors } = useRemyTheme();
+  const ar = language === 'ar';
+  return <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8 }}>
+    {([
+      ['camera', photoRef ? (ar ? 'أعد التصوير' : 'Retake photo') : (ar ? 'التقط صورة' : 'Take photo'), takePhoto],
+      ['photo', ar ? 'المعرض' : 'Gallery', choosePhoto],
+    ] as const).map(([icon, label, onPress], index) => <Pressable key={icon} accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={onPress} style={{ flex: 1, minHeight: 62, padding: 8, gap: 4, borderRadius: 16, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.55 : 1, backgroundColor: index === 0 ? '#176B40' : colors.inputSurface }}>
+      <Icon name={icon} size={20} color={index === 0 ? '#FFFFFF' : colors.primary} />
+      <AppText variant="label" style={{ textAlign: 'center', color: index === 0 ? '#FFFFFF' : colors.text }}>{label}</AppText>
+    </Pressable>)}
+  </View>;
+}
+
+function ReviewView({ purchaseMode, parse, lines, setLines, busy, adding, error, notice, language, onAdd, onRestart }: {
+  purchaseMode: boolean;
   parse: ReceiptParse; lines: ReviewLine[]; setLines: (update: (lines: ReviewLine[]) => ReviewLine[]) => void;
   busy: boolean; adding: boolean; error: string; notice: string; language: Language; onAdd: () => void; onRestart: () => void;
 }) {
@@ -143,7 +189,14 @@ function ReviewView({ parse, lines, setLines, busy, adding, error, notice, langu
   const category = (code: string, name: string) => (language === 'ar' && t.categories[code]) || name;
 
   return <>
-    <Card style={{ gap: spacing.sm }}>
+    <View style={{ backgroundColor: '#197443', borderRadius: 24, padding: 16, flexDirection: language === 'ar' ? 'row-reverse' : 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flex: 1, gap: 4 }}>
+        <AppText variant="heading" style={{ color: '#FFFFFF' }}>{purchaseMode ? (language === 'ar' ? 'راجع مشترياتك' : 'Review purchases') : (language === 'ar' ? 'راجع الإيصال' : 'Review receipt')}</AppText>
+        <AppText style={{ color: '#FFFFFF' }} accessibilityLiveRegion="polite">{language === 'ar' ? 'جاهزة للإضافة' : 'Ready to add'} · {chosen.toLocaleString(language)}</AppText>
+      </View>
+      <AddStudioArt kind={purchaseMode ? 'voice' : 'receipt'} size={68} />
+    </View>
+    <View style={{ gap: spacing.sm }}>
       {parse.store && <AppText variant="heading">{parse.store}</AppText>}
       <AppText muted>{t.purchased}: {date}</AppText>
       <AppText>{t.found(lines.filter(line => line.food).length)} · {t.skippedCount(skipped.length + unmatched.length)}</AppText>
@@ -152,8 +205,7 @@ function ReviewView({ parse, lines, setLines, busy, adding, error, notice, langu
       <AppText variant="caption" muted>{t.tickHint}</AppText>
       {missing.length > 0 && <AppText variant="caption" style={{ color: colors.warningText }}>{t.needAmount(missing.length)}</AppText>}
       {notice !== '' && <AppText accessibilityLiveRegion="polite">{notice}</AppText>}
-      <Button label={adding ? t.adding : chosen === 0 && missing.length ? t.enterAmounts : t.addAll(chosen)} disabled={busy || chosen === 0} onPress={onAdd} />
-    </Card>
+    </View>
 
     {groups.map(group => <View key={group.code} style={{ gap: spacing.sm }}>
       <SectionHeader title={category(group.code, group.name)} />
@@ -176,8 +228,14 @@ function ReviewView({ parse, lines, setLines, busy, adding, error, notice, langu
     </View>}
 
     {error !== '' && <AppText accessibilityRole="alert">{error}</AppText>}
-    <Button label={adding ? t.adding : chosen === 0 && missing.length ? t.enterAmounts : t.addAll(chosen)} disabled={busy || chosen === 0} onPress={onAdd} />
-    <Button label={t.retake} variant="text" disabled={busy} onPress={onRestart} />
+    <View style={{ gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || chosen === 0, busy: adding }}
+        disabled={busy || chosen === 0} onPress={onAdd}
+        style={{ minHeight: 52, padding: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: '#197443', opacity: busy || chosen === 0 ? 0.55 : 1 }}>
+        <AppText variant="label" style={{ color: '#FFFFFF', textAlign: 'center' }}>{adding ? t.adding : chosen === 0 && missing.length ? t.enterAmounts : t.addAll(chosen)}</AppText>
+      </Pressable>
+      <Button label={purchaseMode ? (language === 'ar' ? 'ابدأ قائمة جديدة' : 'Start a new list') : t.retake} variant="text" disabled={busy} onPress={onRestart} />
+    </View>
   </>;
 }
 
@@ -191,9 +249,14 @@ function ReviewRow({ line, language, disabled, purchaseDay, onChange }: { line: 
   // Lines that need a decision open by themselves; confident ones stay one line tall.
   const open = line.include && (editing || missingAmount || line.check);
   const amountText = amountValid(line.amount) ? `${Number(line.amount).toLocaleString(language)} ${t.units[line.unit]}` : '';
+  const ar = language === 'ar';
+  const adjust = (delta: number) => onChange(current => ({
+    ...current, amount: String(Math.max(0, Math.round(((Number(current.amount) || 0) + delta) * 1000) / 1000)), check: false,
+  }));
 
   return <Card style={{ gap: spacing.sm }}>
     <View style={[uiStyles.row, { gap: spacing.sm, alignItems: 'flex-start' }]}>
+      <AddStudioArt kind={line.food ? 'ingredient' : 'receipt'} size={44} />
       <View style={[uiStyles.grow, { gap: 2 }]}>
         <AppText variant="label" style={{ color: line.food && !line.include ? colors.textSecondary : colors.text }}>{line.food ? foodName(line.food, language) : line.item.name.charAt(0).toUpperCase() + line.item.name.slice(1)}</AppText>
         {line.food && line.include && !open && <AppText>{[amountText, t.storages[line.storage]].filter(Boolean).join(' · ')}</AppText>}
@@ -201,9 +264,9 @@ function ReviewRow({ line, language, disabled, purchaseDay, onChange }: { line: 
       </View>
       {line.food && <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: line.include, disabled }} accessibilityLabel={t.include(foodName(line.food, language))} disabled={disabled} hitSlop={10}
         onPress={() => onChange(current => ({ ...current, include: !current.include, check: false }))}
-        style={{ width: 32, height: 32, borderRadius: radii.sm, borderWidth: 2, alignItems: 'center', justifyContent: 'center',
-          borderColor: line.include ? colors.primary : colors.border, backgroundColor: line.include ? colors.primary : 'transparent' }}>
-        {line.include && <Icon name="check" color={colors.onPrimary} size={20} />}
+        style={{ width: 44, height: 44, borderRadius: radii.sm, borderWidth: 2, alignItems: 'center', justifyContent: 'center',
+          borderColor: line.include ? '#197443' : colors.border, backgroundColor: line.include ? '#197443' : 'transparent' }}>
+        {line.include && <Icon name="check" color="#FFFFFF" size={20} />}
       </Pressable>}
     </View>
     {line.check && <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.pill, backgroundColor: colors.warningSurface }}>
@@ -213,7 +276,11 @@ function ReviewRow({ line, language, disabled, purchaseDay, onChange }: { line: 
     {line.food && line.include && <AppText variant="caption" muted>{have.length ? t.inKitchen(have.map(stock => `${Number(stock.quantity).toLocaleString(language)} ${t.units[stock.unit as keyof typeof t.units] ?? stock.unit}`).join(' + ')) : t.newFood}</AppText>}
 
     {open && <>
-      <FormField label={t.amount} value={line.amount} keyboardType="decimal-pad" editable={!disabled} onChangeText={value => onChange(current => ({ ...current, amount: value, check: false }))} />
+      <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: 8 }}>
+        <Button label="−" variant="secondary" disabled={disabled || !amountValid(line.amount)} onPress={() => adjust(-1)} />
+        <View style={{ flex: 1 }}><FormField label={t.amount} value={line.amount} keyboardType="decimal-pad" editable={!disabled} onChangeText={value => onChange(current => ({ ...current, amount: value, check: false }))} /></View>
+        <Button label="+" variant="secondary" disabled={disabled} onPress={() => adjust(1)} />
+      </View>
       {missingAmount && <AppText variant="caption" style={{ color: colors.errorText }}>{t.amountMissing}</AppText>}
       <View style={uiStyles.wrap}>{RECEIPT_UNITS.map(unit => <Chip key={unit} label={t.units[unit]} selected={line.unit === unit} disabled={disabled} onPress={() => onChange(current => ({ ...current, unit }))} />)}</View>
       <AppText variant="caption" muted>{t.storage}</AppText>

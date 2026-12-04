@@ -41,18 +41,28 @@ test('add flow separates bought food from shared shopping and local drafts', () 
   const Screen=load('src/screens/quick-add-screen.tsx', {
     react:{useState:()=>[destination,v=>destination=v]},
     'react-native-safe-area-context':{SafeAreaView:'SafeAreaView'},
-    'expo-router':{router:{replace:v=>navigated.push(v),back:()=>{},canGoBack:()=>false}},
+    'expo-router':{router:{push:v=>navigated.push(v),replace:v=>navigated.push(v),back:()=>{},canGoBack:()=>false}},
+    'react-native':{View:'View',Pressable:'Pressable'},
+    '@/components/ui/icon':{Icon:'Icon'},
+    '@/components/add-studio/add-studio-art':{AddStudioArt:'AddStudioArt'},
+    '@/components/bloom/bloom-theme':{BLOOM:{},BLOOM_RADIUS:{},useBloomPalette:()=>({})},
     '@/components/ui/core':Object.fromEntries(['ActionRow','AppText','Button','Card','PageHeader','Screen','TextTabs'].map(v=>[v,v])),
     '@/providers/language-provider':{useLanguage:()=>({language:'en'})},
     '@/theme/provider':{useRemyTheme:()=>({colors:{}})},
   });
   let tree=nodes(Screen());
-  assert(tree.some(n=>n.props.title==='Type an ingredient'));
-  assert(!tree.some(n=>n.props.title==='Add a needed item'));
-  tree.find(n=>n.type==='TextTabs').props.onChange('shopping');
+  const card = tree.find(n=>n.props.action?.title[0]==='Type an ingredient');
+  assert(card);
+  card.props.action.onPress();
+  assert.equal(navigated.shift(), '/add-ingredient');
+  assert(!tree.some(n=>n.props.action?.title[0]==='Add a needed item'));
+  tree.find(n=>n.props.accessibilityRole==='tab' && nodes(n).some(child=>child.props.children==='Shopping')).props.onPress();
   tree=nodes(Screen());
-  assert(!tree.some(n=>n.props.title==='Scan a receipt'));
-  const shared=tree.find(n=>n.props.title==='Add a needed item');
+  assert(!tree.some(n=>n.props.action?.art==='receipt'));
+  const action = label => tree.find(n=>n.props.accessibilityRole==='button' && nodes(n).some(child=>child.props.children===label));
+  const shared=action('Add a needed item');
   shared.props.onPress();assert.equal(navigated[0].params.feature,'shopping');assert.equal(navigated[0].params.add,'1');
-  assert(tree.some(n=>n.props.subtitle==='Private local draft. Not shared with your household.'));
+  action('Write a quick list').props.onPress();
+  assert.equal(navigated[1], '/quick-shopping');
+  assert(nodes(action('Write a quick list')).some(n=>typeof n.props.children==='string' && /private device-only/.test(n.props.children)));
 });

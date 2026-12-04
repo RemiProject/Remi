@@ -9,22 +9,8 @@ export function resolveBackendUrl(options: {
     }
     return url.toString().replace(/\/$/, '');
   }
-  if (!options.development) throw new Error('Set EXPO_PUBLIC_API_URL for this build.');
-  // Web uses its own host; native uses Metro's LAN host, never its port.
-  const host = options.platform === 'web' ? options.webHostname : options.hostUri;
-  if (host) {
-    const url = new URL(host.includes('://') ? host : `http://${host}`);
-    if (/\.(exp\.direct|expo\.dev)$/.test(url.hostname)) {
-      throw new Error('Expo tunnels do not expose the backend. Set EXPO_PUBLIC_API_URL to a reachable backend URL.');
-    }
-    url.protocol = 'http:';
-    url.port = '3000';
-    url.pathname = '/';
-    url.search = '';
-    url.hash = '';
-    return url.toString().replace(/\/$/, '');
-  }
-  return options.platform === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
+  void options;
+  throw new Error('Bloom requires EXPO_PUBLIC_API_URL (for example http://<LAN-IP>:3001). It will not fall back to the legacy port-3000 backend.');
 }
 
 export class BackendError extends Error {

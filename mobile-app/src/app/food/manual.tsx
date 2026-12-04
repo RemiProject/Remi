@@ -1,10 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
-import FoodFormScreen from '@/screens/food-form-screen';
-import { isPhotoRef } from '@/domain/inventory';
-import BackendAddFoodScreen from '@/screens/backend-add-food-screen';
-import { isBackendInventoryEnabled } from '@/services/inventory-feature';
+import FoodLogScreen from '@/screens/food-log-screen';
 export default function ManualFoodRoute() {
- const { photoRef, initialName } = useLocalSearchParams<{ photoRef?: string; initialName?: string }>();
- if (isBackendInventoryEnabled()) return <BackendAddFoodScreen />;
- return <FoodFormScreen initialPhotoRef={isPhotoRef(photoRef) ? photoRef : undefined} initialName={typeof initialName === 'string' && initialName.trim().length <= 100 ? initialName.trim() : undefined} />;
+ return <FoodLogScreen manual />;
 }

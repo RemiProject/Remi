@@ -153,7 +153,8 @@ const timezoneOf = async (userId: string) => (await fixtures.query('SELECT timez
 describe('migration 0038', () => {
   it('runs through the real migration runner on top of existing data', () => {
     expect(migrateOutput).toContain(`applying ${MIGRATION}`);
-    expect(migrateOutput.match(/^applying /gm)).toHaveLength(1);
+    expect(migrateOutput.split(/\r?\n/).filter(line => line === `applying ${MIGRATION}`)).toHaveLength(1);
+    expect(migrateOutput).toMatch(/migrations up to date\s*$/);
   });
 
   it('keeps an existing manual goal under 1,200 kcal and body data saved before consent', async () => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { clearSharedPayloads, getSharedPayloads } from 'expo-sharing';
@@ -15,6 +16,8 @@ import { firstUrl, linkedByDefault, saveInput, textDir, type RecipeImportPreview
 import { previewRecipeImport, saveImportedRecipe } from '@/services/recipe-import-api';
 import { IntakeShell, intakeError } from './intake-shell';
 import { feedback } from '@/services/feedback';
+import { StudioPanel, StudioSection } from '@/components/add-studio/add-studio-ui';
+import { AddStudioArt } from '@/components/add-studio/add-studio-art';
 
 const copy = {
   en: {
@@ -104,38 +107,41 @@ function ImportBody() {
   const enter = reduced ? undefined : FadeInDown.duration(260);
 
   if (!preview) return <>
-    <AppText muted>{t.intro}</AppText>
-    <View style={{ gap: spacing.sm }}>
-      <FormField label={t.link} value={url} onChangeText={setUrl} placeholder="https://" autoCapitalize="none" autoCorrect={false} keyboardType="url" returnKeyType="go" inputDirection="ltr"
-        editable={!busy} onSubmitEditing={() => { void read(url); }} />
-      <View style={uiStyles.wrap}>
-        <Button label={busy === 'reading' ? t.reading : t.read} disabled={!url.trim() || busy !== ''} onPress={() => { void read(url); }} />
-        <Button label={t.paste} variant="secondary" disabled={busy !== ''} onPress={() => { void Clipboard.getStringAsync().then(text => { const link = firstUrl(text); if (link) { setUrl(link); void read(link); } else setUrl(text.trim()); }); }} />
-      </View>
+    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: 24, backgroundColor: '#FCE8DD' }}>
+      <AddStudioArt kind="recipe" size={88} />
+      <AppText style={{ flex: 1, color: '#17233F', fontWeight: '700' }}>{ar ? 'احفظ وصفة من رابط وراجعها قبل الحفظ.' : 'Bring a recipe into your collection.'}</AppText>
+    </View>
+    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: 8 }}>
+      <View style={{ flex: 1 }}><FormField label={t.link} value={url} onChangeText={setUrl} placeholder="https://" autoCapitalize="none" autoCorrect={false} keyboardType="url" inputDirection="ltr" editable={!busy} /></View>
+      <Button label={t.paste} variant="secondary" disabled={!!busy} onPress={() => { void Clipboard.getStringAsync().then(value => setUrl(firstUrl(value) ?? value.trim())).catch(() => setError(ar ? 'تعذر قراءة الحافظة.' : 'Could not read the clipboard.')); }} />
     </View>
     {error !== '' && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{error}</AppText>}
-    <AppText variant="caption" muted>{t.works}</AppText>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !url.trim() || !!busy, busy: !!busy }} disabled={!url.trim() || !!busy}
+      onPress={() => { void read(url); }} style={{ minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: '#197443', opacity: !url.trim() || busy ? 0.55 : 1 }}>
+      <AppText variant="label" style={{ color: '#FFFFFF' }}>{busy === 'reading' ? t.reading : t.read}</AppText>
+    </Pressable>
+    <AppText variant="caption" muted>{ar ? 'يعمل مع الصفحات التي تنشر وصفة مكتوبة.' : 'Works with pages that publish a written recipe.'}</AppText>
   </>;
 
   const minutes = (preview.prepTimeMin ?? 0) + (preview.cookTimeMin ?? 0);
   return <Animated.View entering={reduced ? undefined : FadeIn.duration(220)} style={{ gap: spacing.xl }}>
-    <View style={{ gap: spacing.md }}>
-      <RecipeArt id={preview.sourceUrl} name={preview.name} width="100%" height={220} uri={preview.imageUrl} />
+    <StudioPanel>
+      {preview.imageUrl ? <Image source={{ uri: preview.imageUrl }} contentFit="contain" accessibilityLabel={preview.name} style={{ width: '100%', height: 240 }} /> : <RecipeArt id={preview.sourceUrl} name={preview.name} width="100%" height={220} uri={preview.imageUrl} />}
       <View style={{ gap: 4 }}>
         <FormField label={t.nameLabel} value={name} onChangeText={setName} editable={!busy} inputDirection={textDir(name)} />
-        <AppText variant="caption" muted>{[preview.sourceName && t.from(preview.sourceName), preview.author && t.by(preview.author), minutes ? t.minutes(minutes) : null].filter(Boolean).join(' · ')}</AppText>
+        <AppText variant="caption" muted>{[t.from(preview.sourceName || preview.sourceUrl), preview.author && t.by(preview.author), minutes ? t.minutes(minutes) : null].filter(Boolean).join(' · ')}</AppText>
       </View>
       <View style={[uiStyles.row, { gap: spacing.md }]}>
         <AppText variant="label" style={uiStyles.grow}>{t.servings}</AppText>
         <Stepper value={servings} onChange={setServings} disabled={busy !== ''} />
       </View>
-    </View>
+    </StudioPanel>
     {preview.savedRecipeId && <Card style={{ gap: spacing.sm, backgroundColor: colors.warningSurface }}>
       <AppText style={{ color: colors.warningText }}>{t.already}</AppText>
       <Button label={t.openSaved} variant="secondary" onPress={() => router.replace({ pathname: '/recipes/[id]', params: { id: preview.savedRecipeId! } })} />
     </Card>}
     <Animated.View entering={enter} style={{ gap: spacing.md }}>
-      <AppText variant="heading" accessibilityRole="header">{t.ingredients}</AppText>
+      <StudioSection title={t.ingredients}>
       <AppText variant="caption" muted>{t.linkHint}</AppText>
       {preview.ingredients.map((ingredient, index) => {
         const canLink = !!ingredient.food && ingredient.quantity !== null && ingredient.unit !== null;
@@ -154,14 +160,14 @@ function ImportBody() {
           </View>
         </Pressable>;
       })}
+      </StudioSection>
     </Animated.View>
     {preview.steps.length > 0 && <View style={{ gap: spacing.md }}>
       <AppText variant="heading" accessibilityRole="header">{t.steps}</AppText>
-      {preview.steps.slice(0, 3).map((step, index) => <View key={index} style={[uiStyles.row, { gap: spacing.md, alignItems: 'flex-start' }]}>
+      {preview.steps.map((step, index) => <View key={index} style={[uiStyles.row, { gap: spacing.md, alignItems: 'flex-start' }]}>
         <AppText variant="label" style={{ width: 20, color: colors.textSecondary }}>{index + 1}</AppText>
-        <AppText dir={textDir(step)} style={[uiStyles.grow, { textAlign: textDir(step) === 'rtl' ? 'right' : 'left' }]} numberOfLines={4}>{step}</AppText>
+        <AppText dir={textDir(step)} style={[uiStyles.grow, { textAlign: textDir(step) === 'rtl' ? 'right' : 'left' }]}>{step}</AppText>
       </View>)}
-      {preview.steps.length > 3 && <AppText muted>{t.more(preview.steps.length - 3)}</AppText>}
     </View>}
     {error !== '' && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{error}</AppText>}
     <View style={{ gap: spacing.sm }}>

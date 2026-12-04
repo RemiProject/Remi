@@ -56,7 +56,7 @@ export class DailyNutritionProjector implements OutboxHandlerPort<MealLoggedPayl
   }
 }
 
-async function projectDay(tx: Tx, userId: string, localDate: string): Promise<void> {
+export async function projectDay(tx: Tx, userId: string, localDate: string): Promise<void> {
   await tx.$executeRaw`SELECT set_config('app.user_id', ${userId}, true)`;
   await tx.$executeRaw`
     INSERT INTO "UserDailyNutrition" ("id", "userId", "date", "calories", "proteinG", "carbsG", "fatG", "fiberG", "sugarG", "sodiumMg", "mealCount", "computedAt")

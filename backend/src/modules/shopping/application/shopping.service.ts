@@ -48,9 +48,11 @@ export class ShoppingService {
     }, { householdId });
   }
 
-  async updateShoppingItem(householdId: string, id: string, status: ShoppingItemStatusValue) {
+  async updateShoppingItem(householdId: string, id: string, status?: ShoppingItemStatusValue, quantity?: string) {
+    if (quantity != null) validateQuantity(quantity);
+    if (status == null && quantity == null) throw new DomainError('SHOPPING_ITEM_UPDATE_EMPTY', 'Choose a status or quantity to update.');
     return this.transactions.run(async (tx) => {
-      const rows = await tx.$queryRaw<Array<{ id: string; shoppingListId: string }>>`UPDATE "ShoppingListItem" SET "status" = ${status}::"ShoppingItemStatus", "updatedAt" = now() WHERE "id" = ${id}::uuid AND "householdId" = ${householdId}::uuid RETURNING "id", "shoppingListId"`;
+      const rows = await tx.$queryRaw<Array<{ id: string; shoppingListId: string }>>`UPDATE "ShoppingListItem" SET "status" = COALESCE(${status ?? null}::"ShoppingItemStatus", "status"), "quantity" = COALESCE(${quantity ?? null}::numeric, "quantity"), "updatedAt" = now() WHERE "id" = ${id}::uuid AND "householdId" = ${householdId}::uuid RETURNING "id", "shoppingListId"`;
       if (!rows.length) throw new DomainError('SHOPPING_ITEM_NOT_FOUND', 'The shopping list item does not exist.', 404);
       return (await this.listItems(tx, rows[0].shoppingListId, householdId)).find((item: any) => item.id === id);
     }, { householdId });
