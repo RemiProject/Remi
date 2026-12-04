@@ -220,9 +220,14 @@ function ReviewRow({ line, language, disabled, purchaseDay, onChange }: { line: 
   // Lines that need a decision open by themselves; confident ones stay one line tall.
   const open = line.include && (editing || missingAmount || line.check);
   const amountText = amountValid(line.amount) ? `${Number(line.amount).toLocaleString(language)} ${t.units[line.unit]}` : '';
+  const ar = language === 'ar';
+  const adjust = (delta: number) => onChange(current => ({
+    ...current, amount: String(Math.max(0, Math.round(((Number(current.amount) || 0) + delta) * 1000) / 1000)), check: false,
+  }));
 
   return <Card style={{ gap: spacing.sm }}>
     <View style={[uiStyles.row, { gap: spacing.sm, alignItems: 'flex-start' }]}>
+      <AddStudioArt kind={line.food ? 'ingredient' : 'receipt'} size={44} />
       <View style={[uiStyles.grow, { gap: 2 }]}>
         <AppText variant="label" style={{ color: line.food && !line.include ? colors.textSecondary : colors.text }}>{line.food ? foodName(line.food, language) : line.item.name.charAt(0).toUpperCase() + line.item.name.slice(1)}</AppText>
         {line.food && line.include && !open && <AppText>{[amountText, t.storages[line.storage]].filter(Boolean).join(' · ')}</AppText>}
@@ -242,7 +247,11 @@ function ReviewRow({ line, language, disabled, purchaseDay, onChange }: { line: 
     {line.food && line.include && <AppText variant="caption" muted>{have.length ? t.inKitchen(have.map(stock => `${Number(stock.quantity).toLocaleString(language)} ${t.units[stock.unit as keyof typeof t.units] ?? stock.unit}`).join(' + ')) : t.newFood}</AppText>}
 
     {open && <>
-      <FormField label={t.amount} value={line.amount} keyboardType="decimal-pad" editable={!disabled} onChangeText={value => onChange(current => ({ ...current, amount: value, check: false }))} />
+      <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: 8 }}>
+        <Button label="−" variant="secondary" disabled={disabled || !amountValid(line.amount)} onPress={() => adjust(-1)} />
+        <View style={{ flex: 1 }}><FormField label={t.amount} value={line.amount} keyboardType="decimal-pad" editable={!disabled} onChangeText={value => onChange(current => ({ ...current, amount: value, check: false }))} /></View>
+        <Button label="+" variant="secondary" disabled={disabled} onPress={() => adjust(1)} />
+      </View>
       {missingAmount && <AppText variant="caption" style={{ color: colors.errorText }}>{t.amountMissing}</AppText>}
       <View style={uiStyles.wrap}>{RECEIPT_UNITS.map(unit => <Chip key={unit} label={t.units[unit]} selected={line.unit === unit} disabled={disabled} onPress={() => onChange(current => ({ ...current, unit }))} />)}</View>
       <AppText variant="caption" muted>{t.storage}</AppText>

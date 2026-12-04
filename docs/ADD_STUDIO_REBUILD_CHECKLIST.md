@@ -4,6 +4,8 @@ This is the delivery checklist for the mounted Expo Router experience opened by 
 
 ## Entry and Kitchen
 
+- Following `a19b8c3`: receipt and purchase item rows have illustrated matching cues and editable quantity steppers. Barcode manual mode hides the live camera until the user switches back. Imported recipe review displays an uncropped image, source attribution, and all instructions. Quick List has a compact private editor with draft count and green Save. Resume with barcode product-review composition, saved Quick List rows, Shopping/Recipe hub tabs, nested route audit and isolated shopping quantity integration tests. Rendered verification remains pending.
+
 - Receipt and purchase review now identify the capture mode, show the ready count above the editable rows, and keep confirmation below them. Continue with a full review-row composition and rendered verification, then barcode, imported recipe review, and Quick List. Bloom was restarted and readiness returned OK on port 3001. Isolated authenticated shopping mutation verification remains open.
 
 - Strict UI rebuild continuation: the mounted `/receipt` capture uses a shorter illustrated layout with a dedicated purchase mode and editable speech transcript before parsing. `/import-recipe` now has a compact link composer with Paste and explicit Read. Next: receipt and purchase review/confirmation layouts, imported recipe review, full Add Ingredient and Connected Shopping compositions, followed by barcode review, hub tabs and Quick List. Native verification is pending for both updated entry screens.

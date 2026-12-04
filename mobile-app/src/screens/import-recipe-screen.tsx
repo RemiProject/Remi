@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { clearSharedPayloads, getSharedPayloads } from 'expo-sharing';
@@ -125,10 +126,10 @@ function ImportBody() {
   const minutes = (preview.prepTimeMin ?? 0) + (preview.cookTimeMin ?? 0);
   return <Animated.View entering={reduced ? undefined : FadeIn.duration(220)} style={{ gap: spacing.xl }}>
     <StudioPanel>
-      <RecipeArt id={preview.sourceUrl} name={preview.name} width="100%" height={220} uri={preview.imageUrl} />
+      {preview.imageUrl ? <Image source={{ uri: preview.imageUrl }} contentFit="contain" accessibilityLabel={preview.name} style={{ width: '100%', height: 240 }} /> : <RecipeArt id={preview.sourceUrl} name={preview.name} width="100%" height={220} uri={preview.imageUrl} />}
       <View style={{ gap: 4 }}>
         <FormField label={t.nameLabel} value={name} onChangeText={setName} editable={!busy} inputDirection={textDir(name)} />
-        <AppText variant="caption" muted>{[preview.sourceName && t.from(preview.sourceName), preview.author && t.by(preview.author), minutes ? t.minutes(minutes) : null].filter(Boolean).join(' · ')}</AppText>
+        <AppText variant="caption" muted>{[t.from(preview.sourceName || preview.sourceUrl), preview.author && t.by(preview.author), minutes ? t.minutes(minutes) : null].filter(Boolean).join(' · ')}</AppText>
       </View>
       <View style={[uiStyles.row, { gap: spacing.md }]}>
         <AppText variant="label" style={uiStyles.grow}>{t.servings}</AppText>
@@ -163,11 +164,10 @@ function ImportBody() {
     </Animated.View>
     {preview.steps.length > 0 && <View style={{ gap: spacing.md }}>
       <AppText variant="heading" accessibilityRole="header">{t.steps}</AppText>
-      {preview.steps.slice(0, 3).map((step, index) => <View key={index} style={[uiStyles.row, { gap: spacing.md, alignItems: 'flex-start' }]}>
+      {preview.steps.map((step, index) => <View key={index} style={[uiStyles.row, { gap: spacing.md, alignItems: 'flex-start' }]}>
         <AppText variant="label" style={{ width: 20, color: colors.textSecondary }}>{index + 1}</AppText>
-        <AppText dir={textDir(step)} style={[uiStyles.grow, { textAlign: textDir(step) === 'rtl' ? 'right' : 'left' }]} numberOfLines={4}>{step}</AppText>
+        <AppText dir={textDir(step)} style={[uiStyles.grow, { textAlign: textDir(step) === 'rtl' ? 'right' : 'left' }]}>{step}</AppText>
       </View>)}
-      {preview.steps.length > 3 && <AppText muted>{t.more(preview.steps.length - 3)}</AppText>}
     </View>}
     {error !== '' && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{error}</AppText>}
     <View style={{ gap: spacing.sm }}>
