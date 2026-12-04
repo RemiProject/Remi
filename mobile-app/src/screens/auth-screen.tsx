@@ -29,12 +29,14 @@ export default function AuthScreen({ signup = false }: { signup?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
+  const [googleProfile, setGoogleProfile] = useState(false);
+  const googleCredential = useRef<{ idToken: string; challenge: string } | null>(null);
   const [verifying, setVerifying] = useState<string | null>(null);
   const submitting = useRef(false);
   const signupPassword = useRef<string | null>(null);
   const unmounted = useRef(false);
   const inputs = useRef<Partial<Record<Field, TextInputInstance | null>>>({});
-  useEffect(() => { unmounted.current = false; return () => { unmounted.current = true; signupPassword.current = null; }; }, []);
+  useEffect(() => { unmounted.current = false; return () => { unmounted.current = true; signupPassword.current = null; googleCredential.current = null; }; }, []);
 
   function change<K extends keyof AuthDraft>(field: K, value: AuthDraft[K]) {
     setDraft(previous => ({ ...previous, [field]: value }));
@@ -81,13 +83,45 @@ export default function AuthScreen({ signup = false }: { signup?: boolean }) {
       const { challenge, nonce } = await service.beginGoogleLogin();
       const idToken = await requestGoogleIdToken(nonce);
       if (!idToken || unmounted.current) return;
-      await service.loginWithGoogle(idToken, challenge);
+      try { await service.loginWithGoogle(idToken, challenge); }
+      catch (error) {
+        if (!(error as { codes?: string[] } | null)?.codes?.includes('GOOGLE_ACCOUNT_NOT_LINKED')) throw error;
+        googleCredential.current = { idToken, challenge };
+        setDraft(previous => ({ ...previous, consent: false, password: '' }));
+        setGoogleProfile(true);
+        return;
+      }
       await auth.restore();
     } catch (error) {
       const unlinked = (error as { codes?: string[] } | null)?.codes?.includes('GOOGLE_ACCOUNT_NOT_LINKED');
       setGoogleError(unlinked
         ? (language === 'ar' ? 'حساب Google هذا غير مرتبط بريمي. استخدم البريد الإلكتروني لتسجيل الدخول أو التسجيل.' : 'This Google account is not linked to Remi. Use email to sign in or register.')
         : (language === 'ar' ? 'تعذّر تسجيل الدخول باستخدام Google. تحقق من الاتصال وحاول مجدداً.' : 'Google sign-in could not finish. Check your connection and try again.'));
+    } finally {
+      submitting.current = false;
+      if (!unmounted.current) setGoogleBusy(false);
+    }
+  }
+  async function finishGoogleProfile() {
+    const credential = googleCredential.current;
+    if (!credential || submitting.current || auth.busy) return;
+    submitting.current = true;
+    setGoogleBusy(true);
+    setGoogleError(null);
+    try {
+      await getAuth().registerWithGoogle({
+        ...credential, name: [draft.firstName.trim(), draft.lastName.trim()].filter(Boolean).join(' '),
+        username: draft.username.trim(), phoneNumber: normalizeSupportedPhone(draft.phoneNumber), languageCode: language, consent: draft.consent,
+      });
+      googleCredential.current = null;
+      await auth.restore();
+    } catch (error) {
+      const codes = (error as { codes?: string[] } | null)?.codes ?? [];
+      if (codes.includes('GOOGLE_REGISTRATION_CONFLICT') || codes.includes('GOOGLE_EMAIL_PROOF_REQUIRED')) {
+        setGoogleError(language === 'ar' ? 'استخدم البريد الإلكتروني إذا كان لديك حساب، أو اختر اسم مستخدم آخر.' : 'Use email sign-in if you already have an account, or try a different username.');
+      } else {
+        setGoogleError(language === 'ar' ? 'تحقق من البيانات أو ابدأ تسجيل Google مرة أخرى.' : 'Check your profile details or start Google sign-in again.');
+      }
     } finally {
       submitting.current = false;
       if (!unmounted.current) setGoogleBusy(false);
@@ -107,6 +141,22 @@ export default function AuthScreen({ signup = false }: { signup?: boolean }) {
       const next = order[order.indexOf(key) + 1]; if (next) inputs.current[next]?.focus(); else void submit();
     }} {...options} />;
   const rules = passwordRules(draft.password);
+  if (googleProfile) return <AuthShell title={language === 'ar' ? 'أكمل ملفك الشخصي' : 'Complete your profile'} subtitle={language === 'ar' ? 'أضف بيانات حساب ريمي.' : 'Add your Remi account details.'} onBack={() => {
+    if (disabled) return;
+    googleCredential.current = null;
+    setGoogleProfile(false);
+    setGoogleError(null);
+  }}>
+    {field('firstName', { maxLength: 50 })}
+    {field('lastName', { maxLength: 50 })}
+    {field('username', { maxLength: 30 })}
+    {field('phoneNumber', { maxLength: 18 })}
+    <AuthCheckbox checked={draft.consent} disabled={disabled} onChange={value => change('consent', value)}>
+      <AppText>{t.agreePrefix} <AppText onPress={() => router.push({ pathname: '/legal', params: { doc: 'terms' } })} style={{ color: colors.primary }}>{t.terms}</AppText> {t.and} <AppText onPress={() => router.push({ pathname: '/legal', params: { doc: 'privacy' } })} style={{ color: colors.primary }}>{t.privacy}</AppText>.</AppText>
+    </AuthCheckbox>
+    {googleError && <AuthNotice>{googleError}</AuthNotice>}
+    <AuthAction label={googleBusy ? t.wait : t.signup} busy={googleBusy} disabled={disabled || !draft.consent || !draft.firstName.trim() || !draft.username.trim() || !draft.phoneNumber.trim()} onPress={() => { void finishGoogleProfile(); }} />
+  </AuthShell>;
   return <AuthShell title={signup ? t.signupTitle : t.loginTitle} subtitle={signup ? t.signupIntro : t.intro} onBack={signup ? () => { if (!busy) router.replace('/login'); } : undefined}>
     {!auth.ready ? <AppText>{t.restoring}</AppText> : <>
       <AuthSocial onGoogle={googleSignInAvailable() ? () => { void submitGoogle(); } : undefined} busy={googleBusy || auth.busy || busy} />

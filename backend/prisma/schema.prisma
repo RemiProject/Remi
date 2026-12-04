@@ -233,7 +233,7 @@ model User {
   phoneNumber                                                     String?
   id                                                              String                   @id @db.Uuid
   email                                                           String
-  passwordHash                                                    String
+  passwordHash                                                    String?
   name                                                            String
   systemRole                                                      SystemRole               @default(USER)
   countryId                                                       String                   @db.Uuid
@@ -289,6 +289,7 @@ model ExternalIdentity {
   subject   String
   userId    String   @db.Uuid
   createdAt DateTime @default(now()) @db.Timestamptz(6)
+  consentAt DateTime? @db.Timestamptz(6)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([provider, subject])

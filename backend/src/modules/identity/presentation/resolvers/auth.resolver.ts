@@ -59,9 +59,45 @@ export class AuthResolver {
   }
 
   @Throttle(AUTH_THROTTLE)
+  @UseGuards(GqlAuthGuard)
+  @Mutation(() => GoogleLoginChallenge)
+  beginGoogleLink(@Ctx() ctx: RequestContext) {
+    return this.googleSessions.issueLoginChallenge(ctx.userId);
+  }
+
+  @UseGuards(GqlAuthGuard)
+  @Query(() => Boolean)
+  googleAccountLinked(@Ctx() ctx: RequestContext) {
+    return this.googleSessions.isLinked(ctx.userId);
+  }
+
+  @Throttle(AUTH_THROTTLE)
+  @UseGuards(GqlAuthGuard)
+  @Mutation(() => Boolean)
+  unlinkGoogleAccount(@Ctx() ctx: RequestContext, @Args('password') password: string) {
+    return this.googleSessions.unlink(ctx.userId, password);
+  }
+
+  @Throttle(AUTH_THROTTLE)
+  @UseGuards(GqlAuthGuard)
+  @Mutation(() => Boolean)
+  linkGoogleAccount(@Ctx() ctx: RequestContext, @Args('password') password: string,
+    @Args('idToken') idToken: string, @Args('challenge') challenge: string) {
+    return this.googleSessions.link(ctx.userId, password, idToken, challenge);
+  }
+
+  @Throttle(AUTH_THROTTLE)
   @Mutation(() => AuthTokensType)
   loginWithGoogle(@Args('idToken') idToken: string, @Args('challenge') challenge: string) {
     return this.googleSessions.login(idToken, challenge);
+  }
+
+  @Throttle(AUTH_THROTTLE)
+  @Mutation(() => AuthTokensType)
+  registerWithGoogle(@Args('idToken') idToken: string, @Args('challenge') challenge: string,
+    @Args('name') name: string, @Args('username') username: string, @Args('phoneNumber') phoneNumber: string,
+    @Args('languageCode') languageCode: string, @Args('consent') consent: boolean) {
+    return this.googleSessions.register(idToken, challenge, { name, username, phoneNumber, languageCode, consent });
   }
 
   @Throttle(AUTH_THROTTLE)
