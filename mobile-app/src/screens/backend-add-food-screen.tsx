@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActionRow, AppText, Button, Card, Chip, EmptyState, Screen, uiStyles } from '@/components/ui/core';
@@ -19,6 +19,7 @@ import { BackendAddFoodStore, catalogChoiceName } from '@/services/backend-add-f
 import { isSignedOutError } from '@/services/auth-validation';
 import { feedback } from '@/services/feedback';
 import { StudioHeader, StudioPanel, StudioSection } from '@/components/add-studio/add-studio-ui';
+import { AddStudioArt } from '@/components/add-studio/add-studio-art';
 
 export default function BackendAddFoodScreen() {
   const { user, busy, ready } = useAuth();
@@ -61,6 +62,10 @@ function BackendAddFoodForm() {
   const message = isSignedOutError(error) ? t.signedOut : error?.codes?.includes('EMAIL_NOT_VERIFIED') ? t.verify
     : error?.codes?.includes('FORBIDDEN') ? t.forbidden : t.saveError;
   const rtl = language === 'ar';
+  const changeQuantity = (delta: number) => {
+    const current = Number(draft.quantity.replace(',', '.'));
+    store.change('quantity', String(Math.max(0, Number.isFinite(current) ? current + delta : delta)));
+  };
   return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}><Screen rtl={rtl} contentGap={18}>
     <StudioHeader title={rtl ? 'أضف مكوّناً' : 'Add an ingredient'} action="cancel" actionLabel={f.cancel} onAction={() => router.canGoBack() ? router.back() : router.replace('/kitchen')} rtl={rtl} />
     <StudioPanel tone="blue"><AppText style={{ fontSize: 18, fontWeight: '600' }}>{rtl ? 'أضف طعاماً إلى مطبخك' : 'Add food to your kitchen'}</AppText><AppText variant="caption" muted>{rtl ? 'ابحث أولاً، ثم اختر الكمية والتخزين.' : 'Search first, then choose quantity and storage.'}</AppText></StudioPanel>
@@ -74,13 +79,13 @@ function BackendAddFoodForm() {
     {state.cursor && <Button label={t.more} variant="text" disabled={saving || state.searchStatus === 'loading'} onPress={() => { void store.search(true); }} />}
     </StudioSection>
     <StudioSection title={rtl ? 'الكمية والوحدة' : 'Quantity and unit'}>
-    <FormField label={`${f.quantity} *`} value={draft.quantity} editable={!saving} keyboardType="decimal-pad" inputDirection="ltr" onChangeText={value => store.change('quantity', value)} error={errors.quantity && t.quantity} hint={t.numericHint} />
+    <View style={{ flexDirection: rtl ? 'row-reverse' : 'row', gap: 8, alignItems: 'flex-end' }}><Pressable accessibilityRole="button" accessibilityLabel="Decrease quantity" disabled={saving} onPress={() => changeQuantity(-1)} style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E6F0FF' }}><AppText style={{ fontSize: 26, color: '#2949D8' }}>−</AppText></Pressable><View style={{ flex: 1 }}><FormField label={`${f.quantity} *`} value={draft.quantity} editable={!saving} keyboardType="decimal-pad" inputDirection="ltr" onChangeText={value => store.change('quantity', value)} error={errors.quantity && t.quantity} /></View><Pressable accessibilityRole="button" accessibilityLabel="Increase quantity" disabled={saving} onPress={() => changeQuantity(1)} style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E6F0FF' }}><AppText style={{ fontSize: 26, color: '#2949D8' }}>+</AppText></Pressable></View>
     <FieldGroup label={`${f.unit} *`} error={errors.unit && t.required}><View style={uiStyles.wrap}>
       {unitOptions.filter(unit => unit.id !== 'packs').map(unit => <Chip key={unit.id} label={homeUnitLabels[language][unit.id]} selected={draft.unit === unit.id} disabled={saving} onPress={() => store.change('unit', unit.id)} />)}
     </View></FieldGroup>
     </StudioSection><StudioSection title={rtl ? 'مكان التخزين' : 'Storage location'}>
-    <FieldGroup label={`${f.storage} *`} error={errors.storage && t.required}><View style={uiStyles.wrap}>
-      {storageOptions.map(storage => <Chip key={storage.id} label={inventoryMessages[language][storage.id]} selected={draft.storage === storage.id} disabled={saving} onPress={() => store.change('storage', storage.id)} />)}
+    <FieldGroup label={`${f.storage} *`} error={errors.storage && t.required}><View style={{ flexDirection: 'row', gap: 8 }}>
+      {storageOptions.map((storage, index) => <Pressable key={storage.id} accessibilityRole="radio" accessibilityState={{ selected: draft.storage === storage.id }} disabled={saving} onPress={() => store.change('storage', storage.id)} style={{ flex: 1, minHeight: 78, borderRadius: 16, padding: 8, justifyContent: 'space-between', backgroundColor: draft.storage === storage.id ? '#DFF2D9' : ['#E6F0FF', '#EAF5FF', '#FFF4CF', '#FCE8DD'][index], borderWidth: draft.storage === storage.id ? 2 : 0, borderColor: '#218C50' }}><AddStudioArt kind={index === 0 ? 'ingredient' : index === 1 ? 'barcode' : index === 2 ? 'shopping' : 'recipe'} size={34} /><AppText numberOfLines={1} style={{ fontSize: 11, fontWeight: '700' }}>{inventoryMessages[language][storage.id]}</AppText></Pressable>)}
     </View></FieldGroup></StudioSection>
     <StudioSection title={rtl ? 'تواريخ اختيارية' : 'Optional dates'}>
     <FormField label={f.purchase} value={draft.purchaseDate} editable={!saving} inputDirection="ltr" placeholder="YYYY-MM-DD" autoCorrect={false} onChangeText={value => store.change('purchaseDate', value)} error={errors.purchaseDate && t.date} hint={t.purchaseHint} />
