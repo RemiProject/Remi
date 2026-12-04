@@ -15,7 +15,7 @@ const actions: Record<Destination, Action[]> = {
     { title: ['Type an ingredient', 'أضف مكوّناً'], body: ['Search the catalogue, choose an amount and where it belongs.', 'ابحث في الكتالوج، ثم اختر الكمية ومكان التخزين.'], art: 'ingredient', accent: '#EAF5FF', onPress: () => router.push('/add-ingredient') },
     { title: ['Read a receipt', 'اقرأ إيصالاً'], body: ['Take or choose a photo, then approve every matched item.', 'التقط أو اختر صورة، ثم وافق على كل عنصر مطابق.'], art: 'receipt', accent: '#FFF0EE', onPress: () => router.push('/receipt') },
     { title: ['Scan a barcode', 'امسح باركوداً'], body: ['Look up a packaged item before it reaches your kitchen.', 'ابحث عن منتج مغلف قبل إضافته إلى مطبخك.'], art: 'barcode', accent: '#FFF7D8', onPress: () => router.push('/scan') },
-    { title: ['Say or type a purchase', 'قل أو اكتب مشترياتك'], body: ['Turn a spoken or typed list into items you can review.', 'حوّل القائمة المنطوقة أو المكتوبة إلى عناصر تراجعها.'], art: 'voice', accent: '#EEF3FF', onPress: () => router.push('/receipt') },
+    { title: ['Say or type a purchase', 'قل أو اكتب مشترياتك'], body: ['Turn a spoken or typed list into items you can review.', 'حوّل القائمة المنطوقة أو المكتوبة إلى عناصر تراجعها.'], art: 'voice', accent: '#EEF3FF', onPress: () => router.push({ pathname: '/receipt', params: { mode: 'purchase' } }) },
   ],
   shopping: [
     { title: ['Add a needed item', 'أضف عنصراً مطلوباً'], body: ['Search food and place it on your shared household list.', 'ابحث عن طعام وأضفه إلى قائمة الأسرة المشتركة.'], art: 'shopping', accent: '#EAF5FF', onPress: () => router.push({ pathname: '/feature', params: { feature: 'shopping', add: '1' } }) },

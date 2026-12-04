@@ -16,6 +16,7 @@ import { previewRecipeImport, saveImportedRecipe } from '@/services/recipe-impor
 import { IntakeShell, intakeError } from './intake-shell';
 import { feedback } from '@/services/feedback';
 import { StudioPanel, StudioSection } from '@/components/add-studio/add-studio-ui';
+import { AddStudioArt } from '@/components/add-studio/add-studio-art';
 
 const copy = {
   en: {
@@ -105,17 +106,20 @@ function ImportBody() {
   const enter = reduced ? undefined : FadeInDown.duration(260);
 
   if (!preview) return <>
-    <StudioPanel tone="peach"><AppText variant="heading">{ar ? 'أضف رابطًا، ثم راجع ما يُقرأ' : 'Add a link, then review what is read'}</AppText><AppText muted>{t.intro}</AppText></StudioPanel>
-    <StudioSection title={t.link}><View style={{ gap: spacing.sm }}>
-      <FormField label={t.link} value={url} onChangeText={setUrl} placeholder="https://" autoCapitalize="none" autoCorrect={false} keyboardType="url" returnKeyType="go" inputDirection="ltr"
-        editable={!busy} onSubmitEditing={() => { void read(url); }} />
-      <View style={uiStyles.wrap}>
-        <Button label={busy === 'reading' ? t.reading : t.read} disabled={!url.trim() || busy !== ''} onPress={() => { void read(url); }} />
-        <Button label={t.paste} variant="secondary" disabled={busy !== ''} onPress={() => { void Clipboard.getStringAsync().then(text => { const link = firstUrl(text); if (link) { setUrl(link); void read(link); } else setUrl(text.trim()); }); }} />
-      </View>
-    </View></StudioSection>
+    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: 24, backgroundColor: '#FCE8DD' }}>
+      <AddStudioArt kind="recipe" size={88} />
+      <AppText style={{ flex: 1, color: '#17233F', fontWeight: '700' }}>{ar ? 'احفظ وصفة من رابط وراجعها قبل الحفظ.' : 'Bring a recipe into your collection.'}</AppText>
+    </View>
+    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: 8 }}>
+      <View style={{ flex: 1 }}><FormField label={t.link} value={url} onChangeText={setUrl} placeholder="https://" autoCapitalize="none" autoCorrect={false} keyboardType="url" inputDirection="ltr" editable={!busy} /></View>
+      <Button label={t.paste} variant="secondary" disabled={!!busy} onPress={() => { void Clipboard.getStringAsync().then(value => setUrl(firstUrl(value) ?? value.trim())).catch(() => setError(ar ? 'تعذر قراءة الحافظة.' : 'Could not read the clipboard.')); }} />
+    </View>
     {error !== '' && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{error}</AppText>}
-    <StudioPanel tone="blue"><AppText variant="caption" muted>{t.works}</AppText></StudioPanel>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !url.trim() || !!busy, busy: !!busy }} disabled={!url.trim() || !!busy}
+      onPress={() => { void read(url); }} style={{ minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: '#197443', opacity: !url.trim() || busy ? 0.55 : 1 }}>
+      <AppText variant="label" style={{ color: '#FFFFFF' }}>{busy === 'reading' ? t.reading : t.read}</AppText>
+    </Pressable>
+    <AppText variant="caption" muted>{ar ? 'يعمل مع الصفحات التي تنشر وصفة مكتوبة.' : 'Works with pages that publish a written recipe.'}</AppText>
   </>;
 
   const minutes = (preview.prepTimeMin ?? 0) + (preview.cookTimeMin ?? 0);

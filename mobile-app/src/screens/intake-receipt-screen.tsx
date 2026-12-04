@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { AppText, Badge, Button, Card, Chip, SectionHeader, uiStyles } from '@/components/ui/core';
 import { FormField } from '@/components/ui/form-field';
 import { FoodPhotoField } from '@/components/food-photo-field';
@@ -34,8 +34,10 @@ const foodName = (food: ReceiptFoodOption, language: Language) => language === '
 export default function IntakeReceiptScreen() {
   const { user } = useAuth();
   const { language } = useLanguage();
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
   if (!isBackendInventoryEnabled()) return <LocalReceiptScreen />;
-  return <IntakeShell title={receiptReviewCopy[language].title}><ReceiptBody key={user?.id} /></IntakeShell>;
+  const title = mode === 'purchase' ? (language === 'ar' ? 'أضف مشترياتك' : 'Add purchases') : receiptReviewCopy[language].title;
+  return <IntakeShell title={title}><ReceiptBody key={user?.id} /></IntakeShell>;
 }
 
 type Phase = { name: 'capture' } | { name: 'review'; parse: ReceiptParse } | { name: 'done'; added: number; replayed: boolean };
@@ -49,7 +51,9 @@ function ReceiptBody() {
   const [photoRef, setPhotoRef] = useState<string>();
   const [picking, setPicking] = useState(false);
   const [typed, setTyped] = useState('');
-  const [showTyped, setShowTyped] = useState(false);
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const purchaseMode = mode === 'purchase';
+  const [showTyped, setShowTyped] = useState(purchaseMode);
   const [lines, setLines] = useState<ReviewLine[]>([]);
   const [busy, setBusy] = useState<Busy>('');
   const [notice, setNotice] = useState('');
@@ -98,7 +102,7 @@ function ReceiptBody() {
     feedback.success();
     setPhase({ name: 'done', added: addedSoFar + done.added, replayed: done.replayed });
   });
-  const restart = () => { setAddedSoFar(0); setPhase({ name: 'capture' }); setLines([]); setPhotoRef(undefined); setTyped(''); setShowTyped(false); setNotice(''); setError(''); };
+  const restart = () => { setAddedSoFar(0); setPhase({ name: 'capture' }); setLines([]); setPhotoRef(undefined); setTyped(''); setShowTyped(purchaseMode); setNotice(''); setError(''); };
 
   if (phase.name === 'done') return <StudioPanel tone="mint">
     <AppText variant="heading" accessibilityLiveRegion="polite">{phase.replayed ? t.alreadyAdded : t.added(phase.added)}</AppText>
@@ -109,16 +113,26 @@ function ReceiptBody() {
 
   const ar = language === 'ar';
   return <>
-    <StudioPanel tone="mint"><View style={{ alignItems: 'center', gap: 8 }}><View style={{ width: '100%', minHeight: 132, borderRadius: 22, backgroundColor: '#DFF2D9', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#218C50', borderStyle: 'dashed' }}><AddStudioArt kind="receipt" size={106} /></View><AppText variant="heading">{ar ? 'التقط الإيصال ثم راجع كل سطر' : 'Capture it, then review every line'}</AppText><AppText muted style={{ textAlign: 'center' }}>{t.intro}</AppText></View></StudioPanel>
+    <View style={{ alignItems: 'center', gap: 12 }}>
+      {(!photoRef || purchaseMode) && <View style={{ alignSelf: 'stretch', minHeight: 160, borderRadius: 24, backgroundColor: purchaseMode ? '#E3EEFC' : '#DFF2D9', alignItems: 'center', justifyContent: 'center' }}>
+        <AddStudioArt kind={purchaseMode ? 'voice' : 'receipt'} size={132} />
+      </View>}
+      <AppText variant="heading">{purchaseMode ? (ar ? 'ماذا اشتريت؟' : 'What did you buy?') : (ar ? 'التقط الإيصال كاملاً' : 'Capture the whole receipt')}</AppText>
+      <AppText muted>{purchaseMode ? (ar ? 'راجع القائمة قبل إضافتها.' : 'Review your list before adding it.') : (ar ? 'تأكد من وضوح كل سطر في الصورة.' : 'Keep every line in focus and in the frame.')}</AppText>
+    </View>
+    {!purchaseMode && <>
     <FoodPhotoField label={t.photo} note={t.photoNote} photoRef={photoRef} onChange={ref => { setPhotoRef(ref); setNotice(''); setUploadedRef(''); }} disabled={busy !== ''} onBusy={setPicking} />
-    <View style={uiStyles.wrap}>
-      <Button label={busy === 'reading' ? t.reading : busy === 'matching' ? t.matching : t.read} disabled={!photoRef || busy !== '' || picking} onPress={() => { void read(); }} />
+    <View style={{ gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ disabled: !photoRef || busy !== '' || picking, busy: busy !== '' }} disabled={!photoRef || busy !== '' || picking} onPress={() => { void read(); }} style={{ minHeight: 52, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#197443', opacity: !photoRef || busy !== '' || picking ? 0.55 : 1 }}>
+        <AppText variant="label" style={{ color: '#FFFFFF' }}>{busy === 'reading' ? t.reading : busy === 'matching' ? t.matching : t.read}</AppText>
+      </Pressable>
       <Button label={uploadedRef === photoRef && photoRef ? (ar ? 'حُفظت الصورة' : 'Image saved') : (ar ? 'حفظ صورة الإيصال' : 'Save receipt image')} variant="secondary" disabled={!photoRef || busy !== '' || picking || uploadedRef === photoRef}
         onPress={() => { void run('saving', async () => { if (photoRef) { await uploadKitchenImage(photoRef, 'RECEIPT'); setUploadedRef(photoRef); setNotice(ar ? 'حُفظت الصورة في أرشيف صور الأسرة.' : 'Saved to your household image archive.'); } }); }} />
     </View>
-    <VoiceInput prompt={ar ? 'قل ما اشتريته' : 'Say what you bought'} disabled={busy !== '' || picking}
+    </>}
+    {purchaseMode && <VoiceInput prompt={ar ? 'قل ما اشتريته' : 'Say what you bought'} disabled={busy !== '' || picking}
       example={ar ? 'مثال: «كيلو طماطم و٢ لتر لبن وعلبة جبنة»' : 'For example: "two kilos of tomatoes, a litre of milk and some basil"'}
-      onResult={text => { void run('matching', () => reviewParse(parseSpokenItems(text), text)); }} />
+      onResult={text => { setTyped(text); setShowTyped(true); }} />}
     {notice !== '' && <AppText accessibilityLiveRegion="polite">{notice}</AppText>}
     {error !== '' && <AppText accessibilityRole="alert">{error}</AppText>}
     {!showTyped ? <Button label={t.typeInstead} variant="text" onPress={() => setShowTyped(true)} /> : <>

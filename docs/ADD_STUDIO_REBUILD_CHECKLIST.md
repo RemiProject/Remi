@@ -4,6 +4,8 @@ This is the delivery checklist for the mounted Expo Router experience opened by 
 
 ## Entry and Kitchen
 
+- Strict UI rebuild continuation: the mounted `/receipt` capture uses a shorter illustrated layout with a dedicated purchase mode and editable speech transcript before parsing. `/import-recipe` now has a compact link composer with Paste and explicit Read. Next: receipt and purchase review/confirmation layouts, imported recipe review, full Add Ingredient and Connected Shopping compositions, followed by barcode review, hub tabs and Quick List. Native verification is pending for both updated entry screens.
+
 - [ ] `/quick-add` — Add Food hub: safe header, Kitchen / Shopping / Recipe tabs, illustrated actions, RTL and dark mode.
 - [x] `/add-ingredient` — backend ingredient entry mounted route; keep real catalogue and inventory writes while replacing the legacy stacked composition.
 - [ ] `/add-ingredient` — empty, loading, search results, selected food, unit, storage, dates, keyboard and save-success states visually inspected.

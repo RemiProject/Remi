@@ -145,7 +145,7 @@ function ScanBody() {
     {phase.name === 'missing' && <Card style={{ gap: spacing.sm }}>
       <AppText variant="heading">{c('Not found', 'غير موجود')}</AppText>
       <AppText>{c(`Neither Remi nor Open Food Facts knows ${phase.code} yet. Add the food by typing or saying it instead.`, `لا يعرف ريمي ولا Open Food Facts الرمز ${phase.code} بعد. أضف الطعام بكتابته أو قوله.`)}</AppText>
-      <View style={uiStyles.wrap}><Button label={c('Say or type it', 'قله أو اكتبه')} onPress={() => router.replace('/receipt')} /><Button label={c('Scan another', 'مسح منتج آخر')} variant="secondary" onPress={again} /></View>
+      <View style={uiStyles.wrap}><Button label={c('Say or type it', 'قله أو اكتبه')} onPress={() => router.replace({ pathname: '/receipt', params: { mode: 'purchase' } })} /><Button label={c('Scan another', 'مسح منتج آخر')} variant="secondary" onPress={again} /></View>
     </Card>}
     {error !== '' && <AppText accessibilityRole="alert">{error}</AppText>}
     {!showTyped ? <Button label={c('Type the barcode instead', 'اكتب الباركود بدلًا من ذلك')} variant="text" onPress={() => setShowTyped(true)} /> : <>
