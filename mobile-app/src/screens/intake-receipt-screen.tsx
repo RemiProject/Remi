@@ -109,7 +109,7 @@ function ReceiptBody() {
     <View style={uiStyles.wrap}><Button label={t.openKitchen} onPress={() => router.replace('/kitchen')} /><Button label={t.another} variant="secondary" onPress={restart} /></View>
   </StudioPanel>;
 
-  if (phase.name === 'review') return <ReviewView parse={phase.parse} lines={lines} setLines={setLines} busy={busy !== ''} adding={busy === 'adding'} error={error} notice={notice} language={language} onAdd={() => { void add(); }} onRestart={restart} />;
+  if (phase.name === 'review') return <ReviewView purchaseMode={purchaseMode} parse={phase.parse} lines={lines} setLines={setLines} busy={busy !== ''} adding={busy === 'adding'} error={error} notice={notice} language={language} onAdd={() => { void add(); }} onRestart={restart} />;
 
   const ar = language === 'ar';
   return <>
@@ -142,7 +142,8 @@ function ReceiptBody() {
   </>;
 }
 
-function ReviewView({ parse, lines, setLines, busy, adding, error, notice, language, onAdd, onRestart }: {
+function ReviewView({ purchaseMode, parse, lines, setLines, busy, adding, error, notice, language, onAdd, onRestart }: {
+  purchaseMode: boolean;
   parse: ReceiptParse; lines: ReviewLine[]; setLines: (update: (lines: ReviewLine[]) => ReviewLine[]) => void;
   busy: boolean; adding: boolean; error: string; notice: string; language: Language; onAdd: () => void; onRestart: () => void;
 }) {
@@ -159,7 +160,14 @@ function ReviewView({ parse, lines, setLines, busy, adding, error, notice, langu
   const category = (code: string, name: string) => (language === 'ar' && t.categories[code]) || name;
 
   return <>
-    <Card style={{ gap: spacing.sm }}>
+    <View style={{ backgroundColor: '#197443', borderRadius: 24, padding: 16, flexDirection: language === 'ar' ? 'row-reverse' : 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flex: 1, gap: 4 }}>
+        <AppText variant="heading" style={{ color: '#FFFFFF' }}>{purchaseMode ? (language === 'ar' ? 'راجع مشترياتك' : 'Review purchases') : (language === 'ar' ? 'راجع الإيصال' : 'Review receipt')}</AppText>
+        <AppText style={{ color: '#FFFFFF' }} accessibilityLiveRegion="polite">{language === 'ar' ? 'جاهزة للإضافة' : 'Ready to add'} · {chosen.toLocaleString(language)}</AppText>
+      </View>
+      <AddStudioArt kind={purchaseMode ? 'voice' : 'receipt'} size={68} />
+    </View>
+    <View style={{ gap: spacing.sm }}>
       {parse.store && <AppText variant="heading">{parse.store}</AppText>}
       <AppText muted>{t.purchased}: {date}</AppText>
       <AppText>{t.found(lines.filter(line => line.food).length)} · {t.skippedCount(skipped.length + unmatched.length)}</AppText>
@@ -168,8 +176,7 @@ function ReviewView({ parse, lines, setLines, busy, adding, error, notice, langu
       <AppText variant="caption" muted>{t.tickHint}</AppText>
       {missing.length > 0 && <AppText variant="caption" style={{ color: colors.warningText }}>{t.needAmount(missing.length)}</AppText>}
       {notice !== '' && <AppText accessibilityLiveRegion="polite">{notice}</AppText>}
-      <AppText variant="label" accessibilityLiveRegion="polite">{language === 'ar' ? 'جاهزة للإضافة' : 'Ready to add'} · {chosen.toLocaleString(language)}</AppText>
-    </Card>
+    </View>
 
     {groups.map(group => <View key={group.code} style={{ gap: spacing.sm }}>
       <SectionHeader title={category(group.code, group.name)} />
@@ -198,7 +205,7 @@ function ReviewView({ parse, lines, setLines, busy, adding, error, notice, langu
         style={{ minHeight: 52, padding: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: '#197443', opacity: busy || chosen === 0 ? 0.55 : 1 }}>
         <AppText variant="label" style={{ color: '#FFFFFF', textAlign: 'center' }}>{adding ? t.adding : chosen === 0 && missing.length ? t.enterAmounts : t.addAll(chosen)}</AppText>
       </Pressable>
-      <Button label={t.retake} variant="text" disabled={busy} onPress={onRestart} />
+      <Button label={purchaseMode ? (language === 'ar' ? 'ابدأ قائمة جديدة' : 'Start a new list') : t.retake} variant="text" disabled={busy} onPress={onRestart} />
     </View>
   </>;
 }
@@ -223,9 +230,9 @@ function ReviewRow({ line, language, disabled, purchaseDay, onChange }: { line: 
       </View>
       {line.food && <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: line.include, disabled }} accessibilityLabel={t.include(foodName(line.food, language))} disabled={disabled} hitSlop={10}
         onPress={() => onChange(current => ({ ...current, include: !current.include, check: false }))}
-        style={{ width: 32, height: 32, borderRadius: radii.sm, borderWidth: 2, alignItems: 'center', justifyContent: 'center',
-          borderColor: line.include ? colors.primary : colors.border, backgroundColor: line.include ? colors.primary : 'transparent' }}>
-        {line.include && <Icon name="check" color={colors.onPrimary} size={20} />}
+        style={{ width: 44, height: 44, borderRadius: radii.sm, borderWidth: 2, alignItems: 'center', justifyContent: 'center',
+          borderColor: line.include ? '#197443' : colors.border, backgroundColor: line.include ? '#197443' : 'transparent' }}>
+        {line.include && <Icon name="check" color="#FFFFFF" size={20} />}
       </Pressable>}
     </View>
     {line.check && <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.pill, backgroundColor: colors.warningSurface }}>

@@ -1648,7 +1648,8 @@ input UpdateProfileInputType {
 
 input UpdateShoppingItemInputType {
   id: ID!
-  status: ShoppingItemStatus!
+  quantity: Decimal
+  status: ShoppingItemStatus
 }
 
 input UpdateShoppingListInputType {
