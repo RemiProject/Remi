@@ -124,7 +124,7 @@ export default function FoodDiary() {
       {state.data && groups.map(group => <View key={group.type.key} style={{ gap: spacing.sm }}>
         <View style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
           <AppText style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: bloom.text, flexShrink: 1 }}>{t(group.type.en, group.type.ar)}</AppText>
-          <Pressable accessibilityRole="button" accessibilityLabel={t(`Add to ${group.type.en}`, `أضف إلى ${group.type.ar}`)} disabled={action.busy} onPress={() => router.push({ pathname: '/quick-log', params: { meal: group.type.key } })}
+          <Pressable accessibilityRole="button" accessibilityLabel={t(`Add to ${group.type.en}`, `أضف إلى ${group.type.ar}`)} disabled={action.busy} onPress={() => router.push({ pathname: '/quick-log', params: { meal: group.type.key, date } })}
             style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: bloom.surfaceSoft }}>
             <Icon name="add" size={14} color={BLOOM.cobalt} />
             <AppText variant="label" style={{ color: BLOOM.cobalt, fontSize: 14 }}>{t('Add', 'إضافة')}</AppText>
