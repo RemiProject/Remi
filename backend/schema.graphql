@@ -673,6 +673,7 @@ type Mutation {
   logHydration(input: LogHydrationInputType!): HydrationRecordType!
   logMeal(input: LogMealInputType!): MealLogResult!
   login(input: LoginInput!): AuthTokens!
+  loginWithGoogle(idToken: String!): AuthTokens!
 
   """Revoke the session for the given refresh token (this device)."""
   logout(input: LogoutInput!): Boolean!

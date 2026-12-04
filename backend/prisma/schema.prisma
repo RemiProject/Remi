@@ -276,6 +276,12 @@ model User {
   UserWeightLog                                                   UserWeightLog[]
 }
 
+model GoogleTokenExchange {
+  digest    String   @id
+  subject   String
+  expiresAt DateTime @db.Timestamptz(6)
+}
+
 model ExternalIdentity {
   provider  String
   subject   String
