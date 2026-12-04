@@ -32,7 +32,7 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
       : await this.users.findByUsername(this.tx.db, normalized);
     // Same work and same error whether the email exists or not (no user enumeration, no timing oracle).
     let ok = false;
-    if (user) ok = await this.hasher.verify(user.passwordHash, password);
+    if (user?.passwordHash) ok = await this.hasher.verify(user.passwordHash, password);
     else await this.hasher.verify((this.dummyHash ??= await this.hasher.hash('dummy-password')), password);
     if (!user || !ok) throw new InvalidCredentialsError();
     if (this.config.env.EMAIL_VERIFICATION_REQUIRED && !user.emailVerifiedAt) throw new EmailNotVerifiedError();

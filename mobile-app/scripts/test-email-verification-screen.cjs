@@ -64,6 +64,7 @@ async function app({ screen = 'verify', language = 'en', params = {}, canGoBack 
     '@/providers/auth-provider': { useAuth: () => ({ ...store.getSnapshot(), login: store.login, loginWithResult: store.loginWithResult, restore: store.restore, logout: async () => {} }) },
     '@/providers/language-provider': { useLanguage: () => ({ language }) },
     '@/components/launch/launch-context': { useLaunch: () => ({ finish() {}, play() {} }) },
+    '@/services/google-sign-in': { googleSignInAvailable: () => false },
     '@/services/account-service': { getAccountProfile: async () => null },
     '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) },
     '@/components/ui/core': names('AppText', 'Button', 'Card', 'PageHeader', 'Screen'),

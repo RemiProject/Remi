@@ -228,11 +228,12 @@ model ProductSource {
 
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model User {
+  externalIdentities ExternalIdentity[]
   username                                                        String?                  @unique(map: "User_username_uq")
   phoneNumber                                                     String?
   id                                                              String                   @id @db.Uuid
   email                                                           String
-  passwordHash                                                    String
+  passwordHash                                                    String?
   name                                                            String
   systemRole                                                      SystemRole               @default(USER)
   countryId                                                       String                   @db.Uuid
@@ -273,6 +274,26 @@ model User {
   UserSafetyProfileEvent_UserSafetyProfileEvent_actorUserIdToUser UserSafetyProfileEvent[] @relation("UserSafetyProfileEvent_actorUserIdToUser")
   UserSafetyProfileEvent_UserSafetyProfileEvent_userIdToUser      UserSafetyProfileEvent[] @relation("UserSafetyProfileEvent_userIdToUser")
   UserWeightLog                                                   UserWeightLog[]
+}
+
+model GoogleTokenExchange {
+  digest    String   @id
+  subject   String
+  expiresAt DateTime @db.Timestamptz(6)
+
+  @@index([expiresAt], map: "GoogleTokenExchange_expiry_ix")
+}
+
+model ExternalIdentity {
+  provider  String
+  subject   String
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  consentAt DateTime? @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, subject])
+  @@unique([userId, provider])
 }
 
 model EmailVerificationCode {
