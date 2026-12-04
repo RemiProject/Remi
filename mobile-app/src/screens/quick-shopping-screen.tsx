@@ -6,6 +6,7 @@ import { AppText, Button, Screen, uiStyles } from '@/components/ui/core';
 import { FormField } from '@/components/ui/form-field';
 import { Icon } from '@/components/ui/icon';
 import { StudioHeader, StudioPanel, StudioSection } from '@/components/add-studio/add-studio-ui';
+import { AddStudioArt } from '@/components/add-studio/add-studio-art';
 import { shoppingLines } from '@/domain/shopping';
 import { useShopping } from '@/providers/shopping-provider';
 import { useLanguage } from '@/providers/language-provider';
@@ -34,7 +35,7 @@ export default function QuickShoppingScreen() {
   };
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}><KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><Screen rtl={ar} contentGap={16}>
     <StudioHeader title={copy.title} rtl={ar} action="back" actionLabel={copy.back} onAction={() => router.canGoBack() ? router.back() : router.replace('/')} />
-    <StudioPanel tone="blue"><View style={[uiStyles.row, { gap: 12, alignItems: 'center' }]}><View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: '#FFF3C7', alignItems: 'center', justifyContent: 'center' }}><Icon name="list" size={25} color={colors.primary} /></View><View style={{ flex: 1, gap: 2 }}><AppText variant="label">{copy.local}</AppText><AppText variant="caption" muted>{copy.private}</AppText></View></View></StudioPanel>
+    <StudioPanel tone="mint"><View style={[uiStyles.row, { gap: 12, alignItems: 'center' }]}><AddStudioArt kind="quickList" size={68} /><View style={{ flex: 1, gap: 2 }}><AppText variant="label">{copy.local}</AppText><AppText variant="caption" muted>{copy.private}</AppText></View></View></StudioPanel>
     <StudioSection title={copy.prompt}><FormField label={copy.prompt} hint={copy.hint} placeholder={ar ? 'حليب\nبيض\nطماطم' : 'Milk\nEggs\nTomatoes'} multiline value={text} onChangeText={setText} editable={ready && !shopping.pending} maxLength={5100} /><Button label={copy.save} icon="check" disabled={!ready || shopping.pending || !text.trim()} onPress={save} /></StudioSection>
     {!!message && <AppText accessibilityLiveRegion="polite" style={{ color: colors.textSecondary }}>{message}</AppText>}
     {!ready && <StudioPanel tone="peach"><AppText accessibilityLiveRegion="polite">{shopping.status === 'error' ? copy.failed : copy.loading}</AppText>{shopping.status === 'error' && <Button label={copy.retry} onPress={() => { void shopping.retry(); }} />}</StudioPanel>}
