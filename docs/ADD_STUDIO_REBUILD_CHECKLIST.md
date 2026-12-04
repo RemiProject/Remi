@@ -31,6 +31,8 @@ This is the delivery checklist for the mounted Expo Router experience opened by 
 
 ## Cross-cutting verification
 
+- Meal review now estimates nutrients for the selected portion using catalogue density or piece weight and the backend's kitchen measure constants. Missing nutrition is disclosed, and portions without a supported conversion prompt the user to edit their choices. Next in Batch A: Food Diary editor composition, logging-screen visual audit, and authenticated persistence and gamification verification.
+
 ### Nutrition continuation
 
 - Food Entry and Manual Log use authenticated `logMeal` with origin `UNKNOWN` via the consumption screen introduced in `217349b`. Quick Log now forwards its meal and optional date. The consumption screen initializes its date field in device-local time and retains the same request key for an unchanged retry.

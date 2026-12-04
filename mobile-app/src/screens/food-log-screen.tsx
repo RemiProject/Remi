@@ -14,6 +14,19 @@ const units: Unit[] = ['GRAM', 'KILOGRAM', 'MILLILITER', 'LITER', 'PIECE', 'CUP'
 const unitText: Record<Unit, string> = { GRAM: 'g', KILOGRAM: 'kg', MILLILITER: 'ml', LITER: 'L', PIECE: 'pcs', CUP: 'cups', TABLESPOON: 'tbsp', TEASPOON: 'tsp' };
 const meals = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK', 'OTHER'] as const;
 
+// Kitchen measures match the backend's version 1 conversion constants.
+const volumeMl = { MILLILITER: 1, LITER: 1000, CUP: 240, TABLESPOON: 15, TEASPOON: 5 };
+
+function portionGrams(food: CatalogFood, quantity: string, unit: Unit): number | null {
+  const factor = unit === 'GRAM' ? 1 : unit === 'KILOGRAM' ? 1000
+    : unit === 'PIECE' ? Number(food.gramsPerPiece)
+      : volumeMl[unit] * Number(food.densityGPerMl);
+  const grams = Number(quantity) * factor;
+  if (!Number.isFinite(grams) || grams <= 0) return null;
+  const rounded = Math.round(Math.round(grams * 1000) / 10) / 100;
+  return rounded > 0 ? rounded : null;
+}
+
 /** Consumption-only catalogue flow. This deliberately calls logMeal and never inventory mutations. */
 export default function FoodLogScreen({ manual = false }: { manual?: boolean }) {
   const { language } = useLanguage(); const ar = language === 'ar';
@@ -59,6 +72,7 @@ export default function FoodLogScreen({ manual = false }: { manual?: boolean }) 
   if (reviewEntry) {
     const entry = reviewEntry;
     const nutrition = selected?.nutrition;
+    const grams = selected ? portionGrams(selected, entry.items[0].amount, unit) : null;
     return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <Screen rtl={ar} contentGap={16}>
         <AppText variant="heading" accessibilityRole="header">{t('Review meal', 'راجع الوجبة')}</AppText>
@@ -70,17 +84,19 @@ export default function FoodLogScreen({ manual = false }: { manual?: boolean }) 
             <AppText muted>{new Date(entry.eatenAt).toLocaleString(language)}</AppText>
           </View>
         </View>
-        {nutrition ? <View style={{ gap: 8 }}>
-          <AppText variant="label">{t('Catalogue nutrition per 100 g', 'القيم الغذائية من الكتالوج لكل ١٠٠ غ')}</AppText>
+        {nutrition && grams !== null ? <View style={{ gap: 8 }}>
+          <AppText variant="label">{t('Estimated nutrition for this portion', 'القيم الغذائية التقديرية لهذه الحصة')}</AppText>
           {([
             [t('Energy (kcal)', 'الطاقة (سعرة)'), nutrition.caloriesPer100g],
             [t('Protein (g)', 'البروتين (غ)'), nutrition.proteinG],
             [t('Carbohydrates (g)', 'الكربوهيدرات (غ)'), nutrition.carbsG],
             [t('Fat (g)', 'الدهون (غ)'), nutrition.fatG],
-          ] as const).map(([label, value]) => <View key={label} style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between', gap: 8 }}><AppText>{label}</AppText><AppText>{Number(value).toLocaleString(language)}</AppText></View>)}
-        </View> : <AppText muted>{t('Nutrition information is unavailable for this food.', 'القيم الغذائية غير متاحة لهذا الطعام.')}</AppText>}
+          ] as const).map(([label, value]) => <View key={label} style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between', gap: 8 }}><AppText>{label}</AppText><AppText>{(Number(value) * grams / 100).toLocaleString(language, { maximumFractionDigits: 2 })}</AppText></View>)}
+        </View> : <AppText muted>{grams === null
+          ? t('Choose a larger portion or a unit with a known weight, such as grams.', 'اختر حصة أكبر أو وحدة ذات وزن معروف مثل الغرام.')
+          : t('Nutrition information is unavailable for this food.', 'القيم الغذائية غير متاحة لهذا الطعام.')}</AppText>}
         {error !== '' && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{error}</AppText>}
-        <Button label={busy ? t('Saving…', 'جارٍ الحفظ…') : t('Confirm food log', 'أكد تسجيل الطعام')} disabled={busy} onPress={() => { void save(); }} />
+        <Button label={busy ? t('Saving…', 'جارٍ الحفظ…') : t('Confirm food log', 'أكد تسجيل الطعام')} disabled={busy || grams === null} onPress={() => { void save(); }} />
         <Button label={t('Edit serving', 'عدّل الحصة')} variant="secondary" disabled={busy} onPress={() => { setReviewEntry(null); setError(''); }} />
       </Screen>
     </SafeAreaView>;

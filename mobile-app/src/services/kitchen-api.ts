@@ -9,6 +9,8 @@ export interface CatalogFood {
   id: string;
   name: string;
   defaultUnit: Unit;
+  gramsPerPiece?: string | null;
+  densityGPerMl?: string | null;
   nutrition?: { caloriesPer100g: string; proteinG: string; carbsG: string; fatG: string } | null;
 }
 export interface RecipeSummary { id: string; name: string; description: string | null; servings: number; prepTimeMin: number | null; cookTimeMin: number | null; difficulty: string; cuisineName?: string | null; nutrition?: RecipeNutrition | null;
@@ -53,7 +55,7 @@ export async function loadRecipes(): Promise<RecipeSummary[]> {
   return result;
 }
 export async function loadRecipe(id: string): Promise<Recipe> { return (await kitchenRequest<{ recipe: Recipe }>(`query Recipe($id: ID!) { recipe(id: $id) { ${recipeDetailFields} } }`, { id })).recipe; }
-export async function searchFoods(search: string): Promise<CatalogFood[]> { return (await kitchenRequest<{ foods: { nodes: CatalogFood[] } }>('query FoodChoices($search: String!) { foods(first: 20, search: $search) { nodes { id name defaultUnit nutrition { caloriesPer100g proteinG carbsG fatG } } } }', { search }, false)).foods.nodes; }
+export async function searchFoods(search: string): Promise<CatalogFood[]> { return (await kitchenRequest<{ foods: { nodes: CatalogFood[] } }>('query FoodChoices($search: String!) { foods(first: 20, search: $search) { nodes { id name defaultUnit gramsPerPiece densityGPerMl nutrition { caloriesPer100g proteinG carbsG fatG } } } }', { search }, false)).foods.nodes; }
 export function todayKey(date = new Date()): string { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
 export function shiftDay(date: string, amount: number): string { const value = new Date(`${date}T12:00:00`); value.setDate(value.getDate() + amount); return todayKey(value); }
 export function unitLabel(unit: Unit): string { return ({ GRAM: 'g', KILOGRAM: 'kg', MILLILITER: 'ml', LITER: 'l', PIECE: 'pcs', CUP: 'cups', TABLESPOON: 'tbsp', TEASPOON: 'tsp' })[unit]; }
