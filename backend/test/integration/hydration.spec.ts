@@ -57,8 +57,8 @@ afterAll(async () => {
   await admin?.end();
 });
 
-async function gql(query: string, variables: Record<string, unknown> = {}, token?: string): Promise<GqlResult> {
-  const response = await fetch(apiUrl, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ query, variables }) });
+async function gql(query: string, variables: Record<string, unknown> = {}, token?: string, household?: string): Promise<GqlResult> {
+  const response = await fetch(apiUrl, { method: 'POST', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...(household ? { 'x-household-id': household } : {}) }, body: JSON.stringify({ query, variables }) });
   return response.json() as Promise<GqlResult>;
 }
 
@@ -73,6 +73,34 @@ async function account() {
 
 const log = (token: string, amountMl: number, drankAt: string, idempotencyKey: string) => gql('mutation($input:LogHydrationInputType!){logHydration(input:$input){id amountMl drankAt}}', { input: { amountMl, drankAt, idempotencyKey } }, token);
 const preference = (token: string, input: Record<string, unknown>) => gql('mutation($input:SetHydrationPreferenceInputType!){setHydrationPreference(input:$input){targetMl defaultAmountMl}}', { input }, token);
+
+it('persists shopping quantity edits, rejects foreign and invalid edits, and accepts status-only updates', async () => {
+  const owner = await account();
+  const other = await account();
+  const household = async (token: string) => {
+    const result = await gql('mutation($input:CreateHouseholdInput!){createHousehold(input:$input)}', { input: { name: 'Test groceries', timezone: 'Africa/Cairo' } }, token);
+    expect(result.errors).toBeUndefined();
+    return result.data!.createHousehold as string;
+  };
+  const home = await household(owner.token);
+  const foreign = await household(other.token);
+  const list = await gql('mutation($input:CreateShoppingListInputType!){createShoppingList(input:$input){id}}', { input: { name: 'Groceries', idempotencyKey: 'list' } }, owner.token, home);
+  expect(list.errors).toBeUndefined();
+  const { rows } = await fixtures.query(`INSERT INTO "Food" (id, "categoryId", name, "defaultUnit")
+    SELECT gen_random_uuid(), id, 'Integration test rice', 'GRAM'::"Unit" FROM "FoodCategory" LIMIT 1 RETURNING id`);
+  expect(rows).toHaveLength(1);
+  const added = await gql('mutation($input:AddToShoppingListInputType!){addToShoppingList(input:$input){id}}', { input: { shoppingListId: list.data!.createShoppingList.id, foodId: rows[0].id, quantity: '1', unit: 'GRAM', idempotencyKey: 'add' } }, owner.token, home);
+  expect(added.errors).toBeUndefined();
+  const id = added.data!.addToShoppingList.id;
+  const update = (patch: Record<string, string>, token = owner.token, scope = home) => gql('mutation($input:UpdateShoppingItemInputType!){updateShoppingListItem(input:$input){quantity status}}', { input: { id, ...patch } }, token, scope);
+  expect((await update({ quantity: '8' }, other.token, foreign)).errors).toBeDefined();
+  expect((await update({ quantity: '0' })).errors).toBeDefined();
+  expect((await update({ quantity: '1.2345' })).errors).toBeDefined();
+  expect((await update({ quantity: '2.125' })).data?.updateShoppingListItem).toEqual({ quantity: '2.125', status: 'NEEDED' });
+  expect((await update({ status: 'PURCHASED' })).data?.updateShoppingListItem).toEqual({ quantity: '2.125', status: 'PURCHASED' });
+  const persisted = await gql('{shoppingLists{items{id quantity status}}}', {}, owner.token, home);
+  expect(persisted.data?.shoppingLists[0].items).toContainEqual({ id, quantity: '2.125', status: 'PURCHASED' });
+});
 
 describe('hydration API against a migrated database and kitchen_runtime', () => {
   it('uses the restricted role, grants, RLS, and owner-scoped GraphQL requests', async () => {

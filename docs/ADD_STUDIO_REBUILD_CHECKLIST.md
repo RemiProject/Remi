@@ -4,6 +4,8 @@ This is the delivery checklist for the mounted Expo Router experience opened by 
 
 ## Entry and Kitchen
 
+- Barcode product review now groups product identity and provider attribution and adds quantity steppers before the existing destination actions. The barcode API supplies no image URL, so the screen uses barcode artwork. Shopping and Recipe have illustrated action rows, and Shopping links directly to the household list. Saved Quick List entries now have individual purchased-state surfaces. Native and nested route visual audits remain open.
+
 - Following `a19b8c3`: receipt and purchase item rows have illustrated matching cues and editable quantity steppers. Barcode manual mode hides the live camera until the user switches back. Imported recipe review displays an uncropped image, source attribution, and all instructions. Quick List has a compact private editor with draft count and green Save. Resume with barcode product-review composition, saved Quick List rows, Shopping/Recipe hub tabs, nested route audit and isolated shopping quantity integration tests. Rendered verification remains pending.
 
 - Receipt and purchase review now identify the capture mode, show the ready count above the editable rows, and keep confirmation below them. Continue with a full review-row composition and rendered verification, then barcode, imported recipe review, and Quick List. Bloom was restarted and readiness returned OK on port 3001. Isolated authenticated shopping mutation verification remains open.
@@ -18,6 +20,8 @@ This is the delivery checklist for the mounted Expo Router experience opened by 
 - [ ] `/receipt` voice/text purchase path — recording availability, editable transcript, parsed review, item editing and confirmation.
 
 ## Shopping
+
+- Isolated authenticated GraphQL verification passed for quantity persistence, foreign-household rejection, zero and excess precision rejection, and status-only updates. The same disposable database run passed all six hydration scenarios (7/7 total).
 
 - Shopping now shows the illustrated green summary, yellow finish action, and a quantity-edit mode in the mounted item editor. Quantity edits use the existing household-scoped mutation with positive decimal validation and no schema migration. Backend build/typecheck, all 304 backend unit tests, and mobile typecheck/lint/navigation passed. Live quantity-edit verification still requires the updated backend process. Continue with rendered shopping checks and the full receipt/purchase review composition. The current review now shows the ready count and consolidates confirmation below the editable items.
 

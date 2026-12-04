@@ -43,11 +43,11 @@ export default function QuickShoppingScreen() {
     </View>
     {!!message && <AppText accessibilityLiveRegion="polite" style={{ color: colors.textSecondary }}>{message}</AppText>}
     {!ready && <StudioPanel tone="peach"><AppText accessibilityLiveRegion="polite">{shopping.status === 'error' ? copy.failed : copy.loading}</AppText>{shopping.status === 'error' && <Button label={copy.retry} onPress={() => { void shopping.retry(); }} />}</StudioPanel>}
-    {ready && <StudioSection title={copy.saved}>{shopping.items.length === 0 ? <StudioPanel tone="mint"><AppText muted>{copy.empty}</AppText></StudioPanel> : <StudioPanel>{shopping.items.map((item, index) => <View key={item.id} style={[uiStyles.row, { gap: 8, borderTopWidth: index ? 1 : 0, borderColor: colors.divider, paddingTop: index ? 8 : 0, marginTop: index ? 2 : 0 }]}>
+    {ready && <StudioSection title={copy.saved}>{shopping.items.length === 0 ? <StudioPanel tone="mint"><AppText muted>{copy.empty}</AppText></StudioPanel> : <View style={{ gap: 8 }}>{shopping.items.map((item) => <View key={item.id} style={[uiStyles.row, { gap: 8, borderRadius: 16, paddingHorizontal: 10, backgroundColor: item.purchased ? colors.pressedSurface : colors.inputSurface }]}>
       <Pressable accessibilityRole="checkbox" accessibilityLabel={item.name} accessibilityState={{ checked: item.purchased, disabled: shopping.pending }} disabled={shopping.pending} onPress={() => { void perform(() => shopping.toggle(item.id)); }} style={{ flex: 1, minHeight: 52, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 28, height: 28, borderRadius: 9, borderWidth: 1.5, borderColor: item.purchased ? colors.primary : colors.border, backgroundColor: item.purchased ? colors.primary : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{item.purchased && <Icon name="check" size={18} color={colors.onPrimary} />}</View>
         <AppText style={{ flex: 1, textDecorationLine: item.purchased ? 'line-through' : 'none' }} muted={item.purchased}>{item.name}{item.quantity !== undefined ? ` · ${item.quantity} ${item.unit ?? ''}` : ''}</AppText>
       </Pressable><Button label={copy.remove} variant="text" disabled={shopping.pending} onPress={() => { void perform(() => shopping.remove(item.id)); }} />
-    </View>)}</StudioPanel>}</StudioSection>}
+    </View>)}</View>}</StudioSection>}
   </Screen></KeyboardAvoidingView></SafeAreaView>;
 }

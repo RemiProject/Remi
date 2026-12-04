@@ -101,7 +101,13 @@ function ScanBody() {
     const unit = forLog ? logUnit : kitchenUnit;
     return <>
       <Card style={{ gap: spacing.sm }}>
-        <AppText variant="heading">{ar && product.nameAr ? product.nameAr : product.name}</AppText>
+        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ borderRadius: 16, backgroundColor: '#FFF3C7' }}><AddStudioArt kind="barcode" size={72} /></View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <AppText variant="heading">{ar && product.nameAr ? product.nameAr : product.name}</AppText>
+            <AppText variant="caption" muted>{product.source === 'REMI' ? c('Remi catalogue', 'كتالوج ريمي') : 'Open Food Facts'}</AppText>
+          </View>
+        </View>
         <AppText variant="caption" muted>{[product.brand, product.packageSize && product.packageUnit ? `${Number(product.packageSize)} ${unitWord(product.packageUnit)}` : null, product.barcode].filter(Boolean).join(' · ')}</AppText>
         {label ? <View accessibilityLabel={c('Nutrition label', 'الملصق الغذائي')} style={{ gap: 0 }}>
           <AppText variant="label" style={{ marginTop: spacing.sm }}>{c('Label', 'الملصق')} · {per}</AppText>
@@ -118,7 +124,11 @@ function ScanBody() {
         <View style={[uiStyles.row, { alignItems: 'flex-end' }]}><View style={{ flex: 1 }}><FormField label={c('Or name the food (e.g. "orange juice")', 'أو اكتب اسم الطعام (مثل «عصير برتقال»)')} value={searchText} onChangeText={setSearchText} /></View>
           <Button label={c('Find', 'بحث')} variant="secondary" disabled={!searchText.trim() || busy} onPress={() => { void search(); }} /></View>
         {product.match.confidence === 'MEDIUM' && food?.foodId === product.match.food?.foodId && <AppText variant="caption" muted>{c('Check this match before adding.', 'تحقّق من المطابقة قبل الإضافة.')}</AppText>}
-        <FormField label={forLog ? c(`How much did you have (${unitWord(unit)})`, `كم تناولت (${unitWord(unit)})`) : c(`Amount to add (${unitWord(unit)})`, `الكمية المضافة (${unitWord(unit)})`)} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
+        <View style={[uiStyles.row, { alignItems: 'flex-end', gap: 8 }]}>
+          <Button label="−" variant="secondary" disabled={busy || !valid} onPress={() => setAmount(String(Math.max(0, Math.round((Number(amount) - 1) * 1000) / 1000)))} />
+          <View style={{ flex: 1 }}><FormField label={forLog ? c(`How much did you have (${unitWord(unit)})`, `كم تناولت (${unitWord(unit)})`) : c(`Amount to add (${unitWord(unit)})`, `الكمية المضافة (${unitWord(unit)})`)} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" /></View>
+          <Button label="+" variant="secondary" disabled={busy} onPress={() => setAmount(String(Math.round(((valid ? Number(amount) : 0) + 1) * 1000) / 1000))} />
+        </View>
         {error !== '' && <AppText accessibilityRole="alert">{error}</AppText>}
         <View style={uiStyles.wrap}>
           <Button label={busy ? c('Saving…', 'جارٍ الحفظ…') : forLog ? c('Log as eaten', 'سجّل كمأكول') : c('Add to kitchen', 'أضف إلى المطبخ')} disabled={busy || !food || !valid} onPress={() => { void (forLog ? log() : addToKitchen()); }} />
