@@ -405,6 +405,21 @@ test('cookbook Home searches live food and catalogue recipes without showing unr
   assert(h.nodes(tree,'Button').some(n => n.props.label.startsWith('Backend tomato')));
   assert(h.nodes(tree,'RecipeCard').some(n => n.props.name === 'Tomato pasta'));
 });
+test('Home search matches English and Arabic in either app language, ranks recipes and keeps display names', () => {
+  const recipes = [{ id: 'molokhia', name: 'Molokhia with Chicken', servings: 2, prepTimeMin: 5, cookTimeMin: 10 }, { id: 'broth', name: 'Chicken Broth with Vegetables', servings: 2, prepTimeMin: 5, cookTimeMin: 10 }];
+  const food = { ...item, name: 'olive oil', arabicName: 'زيت زيتون' };
+  for (const [language, query, label] of [['en', 'زيت', 'Olive oil'], ['ar', 'olive', 'زيت زيتون'], ['en', 'olive', 'Olive oil'], ['ar', 'زيت', 'زيت زيتون']]) {
+    const h = homeLayoutHarness({ items: [food], status: 'ready', today: '2026-06-02' }, language, { upcoming: [], onList: [], recipes });
+    h.nodes(h.render(), 'SearchField')[0].props.onChangeText(query);
+    const buttons = h.nodes(h.render(), 'Button').filter(n => typeof n.props.label === 'string' && n.props.label.startsWith(label));
+    assert.equal(buttons.length, 1, `${language} ${query}`);
+  }
+  for (const [language, query] of [['en', 'دجاج'], ['ar', 'chicken']]) {
+    const h = homeLayoutHarness({ items: [], status: 'ready', today: '2026-06-02' }, language, { upcoming: [], onList: [], recipes });
+    h.nodes(h.render(), 'SearchField')[0].props.onChangeText(query);
+    assert.deepEqual(h.nodes(h.render(), 'RecipeCard').map(n => n.props.id), ['broth', 'molokhia'], `${language} ${query}`);
+  }
+});
 
 test('signed-out/loading/empty/error/retry states are clear in English and Arabic', () => {
   for (const language of ['en', 'ar']) {
