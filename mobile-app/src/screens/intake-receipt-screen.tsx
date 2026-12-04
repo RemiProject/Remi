@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { Icon } from '@/components/ui/icon';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AppText, Badge, Button, Card, Chip, SectionHeader, uiStyles } from '@/components/ui/core';
@@ -115,20 +116,21 @@ function ReceiptBody() {
   return <>
     <View style={{ alignItems: 'center', gap: 12 }}>
       {(!photoRef || purchaseMode) && <View style={{ alignSelf: 'stretch', minHeight: 160, borderRadius: 24, backgroundColor: purchaseMode ? '#E3EEFC' : '#DFF2D9', alignItems: 'center', justifyContent: 'center' }}>
-        <AddStudioArt kind={purchaseMode ? 'voice' : 'receipt'} size={132} />
+        {purchaseMode ? <AddStudioArt kind="voice" size={132} /> : <ReceiptCaptureArt />}
       </View>}
-      <AppText variant="heading">{purchaseMode ? (ar ? 'ماذا اشتريت؟' : 'What did you buy?') : (ar ? 'التقط الإيصال كاملاً' : 'Capture the whole receipt')}</AppText>
+      <AppText variant="heading">{purchaseMode ? (ar ? 'ماذا اشتريت؟' : 'What did you buy?') : photoRef ? (ar ? 'راجع الصورة' : 'Check your photo') : (ar ? 'التقط. راجع. أضف.' : 'Snap. Review. Add.')}</AppText>
       <AppText muted>{purchaseMode ? (ar ? 'راجع القائمة قبل إضافتها.' : 'Review your list before adding it.') : (ar ? 'تأكد من وضوح كل سطر في الصورة.' : 'Keep every line in focus and in the frame.')}</AppText>
     </View>
     {!purchaseMode && <>
-    <FoodPhotoField label={t.photo} note={t.photoNote} photoRef={photoRef} onChange={ref => { setPhotoRef(ref); setNotice(''); setUploadedRef(''); }} disabled={busy !== ''} onBusy={setPicking} />
-    <View style={{ gap: 8 }}>
+    <FoodPhotoField label={t.photo} note={ar ? 'حفظ الصورة يضيفها إلى أرشيف الأسرة.' : 'Saving the image adds it to your household archive.'} photoRef={photoRef} onChange={ref => { setPhotoRef(ref); setNotice(''); setUploadedRef(''); }} disabled={busy !== ''} onBusy={setPicking} Actions={ReceiptPhotoActions} />
+    {photoRef && <Button label={ar ? 'أزل الصورة' : 'Remove photo'} variant="text" disabled={busy !== '' || picking} onPress={() => { setPhotoRef(undefined); setUploadedRef(''); setNotice(''); }} />}
+    {photoRef && <View style={{ gap: 8 }}>
       <Pressable accessibilityRole="button" accessibilityState={{ disabled: !photoRef || busy !== '' || picking, busy: busy !== '' }} disabled={!photoRef || busy !== '' || picking} onPress={() => { void read(); }} style={{ minHeight: 52, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#197443', opacity: !photoRef || busy !== '' || picking ? 0.55 : 1 }}>
         <AppText variant="label" style={{ color: '#FFFFFF' }}>{busy === 'reading' ? t.reading : busy === 'matching' ? t.matching : t.read}</AppText>
       </Pressable>
       <Button label={uploadedRef === photoRef && photoRef ? (ar ? 'حُفظت الصورة' : 'Image saved') : (ar ? 'حفظ صورة الإيصال' : 'Save receipt image')} variant="secondary" disabled={!photoRef || busy !== '' || picking || uploadedRef === photoRef}
         onPress={() => { void run('saving', async () => { if (photoRef) { await uploadKitchenImage(photoRef, 'RECEIPT'); setUploadedRef(photoRef); setNotice(ar ? 'حُفظت الصورة في أرشيف صور الأسرة.' : 'Saved to your household image archive.'); } }); }} />
-    </View>
+    </View>}
     </>}
     {purchaseMode && <VoiceInput prompt={ar ? 'قل ما اشتريته' : 'Say what you bought'} disabled={busy !== '' || picking}
       example={ar ? 'مثال: «كيلو طماطم و٢ لتر لبن وعلبة جبنة»' : 'For example: "two kilos of tomatoes, a litre of milk and some basil"'}
@@ -140,6 +142,33 @@ function ReceiptBody() {
       <Button label={busy === 'matching' ? t.matching : t.readText} variant="secondary" disabled={!typed.trim() || busy !== ''} onPress={() => { void run('matching', () => reviewTyped(typed)); }} />
     </>}
   </>;
+}
+
+function ReceiptCaptureArt() {
+  return <Svg width="100%" height={156} viewBox="0 0 280 156" accessible={false}>
+    <Path d="M7 117c23-22 45-23 72-9 29 15 54 14 84-7 38-26 81-24 110 13v29H7z" fill="#C1DFB6" />
+    <Path d="M40 123c-10-19-3-35 16-42 9 15 4 30-16 42m8 0c11-21 25-25 40-17-7 14-20 20-40 17m185 1c-13-17-8-32 8-44 13 15 10 30-8 44" fill="#69A76A" />
+    <Path d="M96 28h89l-9 100-9-7-9 7-9-7-9 7-9-7-9 7-9-7-8 7z" fill="#AAC69D" />
+    <Path d="M98 22h84l-7 100-9-6-8 6-9-6-8 6-9-6-8 6-9-6-8 6z" fill="#FFFCF1" />
+    <Path d="M118 44h43m-45 13h34m-31 17h43m-43 12h25m-24 13h39" stroke="#8FAB9D" strokeWidth="3" strokeLinecap="round" />
+    <Path d="M79 45V29q0-9 9-9h16m73 0h16q9 0 9 9v16m0 62v16q0 9-9 9h-16m-73 0H88q-9 0-9-9v-16" stroke="#176B40" strokeWidth="4" strokeLinecap="round" fill="none" />
+    <Circle cx="65" cy="56" r="4" fill="#EAA843" /><Circle cx="217" cy="68" r="5" fill="#EAA843" />
+  </Svg>;
+}
+
+function ReceiptPhotoActions({ takePhoto, choosePhoto, busy, photoRef }: { takePhoto: () => void; choosePhoto: () => void; busy: boolean; photoRef?: string }) {
+  const { language } = useLanguage();
+  const { colors } = useRemyTheme();
+  const ar = language === 'ar';
+  return <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8 }}>
+    {([
+      ['camera', photoRef ? (ar ? 'أعد التصوير' : 'Retake photo') : (ar ? 'التقط صورة' : 'Take photo'), takePhoto],
+      ['photo', ar ? 'المعرض' : 'Gallery', choosePhoto],
+    ] as const).map(([icon, label, onPress], index) => <Pressable key={icon} accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={onPress} style={{ flex: 1, minHeight: 62, padding: 8, gap: 4, borderRadius: 16, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.55 : 1, backgroundColor: index === 0 ? '#176B40' : colors.inputSurface }}>
+      <Icon name={icon} size={20} color={index === 0 ? '#FFFFFF' : colors.primary} />
+      <AppText variant="label" style={{ textAlign: 'center', color: index === 0 ? '#FFFFFF' : colors.text }}>{label}</AppText>
+    </Pressable>)}
+  </View>;
 }
 
 function ReviewView({ purchaseMode, parse, lines, setLines, busy, adding, error, notice, language, onAdd, onRestart }: {
