@@ -31,6 +31,11 @@ This is the delivery checklist for the mounted Expo Router experience opened by 
 
 ## Cross-cutting verification
 
+### Nutrition continuation
+
+- Food Entry and Manual Log use authenticated `logMeal` with origin `UNKNOWN` via the consumption screen introduced in `217349b`. Quick Log now forwards its meal and optional date. The consumption screen initializes its date field in device-local time and retains the same request key for an unchanged retry.
+- Resume Batch A with the explicit review screen, nutrient preview, Food Diary and native state audit. Authenticated persistence and gamification verification remain open. Then continue with the receipt, voice/text and barcode routes above.
+
 - [x] Hydration timezone aggregation and user-scoped writes (`77db36b`).
 - [ ] Hydration UI sequence: target/no target; add, undo, edit, delete and restart, with visible bottle levels.
 - [ ] Android/iOS safe-area audit across every route above.

@@ -15,7 +15,8 @@ const MEAL_ICONS: Record<string, { icon: (color: string) => React.ReactNode; tin
 
 /** Quick log: a bottom sheet with the chosen meal, and two clear ways to add food to it. */
 export default function QuickLog() {
-  const { meal } = useLocalSearchParams<{ meal?: string }>(); const { language } = useLanguage(); const palette = useBloomPalette(); const ar = language === 'ar';
+  const { meal, date } = useLocalSearchParams<{ meal?: string; date?: string }>(); const { language } = useLanguage(); const palette = useBloomPalette(); const ar = language === 'ar';
+  const params = { ...(meal ? { meal } : {}), ...(date ? { date } : {}) };
   const label = typeof meal === 'string' ? meal[0] + meal.slice(1).toLowerCase() : (ar ? 'وجبة' : 'Meal');
   const visual = typeof meal === 'string' ? MEAL_ICONS[meal] : undefined;
   const dir = ar ? 'row-reverse' : 'row';
@@ -32,12 +33,12 @@ export default function QuickLog() {
             <AppText variant="caption" muted>{ar ? 'اختر طريقة الإضافة. ستراجع الكمية قبل الحفظ.' : 'Choose how to add it. You will review the portion before saving.'}</AppText>
           </View>
         </View>
-        <Pressable accessibilityRole="button" onPress={() => router.replace('/food-entry')}
+        <Pressable accessibilityRole="button" onPress={() => router.replace({ pathname: '/food-entry', params })}
           style={({ pressed }) => ({ minHeight: 52, borderRadius: BLOOM_RADIUS.control, backgroundColor: palette.cobalt, flexDirection: dir, alignItems: 'center', justifyContent: 'center', gap: 8, opacity: pressed ? 0.9 : 1 })}>
           <Icon name="search" size={18} color={palette.onCobalt} />
           <AppText variant="label" style={{ color: palette.onCobalt, fontSize: 16, fontWeight: '600' }}>{ar ? 'ابحث عن طعام' : 'Search food'}</AppText>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => router.replace('/food/manual')}
+        <Pressable accessibilityRole="button" onPress={() => router.replace({ pathname: '/food/manual', params })}
           style={({ pressed }) => ({ minHeight: 52, borderRadius: BLOOM_RADIUS.control, backgroundColor: palette.surface, flexDirection: dir, alignItems: 'center', justifyContent: 'center', gap: 8, opacity: pressed ? 0.9 : 1 })}>
           <Icon name="manual" size={18} color={palette.text} />
           <AppText variant="label" style={{ color: palette.text, fontSize: 16 }}>{ar ? 'إضافة طعام يدوياً' : 'Add food manually'}</AppText>
