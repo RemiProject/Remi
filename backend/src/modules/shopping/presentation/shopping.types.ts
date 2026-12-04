@@ -37,7 +37,8 @@ export class AddToShoppingListInputType {
 @InputType()
 export class UpdateShoppingItemInputType {
   @Field(() => ID) @IsUUID() id!: string;
-  @Field(() => ShoppingItemStatusType) @IsEnum(ShoppingItemStatusType) status!: ShoppingItemStatusType;
+  @Field(() => ShoppingItemStatusType, { nullable: true }) @IsOptional() @IsEnum(ShoppingItemStatusType) status?: ShoppingItemStatusType;
+  @Field(() => DecimalScalar, { nullable: true }) @IsOptional() @IsString() @Matches(/^\d+(?:\.\d{1,3})?$/) quantity?: string;
 }
 
 @InputType()

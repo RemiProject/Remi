@@ -15,6 +15,8 @@ This is the delivery checklist for the mounted Expo Router experience opened by 
 
 ## Shopping
 
+- Shopping now shows the illustrated green summary, yellow finish action, and a quantity-edit mode in the mounted item editor. Quantity edits use the existing household-scoped mutation with positive decimal validation and no schema migration. Backend build/typecheck, all 304 backend unit tests, and mobile typecheck/lint/navigation passed. Live quantity-edit verification still requires the updated backend process. Continue with rendered shopping checks and the full receipt/purchase review composition. The current review now shows the ready count and consolidates confirmation below the editable items.
+
 - Latest implementation: the mounted ingredient screen now uses a catalogue search bar, selected-food preview, inline quantity/unit controls, dedicated storage art, expandable date controls and a green Save action. Connected Shopping puts live progress first and opens its catalogue add flow in a dedicated modal. Continue with shopping rows, filters and finish action. The existing shopping update API supports status changes only, so quantity editing remains a separate functional gap. Next in route order: receipt review and confirmation. Visual verification is pending.
 
 - [ ] `/feature?feature=shopping` — real connected shopping list: summary, search, filters, item states, compact composer, edit/remove and meal-plan actions.

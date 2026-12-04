@@ -168,7 +168,7 @@ function ReviewView({ parse, lines, setLines, busy, adding, error, notice, langu
       <AppText variant="caption" muted>{t.tickHint}</AppText>
       {missing.length > 0 && <AppText variant="caption" style={{ color: colors.warningText }}>{t.needAmount(missing.length)}</AppText>}
       {notice !== '' && <AppText accessibilityLiveRegion="polite">{notice}</AppText>}
-      <Button label={adding ? t.adding : chosen === 0 && missing.length ? t.enterAmounts : t.addAll(chosen)} disabled={busy || chosen === 0} onPress={onAdd} />
+      <AppText variant="label" accessibilityLiveRegion="polite">{language === 'ar' ? 'جاهزة للإضافة' : 'Ready to add'} · {chosen.toLocaleString(language)}</AppText>
     </Card>
 
     {groups.map(group => <View key={group.code} style={{ gap: spacing.sm }}>
@@ -192,8 +192,14 @@ function ReviewView({ parse, lines, setLines, busy, adding, error, notice, langu
     </View>}
 
     {error !== '' && <AppText accessibilityRole="alert">{error}</AppText>}
-    <Button label={adding ? t.adding : chosen === 0 && missing.length ? t.enterAmounts : t.addAll(chosen)} disabled={busy || chosen === 0} onPress={onAdd} />
-    <Button label={t.retake} variant="text" disabled={busy} onPress={onRestart} />
+    <View style={{ gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || chosen === 0, busy: adding }}
+        disabled={busy || chosen === 0} onPress={onAdd}
+        style={{ minHeight: 52, padding: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: '#197443', opacity: busy || chosen === 0 ? 0.55 : 1 }}>
+        <AppText variant="label" style={{ color: '#FFFFFF', textAlign: 'center' }}>{adding ? t.adding : chosen === 0 && missing.length ? t.enterAmounts : t.addAll(chosen)}</AppText>
+      </Pressable>
+      <Button label={t.retake} variant="text" disabled={busy} onPress={onRestart} />
+    </View>
   </>;
 }
 
