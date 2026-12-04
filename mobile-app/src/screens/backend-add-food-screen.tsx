@@ -148,7 +148,7 @@ function BackendAddFoodForm() {
             store.change(dateField, shiftDay(valid ? value : todayKey(), delta));
           }} />)}
         </View>
-        <FormField label={dateField === 'purchaseDate' ? f.purchase : f.expiration} value={draft[dateField]} editable={!saving} inputDirection="ltr" placeholder="YYYY-MM-DD" autoCorrect={false} onChangeText={value => store.change(dateField, value)} />
+        <FormField label={dateField === 'purchaseDate' ? f.purchase : f.expiration} value={draft[dateField]} hint={dateField === 'purchaseDate' ? t.purchaseHint : t.datesHint} editable={!saving} inputDirection="ltr" placeholder="YYYY-MM-DD" autoCorrect={false} onChangeText={value => store.change(dateField, value)} />
         <View style={uiStyles.wrap}>
           <Button label={rtl ? 'اليوم' : 'Today'} variant="secondary" disabled={saving} onPress={() => { store.change(dateField, todayKey()); setDateField(null); }} />
           <Button label={rtl ? 'مسح التاريخ' : 'Clear date'} variant="text" disabled={saving} onPress={() => { store.change(dateField, ''); setDateField(null); }} />

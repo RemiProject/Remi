@@ -491,9 +491,6 @@ test('flag off routes preserve original components; flag on also guards direct a
     ['(tabs)/index.tsx', '@/screens/home-screen', 'BackendHomeScreen'],
     ['(tabs)/kitchen.tsx', '@/screens/kitchen-screen', 'BackendKitchenScreen'],
     ['food/[id].tsx', '@/screens/food-detail-screen', 'BackendFoodDetailScreen'],
-    ['(tabs)/add.tsx', '@/screens/food-entry-chooser', 'BackendAddFoodScreen'],
-    ['food-entry.tsx', '@/screens/food-entry-chooser', 'BackendAddFoodScreen'],
-    ['food/manual.tsx', '@/screens/food-form-screen', 'BackendAddFoodScreen'],
     ['food/edit/[id].tsx', '@/screens/food-form-screen', 'BackendWritesUnavailableScreen'],
   ]) {
     let enabled = false;
@@ -510,6 +507,22 @@ test('flag off routes preserve original components; flag on also guards direct a
     }, exported);
     assert.equal(exported.default().type, 'LocalScreen', file);
     enabled = true; assert.equal(exported.default().type, backend, file);
+  }
+  for (const [file, moduleName, manual] of [
+    ['(tabs)/add.tsx', 'quick-add-screen', undefined],
+    ['food-entry.tsx', 'food-log-screen', undefined],
+    ['food/manual.tsx', 'food-log-screen', true],
+  ]) {
+    const exported = {};
+    const code = ts.transpileModule(fs.readFileSync(`src/app/${file}`, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+    new Function('require', 'exports', code)(id => {
+      if (id === '@/screens/' + moduleName) return { __esModule: true, default: moduleName };
+      assert.equal(id, 'react/jsx-runtime');
+      return require(id);
+    }, exported);
+    const screen = exported.default();
+    assert.equal(screen.type, moduleName);
+    assert.equal(screen.props.manual, manual);
   }
 });
 
