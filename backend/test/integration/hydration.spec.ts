@@ -74,6 +74,24 @@ async function account() {
 const log = (token: string, amountMl: number, drankAt: string, idempotencyKey: string) => gql('mutation($input:LogHydrationInputType!){logHydration(input:$input){id amountMl drankAt}}', { input: { amountMl, drankAt, idempotencyKey } }, token);
 const preference = (token: string, input: Record<string, unknown>) => gql('mutation($input:SetHydrationPreferenceInputType!){setHydrationPreference(input:$input){targetMl defaultAmountMl}}', { input }, token);
 
+it('allows one concurrent Google challenge claim and only permits deletion after expiry', async () => {
+  const digest = randomBytes(32).toString('hex');
+  const expired = randomBytes(32).toString('hex');
+  const subject = 'google-integration-subject';
+  await fixtures.query('INSERT INTO "GoogleTokenExchange" ("digest", "subject", "expiresAt") VALUES ($1, $2, now() - interval \'1 second\')', [expired, subject]);
+  const claim = () => prisma.$transaction(async tx => {
+    await tx.$executeRaw`SELECT set_config('app.google_subject', ${subject}, true)`;
+    return tx.$executeRaw`
+      INSERT INTO "GoogleTokenExchange" ("digest", "subject", "expiresAt")
+      VALUES (${digest}, ${subject}, now() + interval '5 minutes') ON CONFLICT DO NOTHING
+    `;
+  });
+  expect((await Promise.all([claim(), claim()])).sort()).toEqual([0, 1]);
+  expect(await prisma.$executeRaw`DELETE FROM "GoogleTokenExchange" WHERE "expiresAt" <= now()`).toBe(1);
+  const { rows } = await fixtures.query('SELECT "digest" FROM "GoogleTokenExchange" WHERE "digest" IN ($1, $2)', [digest, expired]);
+  expect(rows).toEqual([{ digest }]);
+});
+
 it('persists shopping quantity edits, rejects foreign and invalid edits, and accepts status-only updates', async () => {
   const owner = await account();
   const other = await account();

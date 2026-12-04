@@ -8,6 +8,7 @@ import { GoogleIdTokenVerifier } from '@/modules/identity/infrastructure/google-
 import { SESSION_REPOSITORY, type SessionRepository } from '@/modules/identity/domain/ports/session.repository.js';
 import { TOKEN_SIGNER, type AuthTokens, type TokenSignerPort } from '@/modules/identity/domain/ports/token-signer.port.js';
 import { USER_REPOSITORY, type UserRepository } from '@/modules/identity/domain/ports/user.repository.js';
+import { issueGoogleLoginChallenge, verifyGoogleLoginChallenge } from '@/modules/identity/domain/services/google-challenge.js';
 
 @Injectable()
 export class GoogleSessionExchange {
@@ -23,9 +24,14 @@ export class GoogleSessionExchange {
     @Inject(TOKEN_SIGNER) private readonly signer: TokenSignerPort,
   ) {}
 
-  async login(idToken: string): Promise<AuthTokens> {
-    const identity = await this.verifier.verify(idToken);
-    const digest = createHash('sha256').update(idToken).digest('hex');
+  issueLoginChallenge(): string {
+    return issueGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET);
+  }
+
+  async login(idToken: string, challenge: string): Promise<AuthTokens> {
+    verifyGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET, challenge);
+    const identity = await this.verifier.verify(idToken, challenge);
+    const digest = createHash('sha256').update(challenge).digest('hex');
     const refresh = this.signer.createRefreshToken();
     const sessionId = newId();
     const familyId = newId();
@@ -49,6 +55,7 @@ export class GoogleSessionExchange {
         ON CONFLICT DO NOTHING
       `;
       if (consumed !== 1) throw new DomainError('GOOGLE_CREDENTIAL_USED', 'Start Google sign-in again.', 401);
+      await tx.$executeRaw`DELETE FROM "GoogleTokenExchange" WHERE "expiresAt" <= now()`;
       await this.users.touchLogin(tx, user.id);
       await this.sessions.insert(tx, { id: sessionId, userId: user.id, familyId, refreshTokenHash: refresh.hash, expiresAt, userAgent: null });
       const access = await this.signer.issueAccess(user.id, sessionId);

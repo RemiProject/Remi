@@ -280,6 +280,8 @@ model GoogleTokenExchange {
   digest    String   @id
   subject   String
   expiresAt DateTime @db.Timestamptz(6)
+
+  @@index([expiresAt], map: "GoogleTokenExchange_expiry_ix")
 }
 
 model ExternalIdentity {

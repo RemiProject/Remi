@@ -633,6 +633,7 @@ type MoneyType {
 }
 
 type Mutation {
+  beginGoogleLogin: String!
   """Returns the id of the joined household"""
   acceptInvitation(input: TokenInput!): String!
   acceptRecommendation(id: String!): Boolean!
@@ -673,7 +674,7 @@ type Mutation {
   logHydration(input: LogHydrationInputType!): HydrationRecordType!
   logMeal(input: LogMealInputType!): MealLogResult!
   login(input: LoginInput!): AuthTokens!
-  loginWithGoogle(idToken: String!): AuthTokens!
+  loginWithGoogle(challenge: String!, idToken: String!): AuthTokens!
 
   """Revoke the session for the given refresh token (this device)."""
   logout(input: LogoutInput!): Boolean!
