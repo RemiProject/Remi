@@ -13,8 +13,16 @@ export function resolveBackendUrl(options: {
   throw new Error('Bloom requires EXPO_PUBLIC_API_URL (for example http://<LAN-IP>:3001). It will not fall back to the legacy port-3000 backend.');
 }
 
+type GraphqlError = { message?: string; extensions?: { code?: string; foodId?: string; [key: string]: unknown } };
+
+/** The first error's extensions other than code and status, such as `reason` and `missing`. */
+function firstErrorDetails(errors: GraphqlError[]): Record<string, unknown> {
+  const { code: _code, status: _status, ...details } = errors[0]?.extensions ?? {};
+  return details;
+}
+
 export class BackendError extends Error {
-  constructor(message: string, readonly status?: number, readonly codes: string[] = [], readonly foodId?: string) {
+  constructor(message: string, readonly status?: number, readonly codes: string[] = [], readonly foodId?: string, readonly details: Readonly<Record<string, unknown>> = {}) {
     super(message);
     this.name = 'BackendError';
   }
@@ -29,11 +37,11 @@ export function createBackendClient(baseUrl: string, transport: typeof fetch = f
       try { response = await transport(`${baseUrl}${path}`, { ...init, signal: controller.signal }); }
       catch (error) { connectivity.report(false); throw error; }
       connectivity.report(true);
-      const payload = await response.json().catch(() => undefined) as { errors?: { message?: string; extensions?: { code?: string } }[] } | undefined;
+      const payload = await response.json().catch(() => undefined) as { errors?: GraphqlError[] } | undefined;
       if (!response.ok) {
         const errors = payload?.errors ?? [];
         throw new BackendError(errors.map(error => error.message).filter(Boolean).join('; ') || `Backend HTTP ${response.status}`, response.status,
-          errors.flatMap(error => error.extensions?.code ? [error.extensions.code] : []));
+          errors.flatMap(error => error.extensions?.code ? [error.extensions.code] : []), undefined, firstErrorDetails(errors));
       }
       return payload as T;
     } catch (error) {
@@ -44,7 +52,7 @@ export function createBackendClient(baseUrl: string, transport: typeof fetch = f
     }
   }
   async function graphql<T>(query: string, variables: Record<string, unknown> = {}, session?: { accessToken: string; householdId?: string }) {
-    const result = await request<{ data?: T; errors?: { message: string; extensions?: { code?: string; foodId?: string } }[] }>('/graphql', {
+    const result = await request<{ data?: T; errors?: (GraphqlError & { message: string })[] }>('/graphql', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.accessToken}` } : {}),
         ...(session?.householdId ? { 'x-household-id': session.householdId } : {}) },
@@ -52,7 +60,7 @@ export function createBackendClient(baseUrl: string, transport: typeof fetch = f
     });
     if (result.errors?.length) throw new BackendError(result.errors.map((e) => e.message).join('; '), undefined,
       result.errors.flatMap((e) => e.extensions?.code ? [e.extensions.code] : []),
-      result.errors.length === 1 ? result.errors[0].extensions?.foodId : undefined);
+      result.errors.length === 1 ? result.errors[0].extensions?.foodId : undefined, firstErrorDetails(result.errors));
     if (result.data === undefined || result.data === null) throw new BackendError('Backend returned no GraphQL data.');
     return result.data;
   }

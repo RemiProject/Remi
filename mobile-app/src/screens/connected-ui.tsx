@@ -62,13 +62,17 @@ export function DataNotice({ loading, error, reload }: { loading: boolean; error
 }
 export function useAction(reload?: () => Promise<void>) {
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState<string | null>(null); const lock = useRef(false);
-  /** `cue` is the haptic and sound on success; with none, a success message still gets the success cue. */
-  const run = async (action: () => Promise<unknown>, success?: string, cue?: 'success' | 'pop' | 'remove' | 'tick') => {
+  /**
+   * `cue` is the haptic and sound on success; with none, a success message still gets the success cue.
+   * `success` may depend on what the action returned, e.g. null when it only opened a further step.
+   */
+  const run = async (action: () => Promise<unknown>, success?: string | ((result: unknown) => string | null), cue?: 'success' | 'pop' | 'remove' | 'tick') => {
     if (lock.current) return false; lock.current = true; setBusy(true); setMessage(null); const revision = getAuth().getIdentityRevision();
     try {
-      await action(); if (revision !== getAuth().getIdentityRevision()) return false;
-      if (cue) feedback[cue](); else if (success) feedback.success();
-      await reload?.(); setMessage(success ?? null); return true;
+      const result = await action(); if (revision !== getAuth().getIdentityRevision()) return false;
+      const text = typeof success === 'function' ? success(result) : success;
+      if (cue) feedback[cue](); else if (text) feedback.success();
+      await reload?.(); setMessage(text ?? null); return true;
     }
     catch (error) { if (revision === getAuth().getIdentityRevision()) { feedback.error(); setMessage(errorMessage(error)); } return false; }
     finally { lock.current = false; setBusy(false); }
