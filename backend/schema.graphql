@@ -735,7 +735,7 @@ type Mutation {
   deleteAccount(input: DeleteAccountInput!): Boolean!
 
   """
-  Deletes height, weight, birth year, sex, activity level, the consent and the weight history. Targets are kept as MANUAL.
+  Deletes height, weight, birth year, sex, activity level, target weights, the consent and the weight history. Daily targets are kept as MANUAL.
   """
   deleteBodyData: MyProfileType!
   deleteShoppingList(id: ID!): Boolean!
@@ -1635,6 +1635,7 @@ input SetDietaryPreferencesInputType {
 
 input SetGoalInputType {
   calorieTarget: Int
+  confirmedAdult: Boolean
   goalType: GoalType!
   proteinTargetG: Int
   targetWeightKg: Decimal

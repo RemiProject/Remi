@@ -1,5 +1,5 @@
 import { Field, Float, ID, InputType, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
-import { ArrayMaxSize, IsArray, IsDateString, IsEnum, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsEnum, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { DecimalScalar } from '@/platform/graphql/scalars.js';
 
@@ -53,6 +53,7 @@ export class UpdateProfileInputType {
 
 @InputType()
 export class SetGoalInputType {
+  @Field({ nullable: true }) @IsOptional() @IsBoolean() confirmedAdult?: boolean;
   @Field(() => GoalTypeEnum) @IsEnum(GoalTypeEnum) goalType!: GoalTypeEnum;
   @Field(() => DecimalScalar, { nullable: true }) @IsOptional() @IsString() @Matches(/^\d+(?:\.\d{1,2})?$/) targetWeightKg?: string;
   @Field(() => Int, { nullable: true }) @IsOptional() @IsInt() @Min(500) @Max(20000) calorieTarget?: number;

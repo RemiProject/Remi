@@ -27,7 +27,7 @@ export class EatingPlanResolver {
     return this.profile.myProfile(ctx.userId);
   }
 
-  @Mutation(() => MyProfileType, { description: 'Deletes height, weight, birth year, sex, activity level, the consent and the weight history. Targets are kept as MANUAL.' })
+  @Mutation(() => MyProfileType, { description: 'Deletes height, weight, birth year, sex, activity level, target weights, the consent and the weight history. Daily targets are kept as MANUAL.' })
   async deleteBodyData(@Ctx() ctx: RequestContext) {
     await this.plans.deleteBodyData(ctx.userId);
     return this.profile.myProfile(ctx.userId);

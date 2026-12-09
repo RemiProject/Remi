@@ -229,9 +229,12 @@ function checkBody(body: BodyData, today: string): void {
   if (body.activityLevel !== null && !Object.hasOwn(ACTIVITY_FACTORS, body.activityLevel)) throw new DomainError('INVALID_BODY_DATA', 'Unknown activity level.');
 }
 
+export function isPlausibleBirthYear(birthYear: number, year: number): boolean {
+  return Number.isInteger(birthYear) && birthYear <= year && birthYear >= year - 120;
+}
+
 function checkBirthYear(birthYear: number, today: string): void {
-  const year = localYear(today);
-  if (!Number.isInteger(birthYear) || birthYear > year || birthYear < year - 120) throw new DomainError('INVALID_BODY_DATA', 'The birth year is not valid.');
+  if (!isPlausibleBirthYear(birthYear, localYear(today))) throw new DomainError('INVALID_BODY_DATA', 'The birth year is not valid.');
 }
 
 function localYear(today: string): number {

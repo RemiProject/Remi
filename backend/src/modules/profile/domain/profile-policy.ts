@@ -32,25 +32,24 @@ interface EligibilityRequest {
   readonly confirmedAdult?: boolean;
 }
 
+/** Keep only an active restriction when an existing birth year is replaced or erased. */
+export function activeMinorRestriction(state: EligibilityState, localYear: number, submittedBirthYear?: number | null) {
+  const youngest = Math.max(state.savedBirthYear ?? 0, submittedBirthYear ?? 0);
+  const endsYear = Math.max(state.minorRestrictionEndsYear ?? 0, youngest ? youngest + ADULT_AGE + 1 : 0);
+  return localYear < endsYear ? endsYear : null;
+}
+
 /** Applies equally to every preset and legacy goal, for manual and calculated targets. */
 export function evaluateGoalEligibility(state: EligibilityState, request: EligibilityRequest, localYear: number) {
   if (!Number.isInteger(localYear) || localYear < 1) throw new RangeError('Invalid local year');
-  let restrictionEndsYear = state.minorRestrictionEndsYear;
-  let hasAdultBirthYear = false;
   for (const year of [state.savedBirthYear, request.birthYear]) {
-    if (year == null) continue;
-    if (!Number.isInteger(year) || year < 1 || year > localYear) throw new RangeError('Invalid birth year');
-    // Everyone born in this year has turned 18 by January 1 of the following year.
-    const endsYear = year + ADULT_AGE + 1;
-    if (localYear < endsYear) {
-      restrictionEndsYear = Math.max(restrictionEndsYear ?? 0, endsYear);
-    } else if (hasCurrentBodyConsent(state)) {
-      hasAdultBirthYear = true;
-    }
+    if (year != null && (!Number.isInteger(year) || year < 1 || year > localYear)) throw new RangeError('Invalid birth year');
   }
+  const restrictionEndsYear = activeMinorRestriction(state, localYear, request.birthYear);
+  const hasAdultBirthYear = (state.savedBirthYear != null || request.birthYear != null) && hasCurrentBodyConsent(state);
 
   // Evaluation never persists evidence. Only an authorized write may record a restriction or declaration.
-  if (restrictionEndsYear !== null && localYear < restrictionEndsYear) {
+  if (restrictionEndsYear !== null) {
     return { status: 'ADULTS_ONLY', restrictionEndsYear } as const;
   }
   if (hasAdultBirthYear || state.selfConfirmedAdult === true || request.confirmedAdult === true) {

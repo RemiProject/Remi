@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AppConfigService } from '@/platform/config/app-config.service.js';
@@ -26,6 +26,8 @@ const legacyGoal = randomUUID();
 const suggestionFixtures = { householdId: randomUUID(), recipes: [randomUUID(), randomUUID()], foods: [randomUUID(), randomUUID()] };
 
 beforeAll(async () => {
+  // Each scenario registers a separate account through the same loopback address.
+  vi.stubEnv('THROTTLE_AUTH_LIMIT', '100');
   const source = process.env.DATABASE_URL_MIGRATOR || process.env.DATABASE_URL;
   if (!source || process.env.NODE_ENV === 'production') throw new Error('Local migration credentials are required for the disposable integration database.');
   const url = new URL(source);
@@ -90,6 +92,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  vi.unstubAllEnvs();
   await app?.close();
   await prisma?.$disconnect();
   await runtime?.end();
@@ -271,7 +274,7 @@ describe('eating plans API', () => {
     const before = await ownSuggestions();
     expect(before.own.map(n => n.recipe.id)).toEqual(recipes);
     expect(before.own.every(n => n.planFitBand === null)).toBe(true);
-    const input = { preset: 'BALANCED', manual: { calorieTarget: 1800, proteinTargetG: 90 } };
+    const input = { preset: 'BALANCED', confirmedAdult: true, manual: { calorieTarget: 1800, proteinTargetG: 90 } };
     expect((await gql(SAVE, { input }, person.token)).errors).toBeUndefined();
     const planned = await ownSuggestions();
     expect(planned.own.map(n => n.recipe.id)).toEqual([recipes[1], recipes[0]]);
@@ -289,12 +292,17 @@ describe('eating plans API', () => {
     const person = await signUp();
     const withBody = await gql(PREVIEW, { input: { preset: 'BALANCED', body } }, person.token);
     expect(withBody.errors?.[0]?.extensions).toMatchObject({ code: 'BODY_DATA_CONSENT_REQUIRED', status: 403 });
-    // The older profile editor can still save body data without consent; the plan API ignores it.
+    const before = await snapshot(person.id);
     const saved = await gql('mutation($input:UpdateProfileInputType!){updateProfile(input:$input){heightCm}}', { input: { heightCm: '180', weightKg: '80', birthDate: '1990-01-01', gender: 'MALE', activityLevel: 'MODERATE' } }, person.token);
-    expect(saved.errors).toBeUndefined();
-    const ignored = await gql(PREVIEW, { input: { preset: 'BALANCED' } }, person.token);
+    expect(saved.errors?.[0]?.extensions.code).toBe('BODY_DATA_CONSENT_REQUIRED');
+    expect(await snapshot(person.id)).toEqual(before);
+    // Represent data predating consent directly, without using a production bypass.
+    await rows(person.id, `INSERT INTO "UserProfile" (id,"userId","heightCm","weightKg","birthDate",gender,"activityLevel")
+      VALUES ($1,$2,180,80,'1990-01-01','MALE','MODERATE') ON CONFLICT ("userId") DO UPDATE SET
+      "heightCm"=180,"weightKg"=80,"birthDate"='1990-01-01',gender='MALE',"activityLevel"='MODERATE'`, [randomUUID(), person.id]);
+    const ignored = await gql(PREVIEW, { input: { preset: 'BALANCED', confirmedAdult: true } }, person.token);
     expect(ignored.data!.previewEatingPlan).toMatchObject({ status: 'MANUAL_REQUIRED', reason: 'NO_BODY_DATA', calorieTarget: null });
-    await expect(gql(SAVE, { input: { preset: 'BALANCED' } }, person.token)).resolves.toMatchObject({ errors: [expect.objectContaining({ extensions: expect.objectContaining({ code: 'EATING_PLAN_MANUAL_REQUIRED', reason: 'NO_BODY_DATA' }) })] });
+    await expect(gql(SAVE, { input: { preset: 'BALANCED', confirmedAdult: true } }, person.token)).resolves.toMatchObject({ errors: [expect.objectContaining({ extensions: expect.objectContaining({ code: 'EATING_PLAN_MANUAL_REQUIRED', reason: 'NO_BODY_DATA' }) })] });
     const consented = await gql('mutation{recordBodyDataConsent{bodyDataConsented profile{bodyDataConsentVersion}}}', {}, person.token);
     expect(consented.data!.recordBodyDataConsent).toEqual({ bodyDataConsented: true, profile: { bodyDataConsentVersion: 1 } });
     expect((await gql(PREVIEW, { input: { preset: 'BALANCED' } }, person.token)).data!.previewEatingPlan.status).toBe('CALCULATED');
@@ -362,13 +370,128 @@ describe('eating plans API', () => {
     });
     expect(await rows(person.id, 'SELECT count(*)::int AS n FROM "UserWeightLog" WHERE "userId" = $1')).toEqual([{ n: 0 }]);
     expect(await rows(person.id, `SELECT count(*)::int AS n FROM "UserGoal" WHERE "userId" = $1 AND ("targetSource" <> 'MANUAL' OR "proteinPerKg" IS NOT NULL OR "calorieAdjustment" IS NOT NULL)`)).toEqual([{ n: 0 }]);
-    expect((await gql(PREVIEW, { input: { preset: 'BALANCED' } }, person.token)).data!.previewEatingPlan).toMatchObject({ status: 'MANUAL_REQUIRED', reason: 'NO_BODY_DATA' });
+    expect((await gql(PREVIEW, { input: { preset: 'BALANCED' } }, person.token)).data!.previewEatingPlan).toMatchObject({ status: 'NOT_OFFERED', reason: 'ADULT_CONFIRMATION_REQUIRED' });
   });
 
   it('keeps setGoal working, as a MANUAL goal', async () => {
     const person = await signUp();
-    const result = await gql('mutation{setGoal(input:{goalType:MAINTAIN,calorieTarget:2000,proteinTargetG:90}){goalType targetSource calorieTarget fiberTargetG proteinPerKg calorieAdjustment}}', {}, person.token);
+    const denied = await gql('mutation{setGoal(input:{goalType:CUSTOM,calorieTarget:2000}){goalType}}', {}, person.token);
+    expect(denied.errors?.[0]?.extensions.reason).toBe('ADULT_CONFIRMATION_REQUIRED');
+    const manual = { preset: 'BALANCED', manual: { calorieTarget: 2000 } };
+    const before = await snapshot(person.id);
+    expect((await gql(PREVIEW, { input: { ...manual, confirmedAdult: true } }, person.token)).data!.previewEatingPlan.status).toBe('MANUAL');
+    expect((await gql(SAVE, { input: manual }, person.token)).errors?.[0]?.extensions.reason).toBe('ADULT_CONFIRMATION_REQUIRED');
+    expect(await snapshot(person.id)).toEqual(before);
+    const result = await gql('mutation{setGoal(input:{goalType:MAINTAIN,confirmedAdult:true,calorieTarget:2000,proteinTargetG:90}){goalType targetSource calorieTarget fiberTargetG proteinPerKg calorieAdjustment}}', {}, person.token);
     expect(result.errors).toBeUndefined();
     expect(result.data!.setGoal).toEqual({ goalType: 'MAINTAIN', targetSource: 'MANUAL', calorieTarget: 2000, fiberTargetG: null, proteinPerKg: null, calorieAdjustment: null });
+    const low = await gql('mutation{setGoal(input:{goalType:LOSE_WEIGHT,calorieTarget:1100}){goalType}}', {}, person.token);
+    expect(low.errors?.[0]?.extensions.reason).toBe('BELOW_CALORIE_FLOOR');
+  });
+
+  it('erases a legacy minor birth date without consent and keeps its restriction', async () => {
+    const person = await signUp();
+    const year = Number(localDayIn(await timezoneOf(person.id), new Date()).slice(0, 4)) - 16;
+    await rows(person.id, `INSERT INTO "UserProfile" (id,"userId","birthDate") VALUES ($1,$2,$3::date)
+      ON CONFLICT ("userId") DO UPDATE SET "birthDate"=EXCLUDED."birthDate"`, [randomUUID(), person.id, year + '-12-31']);
+    expect((await gql('mutation{deleteBodyData{bodyDataConsented}}', {}, person.token)).errors).toBeUndefined();
+    expect(await rows(person.id, 'SELECT "minorRestrictionEndsYear","birthDate" FROM "UserProfile" WHERE "userId"=$1'))
+      .toEqual([{ minorRestrictionEndsYear: year + 19, birthDate: null }]);
+  });
+
+  it('rejects future, impossible and implausibly old legacy birth dates before writing', async () => {
+    const person = await signUp();
+    await gql('mutation{recordBodyDataConsent{bodyDataConsented}}', {}, person.token);
+    const update = 'mutation($input:UpdateProfileInputType!){updateProfile(input:$input){heightCm}}';
+    const today = localDayIn(await timezoneOf(person.id), new Date());
+    const tomorrow = new Date(Date.parse(today + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+    const before = await snapshot(person.id);
+    for (const birthDate of [tomorrow, '2099-01-01', '2001-02-29', (Number(today.slice(0, 4)) - 121) + '-01-01']) {
+      const response = await gql(update, { input: { birthDate, weightKg: '70' } }, person.token);
+      expect(response.errors?.[0]?.extensions.code).toBe('INVALID_BODY_DATA');
+      expect(await snapshot(person.id)).toEqual(before);
+    }
+    expect((await gql(update, { input: { birthDate: '2000-02-29T23:30:00-04:00' } }, person.token)).errors).toBeUndefined();
+    expect(await rows(person.id, 'SELECT "birthDate"::text AS day FROM "UserProfile" WHERE "userId"=$1')).toEqual([{ day: '2000-02-29' }]);
+  });
+
+  it('ignores unusable historical age evidence and can erase it with a restriction in place', async () => {
+    const person = await signUp();
+    const input = { preset: 'BALANCED', manual: { calorieTarget: 2000 } };
+    const endsYear = new Date().getUTCFullYear() + 5;
+    const check = `"UserProfile_birth_date_ck"`;
+    for (const badDate of ['-infinity', 'infinity', '0001-01-01 BC', '1800-01-01']) {
+      await gql('mutation{recordBodyDataConsent{bodyDataConsented}}', {}, person.token);
+      // The 0011 check rejects a future 'infinity' today; lift it in this disposable database only to stage that history.
+      const stage = (sql: string, params: unknown[]) => asUser(person.id, async (db) => {
+        if (badDate === 'infinity') await db.query(`ALTER TABLE "UserProfile" DROP CONSTRAINT ${check}`);
+        await db.query(sql, params);
+        if (badDate === 'infinity') await db.query(`ALTER TABLE "UserProfile" ADD CONSTRAINT ${check} CHECK ("birthDate" IS NULL OR "birthDate" <= CURRENT_DATE) NOT VALID`);
+      });
+      await stage('UPDATE "UserProfile" SET "birthDate"=$2::date,"minorRestrictionEndsYear"=NULL WHERE "userId"=$1', [person.id, badDate]);
+      expect((await gql(PREVIEW, { input }, person.token)).data!.previewEatingPlan.reason).toBe('ADULT_CONFIRMATION_REQUIRED');
+      expect((await gql(PREVIEW, { input: { ...input, confirmedAdult: true } }, person.token)).data!.previewEatingPlan.status).toBe('MANUAL');
+      // A row still holding 'infinity' fails the reinstated check on any write that keeps it; only erasure is required to work.
+      if (badDate !== 'infinity') expect((await gql('mutation{updateProfile(input:{heightCm:"170"}){heightCm}}', {}, person.token)).errors).toBeUndefined();
+      await stage('UPDATE "UserProfile" SET "minorRestrictionEndsYear"=$2 WHERE "userId"=$1', [person.id, endsYear]);
+      expect((await gql('mutation{deleteBodyData{bodyDataConsented}}', {}, person.token)).errors).toBeUndefined();
+      expect(await rows(person.id, 'SELECT "birthDate","minorRestrictionEndsYear" FROM "UserProfile" WHERE "userId"=$1'))
+        .toEqual([{ birthDate: null, minorRestrictionEndsYear: endsYear }]);
+      // The cleared row satisfies the check again, so it can be validated back to its migrated state.
+      if (badDate === 'infinity') await fixtures.query(`ALTER TABLE "UserProfile" VALIDATE CONSTRAINT ${check}`);
+    }
+  });
+
+  it('keeps a minor restriction through a changed birth date and deletion without consent', async () => {
+    const person = await signUp();
+    const year = Number(localDayIn(await timezoneOf(person.id), new Date()).slice(0, 4)) - 14;
+    const update = 'mutation($input:UpdateProfileInputType!){updateProfile(input:$input){birthYear}}';
+    await gql('mutation{recordBodyDataConsent{bodyDataConsented}}', {}, person.token);
+    expect((await gql(update, { input: { birthDate: year + '-01-01' } }, person.token)).errors).toBeUndefined();
+    const calculated = { preset: 'BALANCED', confirmedAdult: true, body };
+    expect((await gql(PREVIEW, { input: calculated }, person.token)).data!.previewEatingPlan.reason).toBe('ADULTS_ONLY');
+    expect((await gql(SAVE, { input: calculated }, person.token)).errors?.[0]?.extensions.reason).toBe('ADULTS_ONLY');
+    expect((await gql(update, { input: { birthDate: '1990-01-01' } }, person.token)).errors).toBeUndefined();
+    await rows(person.id, 'UPDATE "UserProfile" SET "bodyDataConsentAt"=NULL,"bodyDataConsentVersion"=NULL WHERE "userId"=$1');
+    expect((await gql('mutation{deleteBodyData{bodyDataConsented}}', {}, person.token)).errors).toBeUndefined();
+    expect(await rows(person.id, 'SELECT "minorRestrictionEndsYear","birthDate" FROM "UserProfile" WHERE "userId"=$1'))
+      .toEqual([{ minorRestrictionEndsYear: year + 19, birthDate: null }]);
+    const before = await snapshot(person.id);
+    const manual = { preset: 'MUSCLE_GAIN', manual: { proteinTargetG: 100 }, confirmedAdult: true };
+    expect((await gql(SAVE, { input: manual }, person.token)).errors?.[0]?.extensions.reason).toBe('ADULTS_ONLY');
+    expect((await gql('mutation{setGoal(input:{goalType:CUSTOM,confirmedAdult:true}){goalType}}', {}, person.token)).errors?.[0]?.extensions.reason).toBe('ADULTS_ONLY');
+    expect(await snapshot(person.id)).toEqual(before);
+  });
+
+  it('requires consent for target weights, omits unconsented copies, and erases historical weights', async () => {
+    const person = await signUp();
+    const goal = 'mutation{setGoal(input:{goalType:CUSTOM,confirmedAdult:true,targetWeightKg:"70"}){targetWeightKg}}';
+    const before = await snapshot(person.id);
+    expect((await gql(goal, {}, person.token)).errors?.[0]?.extensions.code).toBe('BODY_DATA_CONSENT_REQUIRED');
+    expect(await snapshot(person.id)).toEqual(before);
+    await gql('mutation{recordBodyDataConsent{bodyDataConsented}}', {}, person.token);
+    expect((await gql(goal, {}, person.token)).errors).toBeUndefined();
+    await rows(person.id, 'UPDATE "UserProfile" SET "bodyDataConsentVersion"=2 WHERE "userId"=$1');
+    const weights = () => rows(person.id, 'SELECT "targetWeightKg"::text AS kg FROM "UserGoal" WHERE "userId"=$1 ORDER BY "startedAt"');
+    expect((await gql(SAVE, { input: { preset: 'WEIGHT_LOSS', manual: { calorieTarget: 1600 } } }, person.token)).errors).toBeUndefined();
+    expect(await weights()).toEqual([{ kg: '70.00' }, { kg: null }]);
+    expect((await gql('mutation{deleteBodyData{bodyDataConsented}}', {}, person.token)).errors).toBeUndefined();
+    expect(await weights()).toEqual([{ kg: null }, { kg: null }]);
+  });
+
+  it('a concurrent calculated save cannot restore erased data', async () => {
+    const person = await signUp();
+    await gql('mutation{recordBodyDataConsent{bodyDataConsented}}', {}, person.token);
+    const input = { preset: 'BALANCED', body };
+    expect((await gql(SAVE, { input }, person.token)).errors).toBeUndefined();
+    const [deleted, save] = await Promise.all([
+      gql('mutation{deleteBodyData{bodyDataConsented}}', {}, person.token), gql(SAVE, { input }, person.token),
+    ]);
+    expect(deleted.errors).toBeUndefined();
+    if (save.errors) expect(save.errors[0].extensions.code).toBe('BODY_DATA_CONSENT_REQUIRED');
+    expect(await rows(person.id, 'SELECT "weightKg","birthDate","bodyDataConsentAt" FROM "UserProfile" WHERE "userId"=$1'))
+      .toEqual([{ weightKg: null, birthDate: null, bodyDataConsentAt: null }]);
+    expect((await snapshot(person.id)).weights).toEqual([]);
+    expect(await rows(person.id, 'SELECT DISTINCT "targetSource"::text AS source FROM "UserGoal" WHERE "userId"=$1')).toEqual([{ source: 'MANUAL' }]);
   });
 });
