@@ -63,14 +63,15 @@ export function BloomTodayPanel({ state, today, selectedDate, onSelectDate, logg
 
       <WeekCalendar dates={todayView.week} selected={selectedDate} today={today} closedRings={todayView.closedRings} mealCounts={todayView.mealCounts} onSelect={onSelectDate} />
 
-      <DailyBloomCard rings={todayView.rings} closedCount={todayView.closedCount} mealTarget={todayView.goal.calorieTarget === null}
+      <DailyBloomCard rings={todayView.rings} closedCount={todayView.closedCount} mealTarget={todayView.goal.calorieTarget === null} hideNumbers={state.data?.hideNumbers ?? false}
         label={t(`Daily Bloom: ${todayView.closedCount} of 3 rings closed`, `ازدهار اليوم: ${todayView.closedCount} من 3 حلقات مغلقة`)} />
 
       <LogFoodButton onPress={() => router.push('/food-entry')} />
 
       <BentoPair>
         <EnergyCard calories={todayView.chosen?.calories ?? 0} target={todayView.goal.calorieTarget} protein={todayView.chosen?.proteinG ?? 0}
-          carbs={todayView.chosen?.carbsG ?? 0} fat={todayView.chosen?.fatG ?? 0} logged={(todayView.chosen?.mealCount ?? 0) > 0} />
+          carbs={todayView.chosen?.carbsG ?? 0} fat={todayView.chosen?.fatG ?? 0} logged={(todayView.chosen?.mealCount ?? 0) > 0}
+          hideNumbers={state.data?.hideNumbers ?? false} />
         <HydrationCard totalMl={todayView.hydrationMl} targetMl={state.data?.hydrationTargetMl ?? null} quickAmount={state.data?.hydrationDefaultMl ?? 250}
           busy={loggingWater} onQuickAdd={onQuickAdd} isToday={selectedDate === today} />
       </BentoPair>

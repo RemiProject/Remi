@@ -29,6 +29,9 @@ export interface EatingPlanCopy {
   /** Entry points from the Nutrition tab's Energy card. */
   entry: { choose: string; change: string; noGoal: string };
   /** Deleting body data, on this screen and in Privacy & account. */
+  /** The "hide nutrition numbers" switch on this screen, and what Nutrition and recipes show instead of numbers. */
+  hideNumbers: { label: string; hint: string; failed: string };
+  hidden: { ringClosed: string; ringOpen: string; towardGoal: string; goal: string; recipeShare: string };
   deleteBodyData: { heading: string; intro: string; action: string; title: string; body: string; confirm: string; deleting: string; done: string; failed: string };
 }
 
@@ -81,6 +84,12 @@ const en: EatingPlanCopy = {
   },
   listSeparator: ', ',
   entry: { choose: 'Choose an eating plan', change: 'Change plan', noGoal: 'No calorie goal yet. Choose an eating plan to see a gauge.' },
+  hideNumbers: {
+    label: 'Hide nutrition numbers',
+    hint: 'Rings and progress stay. The calorie and gram numbers shown against your targets are hidden; your food diary is unchanged.',
+    failed: 'Could not change this setting. Try again.',
+  },
+  hidden: { ringClosed: 'Ring closed', ringOpen: 'In progress', towardGoal: 'Toward your daily goal', goal: 'Goal', recipeShare: 'Share of your daily calorie goal' },
   deleteBodyData: {
     heading: 'Body data',
     intro: 'Erase the body data Remi uses for eating plans. Your daily targets stay.',
@@ -143,6 +152,12 @@ const ar: EatingPlanCopy = {
   },
   listSeparator: '، ',
   entry: { choose: 'اختر خطة تغذية', change: 'تغيير الخطة', noGoal: 'لا يوجد هدف للسعرات بعد. اختر خطة تغذية لرؤية المقياس.' },
+  hideNumbers: {
+    label: 'إخفاء أرقام التغذية',
+    hint: 'تبقى الحلقات ومؤشرات التقدّم. تُخفى أرقام السعرات والجرامات المعروضة مقارنةً بأهدافك، ولا يتغيّر سجل طعامك.',
+    failed: 'تعذّر تغيير هذا الإعداد. يُرجى المحاولة مرة أخرى.',
+  },
+  hidden: { ringClosed: 'اكتملت الحلقة', ringOpen: 'قيد التقدّم', towardGoal: 'نحو هدفك اليومي', goal: 'الهدف', recipeShare: 'نسبة من هدف السعرات اليومي' },
   deleteBodyData: {
     heading: 'بيانات الجسم',
     intro: 'احذف بيانات الجسم التي يستخدمها ريمي لخطط التغذية. تبقى أهدافك اليومية كما هي.',

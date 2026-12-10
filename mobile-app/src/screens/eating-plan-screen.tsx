@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { AppText, Button, Card, Chip, uiStyles } from '@/components/ui/core';
 import { FieldGroup, FormField } from '@/components/ui/form-field';
 import { DeleteBodyData } from '@/components/delete-body-data';
+import { HideNutritionNumbers } from '@/components/hide-nutrition-numbers';
 import { forgetNutritionGoal } from '@/components/nutrition-panel';
 import {
   ACTIVITY_LEVELS, EATING_PLAN_PRESETS, SEX_OPTIONS, birthYearRange, stepFromError, stepFromPreview,
@@ -146,6 +147,9 @@ function EatingPlanContent() {
           : step?.kind !== 'CONFIRM_ADULT' && step?.kind !== 'CONSENT' && <Button label={t.actions.preview} variant={saved ? 'secondary' : 'primary'} disabled={busy} onPress={() => run(preview)} />}
         <Feedback message={action.message} />
       </>}
+
+      {/* Hides the numbers shown against targets in Nutrition and recipes; rings and progress stay. */}
+      <HideNutritionNumbers saved={!!data.preferences?.hideNutritionNumbers} disabled={busy} />
 
       {/* Only with consent on record; the confirmation card says what is erased before anything is sent. */}
       <DeleteBodyData available={consented} disabled={action.busy} onRunning={setDeleting} onDeleted={afterDeletion} />

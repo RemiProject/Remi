@@ -10,11 +10,12 @@ const PREVIEW_FIELDS = 'status preset goalType targetSource reason missingFields
 const GOAL_FIELDS = 'goalType targetSource calorieTarget proteinTargetG fiberTargetG proteinPerKg calorieAdjustment startedAt';
 
 export const eatingPlanOperations = {
-  state: `query EatingPlanState { myProfile { bodyDataConsented profile { heightCm weightKg birthYear gender activityLevel } goal { ${GOAL_FIELDS} } } }`,
+  state: `query EatingPlanState { myProfile { bodyDataConsented profile { heightCm weightKg birthYear gender activityLevel } goal { ${GOAL_FIELDS} } preferences { hideNutritionNumbers } } }`,
   preview: `query PreviewEatingPlan($input: EatingPlanInputType!) { previewEatingPlan(input: $input) { ${PREVIEW_FIELDS} } }`,
   save: `mutation SaveEatingPlan($input: EatingPlanInputType!) { saveEatingPlan(input: $input) { ${GOAL_FIELDS} } }`,
   recordConsent: healthOperations.recordConsent,
   deleteBodyData: 'mutation DeleteBodyData { deleteBodyData { bodyDataConsented } }',
+  setHideNutritionNumbers: 'mutation SetHideNutritionNumbers($hidden: Boolean!) { setHideNutritionNumbers(hidden: $hidden) { hideNutritionNumbers } }',
 } as const;
 
 export interface SavedGoal {
@@ -25,6 +26,8 @@ export interface EatingPlanState {
   bodyDataConsented: boolean;
   profile: { heightCm: string | null; weightKg: string | null; birthYear: number | null; gender: string | null; activityLevel: string | null } | null;
   goal: SavedGoal | null;
+  /** Null until the person has saved any preference. */
+  preferences?: { hideNutritionNumbers: boolean } | null;
 }
 
 type Request = <T>(query: string, variables?: Record<string, unknown>, householdScoped?: boolean) => Promise<T>;
@@ -49,4 +52,10 @@ export async function recordBodyDataConsent(request: Request): Promise<void> {
 /** Erases body data, its consent, target weights and the weight history; daily targets stay, as MANUAL. */
 export async function deleteBodyData(request: Request): Promise<void> {
   await request(eatingPlanOperations.deleteBodyData, {}, false);
+}
+
+/** Hides calorie and gram numbers shown against targets (ranking still uses the plan). Returns the saved value. */
+export async function setHideNutritionNumbers(request: Request, hidden: boolean): Promise<boolean> {
+  return (await request<{ setHideNutritionNumbers: { hideNutritionNumbers: boolean } }>(eatingPlanOperations.setHideNutritionNumbers, { hidden }, false))
+    .setHideNutritionNumbers.hideNutritionNumbers;
 }
