@@ -57,6 +57,7 @@ function Navigation() {
           <Stack.Screen name="support-requests" />
           <Stack.Screen name="team" />
           <Stack.Screen name="edit-profile" />
+          <Stack.Screen name="eating-plan" />
           <Stack.Screen name="feature" />
           <Stack.Screen name="food/[id]" />
           <Stack.Screen name="food/edit/[id]" options={{ presentation: 'modal', gestureEnabled: false }} />
@@ -73,6 +74,7 @@ function Navigation() {
           <Stack.Screen name="food-diary" />
           <Stack.Screen name="garden" />
           <Stack.Screen name="progress" />
+          <Stack.Screen name="health" />
           <Stack.Screen name="hydration" />
           <Stack.Screen name="quick-shopping" />
           <Stack.Screen name="receipt" />

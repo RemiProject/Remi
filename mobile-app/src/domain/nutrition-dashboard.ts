@@ -4,7 +4,8 @@
  */
 export type Period = 'today' | 'week' | 'month' | 'all';
 export interface DayTotals { date: string; calories: number; proteinG: number; carbsG: number; fatG: number; fiberG: number; sugarG: number; sodiumMg: number; mealCount: number }
-export interface Goal { calorieTarget: number | null; proteinTargetG: number | null }
+/** The active goal's targets. fiberTargetG comes from an eating plan; older goals have none. */
+export interface Goal { calorieTarget: number | null; proteinTargetG: number | null; fiberTargetG?: number | null }
 
 const DAY = 86_400_000;
 export const shiftDate = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);

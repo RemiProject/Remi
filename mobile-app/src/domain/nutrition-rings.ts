@@ -3,7 +3,7 @@
  * - Fuel closes when the day lands within 10% of the calorie goal (under or over), so skipping food cannot close it.
  *   Without a goal it counts meals (three a day).
  * - Protein closes at the protein goal (60 g when none is set).
- * - Fibre closes at 25 g, the common adult guideline.
+ * - Fibre closes at the plan's fibre target, or 25 g (the common adult guideline) when the goal has none.
  * The streak allows one rest day in any 7, so a missed day does not wipe out weeks of habit.
  */
 import { shiftDate, type DayTotals, type Goal } from './nutrition-dashboard';
@@ -18,9 +18,10 @@ export function ringsFor(day: DayTotals | null, goal: Goal): Ring[] {
     ? { key: 'fuel', value: calories, target, progress: calories / target, closed: Math.abs(calories - target) <= target * 0.1, over: calories > target * 1.1 }
     : { key: 'fuel', value: day?.mealCount ?? 0, target: MEALS_PER_DAY, progress: (day?.mealCount ?? 0) / MEALS_PER_DAY, closed: (day?.mealCount ?? 0) >= MEALS_PER_DAY, over: false };
   const proteinTarget = goal.proteinTargetG ?? DEFAULT_PROTEIN_G, protein = day?.proteinG ?? 0, fibre = day?.fiberG ?? 0;
+  const fibreTarget = goal.fiberTargetG ?? FIBRE_TARGET_G;
   return [fuel,
     { key: 'protein', value: protein, target: proteinTarget, progress: protein / proteinTarget, closed: protein >= proteinTarget, over: false },
-    { key: 'fibre', value: fibre, target: FIBRE_TARGET_G, progress: fibre / FIBRE_TARGET_G, closed: fibre >= FIBRE_TARGET_G, over: false }];
+    { key: 'fibre', value: fibre, target: fibreTarget, progress: fibre / fibreTarget, closed: fibre >= fibreTarget, over: false }];
 }
 
 const loggedSet = (days: readonly DayTotals[]) => new Set(days.filter(d => d.mealCount > 0).map(d => d.date));

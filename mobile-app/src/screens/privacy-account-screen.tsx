@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { AccountCard, AccountRow, AccountScreen } from '@/components/account/account-ui';
+import { DeleteBodyData } from '@/components/delete-body-data';
 import { AppText, Button, Card } from '@/components/ui/core';
 import { FormField } from '@/components/ui/form-field';
 import { useAuth } from '@/providers/auth-provider';
@@ -41,6 +42,8 @@ export default function PrivacyAccountScreen() {
       <Button label={busy ? (ar ? 'جارٍ التجهيز…' : 'Preparing…') : (ar ? 'تنزيل بياناتي' : 'Download my data')} disabled={busy || !password} onPress={() => void download()} />
       {message ? <AppText accessibilityRole="alert">{message}</AppText> : null}
     </Card>
+    {/* Always offered here, also for body data saved before consent existed. */}
+    <DeleteBodyData />
     <DeleteAccountDialog key={confirmingDelete ? 'open' : 'closed'} visible={confirmingDelete} ar={ar} onClose={() => setConfirmingDelete(false)} />
   </AccountScreen>;
 }

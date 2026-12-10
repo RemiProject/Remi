@@ -4,6 +4,9 @@ import { SafetyEvaluator, SafetyProfileLoader } from '@/modules/safety/safety.pu
 import type { TransactionRunner } from '@/platform/db/transaction-runner.js';
 import type { Tx } from '@/platform/db/tx-context.js';
 import { Unit } from '@/shared/food-unit.js';
+import { matchAndRankRecipes } from '@/modules/recipes/domain/recipe-matcher.js';
+import type { PlanFitTargets } from '@/modules/recipes/domain/plan-fit.js';
+import * as nutritionDomain from '@/modules/recipes/domain/recipe-nutrition.js';
 
 const emptyProfile = { allergyFoodIds: [], allergyCategoryIds: [], dislikedFoodIds: [], dislikedCategoryIds: [], dietaryPreferences: [], healthConditions: [], dietaryRules: [] };
 const summary = (id: string, extra: Partial<RecipeSummary> = {}): RecipeSummary => ({
@@ -17,6 +20,7 @@ const item = (recipeId: string, foodId: string, extra: Record<string, unknown> =
 
 function harness() {
   const data = {
+    goal: null as (PlanFitTargets & { id: string }) | null,
     recipes: [summary('owned'), summary('missing')],
     ingredients: [item('owned', 'tomato'), item('missing', 'carrot')],
     batches: [{ id: 'batch', foodId: 'tomato', quantity: '2.000', unit: Unit.GRAM, estimatedExpiryAt: new Date('2026-06-03T12:00:00Z') }],
@@ -34,7 +38,10 @@ function harness() {
       const sql = strings.join('?'); queries.push({ sql, values });
       if (sql.includes('AS snapshot')) return [{ snapshot: data.profile }];
       // The change key: any edit to the fixture data, the day or the scope changes it, as the real aggregates do.
-      if (sql.includes('AS state')) return [{ state: JSON.stringify([data, values]) }];
+      if (sql.includes('AS state')) {
+        const { goal, ...kitchen } = data;
+        return [{ state: JSON.stringify([kitchen, values]), goal }];
+      }
       if (sql.includes('FROM "Household"')) return [{ timezone: data.timezone }];
       if (sql.includes('LEFT JOIN "NutritionProfile" n ON n."foodId" = f."id"\n    WHERE ri."recipeId" = ANY')) return [];
       if (sql.includes('FROM "Recipe"')) return data.recipes;
@@ -54,6 +61,124 @@ function harness() {
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('RecipeSuggestionsService', () => {
+  const goal = { id: 'goal', goalType: 'MAINTAIN' as const, calorieTarget: 1800, proteinTargetG: 90, fiberTargetG: 25 };
+  const nutrients = (calories: number, protein: number) => ({ CALORIES: calories, PROTEIN: protein, CARBS: 20, FAT: 10, FIBER: 10, SUGAR: 0, SODIUM: 0 });
+
+  it.each([null, 1800].flatMap(calorieTarget => [null, 90].flatMap(proteinTargetG => [null, 25].map(fiberTargetG => ({ calorieTarget, proteinTargetG, fiberTargetG })))))('handles nullable saved goal targets: %j', async targets => {
+      const h = harness(); h.data.goal = { ...goal, ...targets };
+      h.data.recipes = [summary('owned', { servings: 1 })];
+      h.data.ingredients = [item('owned', 'tomato', { quantity: '100', nutrientsPer100g: nutrients(600, 30) })];
+      const page = await h.service.list('h', 'u');
+      const known = targets.calorieTarget !== null || targets.proteinTargetG !== null;
+      expect(page.nodes[0].planFitBand).toBe(known ? 'GREAT' : 'UNKNOWN');
+      expect(page.nodes[0].planFitCautions).toEqual([]);
+      expect(page.nodes[0].planFitReasons).toEqual(known ? [
+        ...(targets.proteinTargetG === null ? [] : ['HIGH_PROTEIN']),
+        ...(targets.calorieTarget === null ? [] : ['FITS_MEAL']), 'HIGH_FIBRE',
+      ] : []);
+    });
+
+  it.each(['CALORIES', 'PROTEIN', 'CARBS', 'FAT', 'FIBER', 'SUGAR', 'SODIUM'].flatMap(key => [null, undefined].map(value => ({ key, value }))))('never stringifies an absent nutrient: %j', async ({ key, value }) => {
+      const h = harness(); h.data.goal = goal;
+      h.data.recipes = [summary('owned', { servings: 1 })];
+      h.data.ingredients = [item('owned', 'tomato', { quantity: '100', nutrientsPer100g: { ...nutrients(600, 30), [key]: value } })];
+      const calculate = vi.spyOn(nutritionDomain, 'recipeNutrition');
+      const page = await h.service.list('h', 'u');
+      const per100g = calculate.mock.calls[0][1][0].per100g;
+      const optional = key === 'FIBER' || key === 'SUGAR';
+      expect(page.nodes[0].planFitBand).toBe(optional ? 'GREAT' : 'UNKNOWN');
+      if (optional) {
+        expect(per100g).not.toBeNull();
+        expect(per100g![key === 'FIBER' ? 'fiberG' : 'sugarG']).toBeNull();
+        expect(Object.values(per100g!)).not.toContain('undefined');
+        expect(Object.values(per100g!)).not.toContain('null');
+      } else expect(per100g).toBeNull();
+    });
+
+  it('ranks all eligible recipes by plan band before paging, using ingredient nutrition per serving', async () => {
+    const h = harness(); h.data.goal = goal;
+    h.data.recipes = [summary('a-fair', { servings: 2 }), summary('b-good'), summary('z-great', { servings: 2 })];
+    h.data.ingredients = [
+      item('a-fair', 'tomato', { quantity: '100', nutrientsPer100g: nutrients(2400, 2) }),
+      item('b-good', 'tomato', { quantity: '100', nutrientsPer100g: nutrients(2400, 48) }),
+      item('z-great', 'tomato', { quantity: '100', nutrientsPer100g: nutrients(1200, 60) }),
+    ];
+    h.data.batches[0].quantity = '100';
+    const first = await h.service.list('h', 'u', 1);
+    expect(first.nodes[0]).toMatchObject({ recipe: { id: 'z-great' }, planFitBand: 'GREAT', planFitReasons: ['HIGH_PROTEIN', 'FITS_MEAL'], planFitCautions: [] });
+    const rest = await h.service.list('h', 'u', 50, first.endCursor);
+    expect(rest.nodes.map(n => [n.recipe.id, n.planFitBand])).toEqual([['b-good', 'GOOD'], ['a-fair', 'FAIR']]);
+    expect(rest.nodes[1].planFitCautions).toEqual(['LARGE_PORTION']);
+    expect(h.queries.filter(q => q.sql.includes('FROM "RecipeIngredient" i JOIN'))).toHaveLength(1);
+    // Ranking reuses the loaded nutrients; the separate nutrition loader remains page-only.
+    expect(h.queries.filter(q => q.sql.includes('WHERE ri."recipeId" = ANY')).map(q => q.values))
+      .toEqual([[['z-great']], [['b-good', 'a-fair']]]);
+  });
+
+  it('puts kitchen tiers before fit, then fit before exact coverage within each tier', async () => {
+    const h = harness(); h.data.goal = goal;
+    const specs = [
+      ['all-fair', 4, 4, 2400, 2], ['three-great', 3, 4, 600, 30],
+      ['four-fair', 4, 5, 2400, 2], ['half-great', 2, 4, 600, 30],
+    ] as const;
+    h.data.recipes = specs.map(([id]) => summary(id, { servings: 1 }));
+    h.data.ingredients = []; h.data.batches = [];
+    for (const [id, have, count, calories, protein] of specs) {
+      for (let i = 0; i < count; i++) {
+        const foodId = `${id}-${i}`;
+        h.data.foods.push({ id: foodId, name: foodId, aliases: [] });
+        h.data.ingredients.push(item(id, foodId, { quantity: '100', nutrientsPer100g: nutrients(calories / count, protein / count) }));
+        if (i < have) h.data.batches.push({ id: foodId, foodId, quantity: '100', unit: Unit.GRAM, estimatedExpiryAt: new Date('2026-06-03T12:00:00Z') });
+      }
+    }
+    const page = await h.service.list('h', 'u');
+    expect(page.nodes.map(n => [n.recipe.id, n.coverageRatio, n.planFitBand])).toEqual([
+      ['all-fair', 1, 'FAIR'], ['three-great', 0.75, 'GREAT'], ['four-fair', 0.8, 'FAIR'], ['half-great', 0.5, 'GREAT'],
+    ]);
+  });
+
+  it('preserves the exact existing matcher order with no active goal', async () => {
+    const h = harness();
+    h.data.recipes = [summary('unknown'), summary('fast', { prepTimeMin: 0 }), summary('slow'), summary('missing'), summary('staples')];
+    h.data.ingredients = [item('unknown', 'tomato', { unit: Unit.PIECE }), item('fast', 'tomato'), item('slow', 'tomato'), item('missing', 'carrot'), item('staples', 'salt')];
+    const expected = matchAndRankRecipes({
+      recipes: h.data.recipes.map(r => ({ ...r, ingredients: h.data.ingredients.filter(i => i.recipeId === r.id) })),
+      batches: h.data.batches, householdTimezone: h.data.timezone, now: new Date(), staples: new Set(['salt', 'water', 'pepper']),
+    }).map(r => r.recipeId);
+    expect(expected).toEqual(['fast', 'slow', 'unknown', 'missing', 'staples']);
+    const page = await h.service.list('h', 'u');
+    expect(page.nodes.map(n => n.recipe.id)).toEqual(expected);
+    expect(page.nodes.every(n => n.planFitBand === null && !n.planFitReasons.length && !n.planFitCautions.length)).toBe(true);
+  });
+
+  it.each([true, false])('ties UNKNOWN with FAIR and preserves existing sort keys (unknown first: %s)', async unknownFirst => {
+    const h = harness(); h.data.goal = goal;
+    h.data.recipes = [summary('unknown', { servings: 1, prepTimeMin: unknownFirst ? 0 : 20 }), summary('fair', { servings: 1, prepTimeMin: 10 })];
+    h.data.ingredients = [item('unknown', 'tomato', { quantity: '100' }), item('fair', 'tomato', { quantity: '100', nutrientsPer100g: nutrients(2400, 2) })];
+    h.data.batches[0].quantity = '100';
+    const page = await h.service.list('h', 'u');
+    expect(page.nodes.map(n => n.recipe.id)).toEqual(unknownFirst ? ['unknown', 'fair'] : ['fair', 'unknown']);
+    expect(page.nodes.find(n => n.recipe.id === 'unknown')).toMatchObject({ planFitBand: 'UNKNOWN', planFitReasons: [], planFitCautions: [] });
+  });
+
+  it.each(['create', 'replace', 'targets', 'end'] as const)('invalidates cached ranking and old cursors on goal %s, even with unchanged results', async change => {
+    const h = harness(); if (change !== 'create') h.data.goal = { ...goal };
+    const first = await h.service.list('h', 'u', 1);
+    await h.service.list('h', 'u');
+    const heavy = () => h.queries.filter(q => q.sql.includes('FROM "RecipeIngredient" i JOIN')).length;
+    expect(heavy()).toBe(1);
+    if (change === 'create') h.data.goal = { ...goal };
+    if (change === 'replace') h.data.goal = { ...goal, id: 'new-goal' };
+    if (change === 'targets') h.data.goal!.proteinTargetG = 120;
+    if (change === 'end') h.data.goal = null;
+    await expect(h.service.list('h', 'u', 1, first.endCursor)).rejects.toMatchObject({ code: 'STALE_RECIPE_SUGGESTIONS_CURSOR' });
+    expect(heavy()).toBe(2);
+    const stateQuery = h.queries.find(q => q.sql.includes('AS state'))!;
+    expect(stateQuery.sql).toContain('FROM "UserGoal" g WHERE g."userId" =');
+    expect(stateQuery.sql).toContain('g."endedAt" IS NULL');
+    expect(stateQuery.values).toContain('u');
+  });
+
   it('ranks the full set before paging, enriches aliases, and uses six batched reads plus one nutrition read for the page, with no writes', async () => {
     const h = harness();
     const page = await h.service.list('household', 'user', 1);

@@ -22,6 +22,7 @@ import { useLanguage } from '@/providers/language-provider';
 import { kitchenRequest, todayKey } from '@/services/kitchen-api';
 import { useRemyTheme } from '@/theme/provider';
 import { DataNotice, useKitchenData } from './connected-ui';
+import { eatingPlanMessages } from '@/i18n/eating-plan';
 
 interface Data {
   days: DayTotals[];
@@ -256,8 +257,9 @@ export default function NutritionScreen() {
       <Animated.View entering={enter(0)}><RetroWindow title={c('Energy', 'الطاقة')} ar={ar} sprite="bread">
         <AppText style={{ fontSize: 12, color: RETRO.dim }}>{view.kind === 'today' ? c('Eaten today', 'المتناول اليوم') : c('Average per logged day', 'المتوسط لكل يوم مسجّل')}</AppText>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}><Num value={fmt(headline)} size={5} ar={ar} /><AppText style={{ fontSize: 14, color: RETRO.dim }}>{c('kcal', 'سعرة')}</AppText></View>
-        {target ? <View style={{ gap: 4 }}><SegBar progress={headline / target} color={headline > target * 1.1 ? RING.fuel : RETRO.gold} /><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Num value="0" size={1.5} color={RETRO.dim} ar={ar} /><Num value={`${c('GOAL', 'الهدف')} ${fmt(target)}`} size={1.5} color={RETRO.dim} ar={ar} /></View></View>
-          : <Button label={c('Set a calorie goal', 'حدّد هدف السعرات')} variant="text" onPress={() => router.push('/health')} />}
+        {target ? <View style={{ gap: 4 }}><SegBar progress={headline / target} color={headline > target * 1.1 ? RING.fuel : RETRO.gold} /><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Num value="0" size={1.5} color={RETRO.dim} ar={ar} /><Num value={`${c('GOAL', 'الهدف')} ${fmt(target)}`} size={1.5} color={RETRO.dim} ar={ar} /></View>
+          <Button label={eatingPlanMessages[language].entry.change} variant="text" onPress={() => router.push('/eating-plan')} /></View>
+          : <Button label={eatingPlanMessages[language].entry.choose} onPress={() => router.push('/eating-plan')} />}
         {(view.kind === 'week' || view.kind === 'month') && <PixelColumns color={RETRO.gold} target={target}
           values={view.summary.days.map(d => d?.calories ?? null)} labels={view.summary.dates.map((d, i) => dayLabel(d, i, view.summary.dates.length))}
           label={c('Calories per day', 'السعرات لكل يوم')} />}

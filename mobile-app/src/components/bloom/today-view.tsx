@@ -4,6 +4,8 @@ import Svg, { Circle, G } from 'react-native-svg';
 import { AppText } from '@/components/ui/core';
 import { Icon } from '@/components/ui/icon';
 import type { Ring } from '@/domain/nutrition-rings';
+import { planCardView, type PlanCardGoal } from '@/domain/plan-card';
+import { eatingPlanMessages } from '@/i18n/eating-plan';
 import { useLanguage } from '@/providers/language-provider';
 import { AppleIcon, FlameArt, MoonIcon, SunIcon, SunriseIcon, WaterDrop } from './bloom-art';
 import { BloomRings, BLOOM_RING_COLOR } from './bloom-rings';
@@ -42,7 +44,7 @@ export function WeekCalendar({ dates, selected, today, closedRings, mealCounts, 
 }
 
 /** Daily Bloom: a white card with three concentric rings and a legend of real values. */
-export function DailyBloomCard({ rings, closedCount, label, mealTarget }: { rings: Ring[]; closedCount: number; label: string; mealTarget: boolean }) {
+export function DailyBloomCard({ rings, closedCount, label, mealTarget, hideNumbers = false }: { rings: Ring[]; closedCount: number; label: string; mealTarget: boolean; hideNumbers?: boolean }) {
   const palette = useBloomPalette(); const { language } = useLanguage(); const ar = language === 'ar';
   const t = (en: string, arabic: string) => ar ? arabic : en;
   const number = numberFormat(language);
@@ -54,6 +56,14 @@ export function DailyBloomCard({ rings, closedCount, label, mealTarget }: { ring
     if (ring.key === 'protein') return { title: t('Protein', 'البروتين'), value: `${number(Math.round(ring.value))} / ${number(Math.round(ring.target))}`, unit: 'g' };
     return { title: t('Fibre', 'الألياف'), value: `${number(Math.round(ring.value))} / ${number(Math.round(ring.target))}`, unit: 'g' };
   };
+  // With numbers hidden, each ring says whether it closed instead of "value / target".
+  const hidden = eatingPlanMessages[language].hidden;
+  const shown = (ring: Ring) => {
+    const row = legend(ring);
+    // A meal count is not a calorie or gram number, so it stays.
+    const keep = !hideNumbers || (ring.key === 'fuel' && mealTarget);
+    return keep ? row : { title: row.title, value: ring.closed ? hidden.ringClosed : hidden.ringOpen, unit: '' };
+  };
   return <View style={{ borderRadius: BLOOM_RADIUS.card, padding: 18, backgroundColor: palette.surface, gap: 16, boxShadow: palette.dark ? 'none' : '0 12px 30px rgba(23,35,63,0.08)' } as object}>
     <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
       <AppText variant="heading" style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: palette.text }}>{t('Daily Bloom', 'ازدهار اليوم')}</AppText>
@@ -63,8 +73,8 @@ export function DailyBloomCard({ rings, closedCount, label, mealTarget }: { ring
       <BloomRings rings={rings} size={148} stroke={13} label={label} />
       <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
         {rings.map(ring => {
-          const row = legend(ring);
-          return <View key={ring.key} accessible accessibilityLabel={`${row.title}: ${row.value} ${row.unit}`} style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
+          const row = shown(ring);
+          return <View key={ring.key} accessible accessibilityLabel={`${row.title}: ${row.value} ${row.unit}`.trim()} style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: BLOOM_RING_COLOR[ring.key] }} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <AppText variant="caption" muted numberOfLines={1}>{row.title}</AppText>
@@ -102,33 +112,76 @@ function EnergyGauge({ progress, size = 92 }: { progress: number; size?: number 
 }
 
 /** Energy and Hydration side by side. Equal widths, one clear number each, and no invented goal anywhere. */
+/**
+ * "Your plan", under Daily Bloom: the saved plan's name and its three daily targets with a Change action, or, without
+ * a goal, an invitation to choose a plan. Both open /eating-plan. Targets follow the hide-numbers setting.
+ */
+export function PlanCard({ plan, hideNumbers = false }: { plan: PlanCardGoal | null; hideNumbers?: boolean }) {
+  const palette = useBloomPalette(); const { language } = useLanguage(); const ar = language === 'ar';
+  const view = planCardView(eatingPlanMessages[language], plan, language, hideNumbers);
+  const open = () => router.push('/eating-plan');
+  const card = { borderRadius: BLOOM_RADIUS.card, padding: 18, gap: 12, backgroundColor: palette.surface, boxShadow: palette.dark ? 'none' : '0 12px 30px rgba(23,35,63,0.08)' } as object;
+  const eyebrow = <AppText variant="caption" muted style={{ fontWeight: '500' }}>{view.eyebrow}</AppText>;
+  if (view.kind === 'choose') return <View style={card}>
+    <View style={{ gap: 4 }}>
+      {eyebrow}
+      <AppText accessibilityRole="header" style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: palette.text }}>{view.title}</AppText>
+      <AppText variant="caption" muted>{view.body}</AppText>
+    </View>
+    <Pressable accessibilityRole="button" onPress={open}
+      style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 16, borderRadius: BLOOM_RADIUS.control, backgroundColor: palette.cobalt, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+      <AppText variant="label" numberOfLines={1} style={{ color: palette.onCobalt, fontSize: 15, fontWeight: '600' }}>{view.action}</AppText>
+    </Pressable>
+  </View>;
+  return <View style={card}>
+    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        {eyebrow}
+        <AppText accessibilityRole="header" numberOfLines={1} style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: palette.text }}>{view.title}</AppText>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${view.action}: ${view.eyebrow}`} onPress={open} hitSlop={8}
+        style={({ pressed }) => ({ minHeight: 36, paddingHorizontal: 14, borderRadius: BLOOM_RADIUS.pill, backgroundColor: palette.surfaceSoft, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+        <AppText variant="label" style={{ color: palette.cobalt, fontSize: 14 }}>{view.action}</AppText>
+      </Pressable>
+    </View>
+    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8 }}>
+      {view.targets.map(target => <View key={target.key} accessible accessibilityLabel={target.value ? `${target.label}: ${target.value}` : target.label}
+        style={{ flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 8, borderRadius: BLOOM_RADIUS.control, alignItems: 'center', gap: 2, backgroundColor: palette.surfaceSoft }}>
+        {target.value ? <AppText numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: palette.text, fontVariant: ['tabular-nums'] }}>{target.value}</AppText> : null}
+        <AppText variant="caption" muted numberOfLines={1} style={{ fontSize: 12, lineHeight: 16 }}>{target.label}</AppText>
+      </View>)}
+    </View>
+  </View>;
+}
+
 export function BentoPair({ children }: { children: React.ReactNode }) {
   return <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>{children}</View>;
 }
 
-export function EnergyCard({ calories, target, protein, carbs, fat, logged }: { calories: number; target: number | null; protein: number; carbs: number; fat: number; logged: boolean }) {
+export function EnergyCard({ calories, target, protein, carbs, fat, logged, hideNumbers = false }: { calories: number; target: number | null; protein: number; carbs: number; fat: number; logged: boolean; hideNumbers?: boolean }) {
   const palette = useBloomPalette(); const { language } = useLanguage(); const ar = language === 'ar';
   const t = (en: string, arabic: string) => ar ? arabic : en;
   const number = numberFormat(language);
   const progress = target ? calories / target : 0;
+  const entry = eatingPlanMessages[language].entry; const hidden = eatingPlanMessages[language].hidden;
+  // Numbers are hidden only where they are shown against a target; without a goal the card keeps them.
+  const hide = hideNumbers && !!target;
   return <View style={{ flex: 1, minWidth: 0, minHeight: 252, borderRadius: BLOOM_RADIUS.card, padding: 14, gap: 8, justifyContent: 'space-between', backgroundColor: palette.surfaceSoft }}>
     <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
       <AppText variant="caption" muted numberOfLines={1}>{t('Energy', 'الطاقة')}</AppText>
       <FlameArt size={30} />
     </View>
-    <AppText style={{ fontSize: 26, lineHeight: 32, fontWeight: '600', color: palette.text, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>{logged ? number(Math.round(calories)) : '—'}<AppText variant="caption" muted> kcal</AppText></AppText>
+    {hide ? null : <AppText style={{ fontSize: 26, lineHeight: 32, fontWeight: '600', color: palette.text, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>{logged ? number(Math.round(calories)) : '—'}<AppText variant="caption" muted> kcal</AppText></AppText>}
     {target ? <View style={{ alignItems: 'center', gap: 3 }}>
       <View style={{ width: 70, height: 70, alignItems: 'center', justifyContent: 'center' }}>
         <EnergyGauge progress={progress} size={70} />
-        <View style={{ position: 'absolute', alignItems: 'center' }}>
+        {hide ? null : <View style={{ position: 'absolute', alignItems: 'center' }}>
           <AppText style={{ fontSize: 15, fontWeight: '600', color: palette.text }}>{number(Math.round(Math.min(999, progress * 100)))}%</AppText>
-        </View>
+        </View>}
       </View>
-      <AppText variant="caption" muted numberOfLines={2} style={{ textAlign: 'center' }}>{logged ? t(`of ${number(target)} kcal goal`, `من هدف ${number(target)} kcal`) : t('Nothing logged yet', 'لم يُسجّل شيء بعد')}</AppText>
-    </View> : <View style={{ gap: 6 }}>
-      <AppText variant="caption" muted>{t('No calorie goal yet. Set one in My Health to see a gauge.', 'لا يوجد هدف للسعرات بعد. حدّده في صحتي لرؤية المقياس.')}</AppText>
-    </View>}
-    {logged ? <View style={{ gap: 3, borderTopWidth: 1, borderTopColor: palette.hairline, paddingTop: 8 }}>
+      <AppText variant="caption" muted numberOfLines={2} style={{ textAlign: 'center' }}>{logged ? (hide ? hidden.towardGoal : t(`of ${number(target)} kcal goal`, `من هدف ${number(target)} kcal`)) : t('Nothing logged yet', 'لم يُسجّل شيء بعد')}</AppText>
+    </View> : <AppText variant="caption" muted>{entry.noGoal}</AppText>}
+    {logged && !hide ? <View style={{ gap: 3, borderTopWidth: 1, borderTopColor: palette.hairline, paddingTop: 8 }}>
       <AppText variant="caption" numberOfLines={1} muted>{t('Protein', 'بروتين')} {number(Math.round(protein))} g</AppText>
       <AppText variant="caption" numberOfLines={1} muted>{t('Carbs', 'كربوهيدرات')} {number(Math.round(carbs))} g · {t('Fat', 'دهون')} {number(Math.round(fat))} g</AppText>
     </View> : null}

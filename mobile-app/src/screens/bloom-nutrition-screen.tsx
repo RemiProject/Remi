@@ -6,7 +6,7 @@ import { RecipeRecommendationCard, type KitchenRecipePick } from '@/components/b
 import { BLOOM_GUTTER, useBloomPalette } from '@/components/bloom/bloom-theme';
 import { loadBloom, type BloomData, type KitchenState } from '@/components/bloom/bloom-data';
 import { NutritionHeader, NutritionSegments, type BloomView } from '@/components/bloom/nutrition-shell';
-import { BentoPair, DailyBloomCard, EnergyCard, HydrationCard, LogFoodButton, MealRows, WeekCalendar } from '@/components/bloom/today-view';
+import { BentoPair, DailyBloomCard, EnergyCard, HydrationCard, LogFoodButton, MealRows, PlanCard, WeekCalendar } from '@/components/bloom/today-view';
 import { forgivingStreak, ringsFor } from '@/domain/nutrition-rings';
 import { shiftDate } from '@/domain/nutrition-dashboard';
 import { useAuth } from '@/providers/auth-provider';
@@ -63,14 +63,18 @@ export function BloomTodayPanel({ state, today, selectedDate, onSelectDate, logg
 
       <WeekCalendar dates={todayView.week} selected={selectedDate} today={today} closedRings={todayView.closedRings} mealCounts={todayView.mealCounts} onSelect={onSelectDate} />
 
-      <DailyBloomCard rings={todayView.rings} closedCount={todayView.closedCount} mealTarget={todayView.goal.calorieTarget === null}
+      <DailyBloomCard rings={todayView.rings} closedCount={todayView.closedCount} mealTarget={todayView.goal.calorieTarget === null} hideNumbers={state.data?.hideNumbers ?? false}
         label={t(`Daily Bloom: ${todayView.closedCount} of 3 rings closed`, `ازدهار اليوم: ${todayView.closedCount} من 3 حلقات مغلقة`)} />
+
+      {/* The eating plan: its name and daily targets, or an invitation to choose one. */}
+      <PlanCard plan={state.data?.plan ?? null} hideNumbers={state.data?.hideNumbers ?? false} />
 
       <LogFoodButton onPress={() => router.push('/food-entry')} />
 
       <BentoPair>
         <EnergyCard calories={todayView.chosen?.calories ?? 0} target={todayView.goal.calorieTarget} protein={todayView.chosen?.proteinG ?? 0}
-          carbs={todayView.chosen?.carbsG ?? 0} fat={todayView.chosen?.fatG ?? 0} logged={(todayView.chosen?.mealCount ?? 0) > 0} />
+          carbs={todayView.chosen?.carbsG ?? 0} fat={todayView.chosen?.fatG ?? 0} logged={(todayView.chosen?.mealCount ?? 0) > 0}
+          hideNumbers={state.data?.hideNumbers ?? false} />
         <HydrationCard totalMl={todayView.hydrationMl} targetMl={state.data?.hydrationTargetMl ?? null} quickAmount={state.data?.hydrationDefaultMl ?? 250}
           busy={loggingWater} onQuickAdd={onQuickAdd} isToday={selectedDate === today} />
       </BentoPair>

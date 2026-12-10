@@ -5,7 +5,7 @@ const ts = require('typescript');
 require.extensions['.ts'] = (module, filename) => module._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, filename);
-const { resolveBackendUrl, createBackendClient } = require('../src/services/backend-core.ts');
+const { BackendError, resolveBackendUrl, createBackendClient } = require('../src/services/backend-core.ts');
 
 test('development URL selection and explicit production configuration', () => {
   const base = { development: true, platform: 'android' };
@@ -38,6 +38,33 @@ test('GraphQL errors, invalid responses, HTTP failures, and network failures rej
     await assert.rejects(createBackendClient('http://localhost:3000', async () => response).graphql('{ me { id } }'));
   }
   await assert.rejects(createBackendClient('http://localhost:3000', async () => { throw new Error('offline'); }).checkConnection(), /request failed/);
+});
+
+test('the first GraphQL error keeps its reason and missing fields, without changing codes, status or foodId', async () => {
+  const notOffered = { message: 'This eating plan is not available.', extensions: { code: 'EATING_PLAN_NOT_OFFERED', status: 422, reason: 'ADULT_CONFIRMATION_REQUIRED' } };
+  const manual = { message: 'Enter targets for this plan yourself.', extensions: { code: 'EATING_PLAN_MANUAL_REQUIRED', status: 422, reason: 'MISSING_FIELDS', missing: ['heightCm', 'sex'] } };
+  const fail = (errors, init) => createBackendClient('http://localhost:3000', async () => Response.json({ errors }, init)).graphql('{ me { id } }');
+  await assert.rejects(fail([notOffered]), (error) => {
+    assert.deepEqual(error.codes, ['EATING_PLAN_NOT_OFFERED']);
+    assert.deepEqual(error.details, { reason: 'ADULT_CONFIRMATION_REQUIRED' });
+    return true;
+  });
+  await assert.rejects(fail([manual, notOffered]), (error) => {
+    assert.deepEqual(error.codes, ['EATING_PLAN_MANUAL_REQUIRED', 'EATING_PLAN_NOT_OFFERED']);
+    assert.deepEqual(error.details, { reason: 'MISSING_FIELDS', missing: ['heightCm', 'sex'] });
+    assert.equal(error.foodId, undefined);
+    return true;
+  });
+  // Non-2xx responses keep them too, alongside the HTTP status.
+  await assert.rejects(fail([manual], { status: 400 }), (error) => {
+    assert.equal(error.status, 400);
+    assert.deepEqual(error.details, { reason: 'MISSING_FIELDS', missing: ['heightCm', 'sex'] });
+    return true;
+  });
+  const foodError = { message: 'Unknown food', extensions: { code: 'NOT_FOUND', foodId: 'food-1' } };
+  await assert.rejects(fail([foodError]), (error) => { assert.equal(error.foodId, 'food-1'); assert.deepEqual(error.details, { foodId: 'food-1' }); return true; });
+  // Callers that build the error themselves still get empty details.
+  assert.deepEqual(new BackendError('x', 503).details, {});
 });
 
 test('live backend: health, database-backed catalog, auth guard, and Expo web CORS', { skip: !process.env.REMY_TEST_API_URL }, async () => {

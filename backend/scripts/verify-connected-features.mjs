@@ -40,7 +40,7 @@ await gql('mutation Check($input: UpdateShoppingItemInputType!) { updateShopping
 await gql('mutation Remove($id: ID!) { removeShoppingItem(id: $id) }', { id: item.id }, other);
 assert.equal((await gql('{ shoppingLists { items { id status } } }', {}, owner)).shoppingLists[0].items[0].status, 'PURCHASED');
 await gql('mutation Remove($id: ID!) { removeShoppingItem(id: $id) }', { id: item.id }, owner); pass('shopping add replay, check-off and remove preserve household isolation');
-await gql('mutation Goals($input: SetGoalInputType!) { setGoal(input: $input) { goalType calorieTarget } }', { input: { goalType: 'MAINTAIN', calorieTarget: 2000 } }, owner);
+await gql('mutation Goals($input: SetGoalInputType!) { setGoal(input: $input) { goalType calorieTarget } }', { input: { goalType: 'MAINTAIN', confirmedAdult: true, calorieTarget: 2000 } }, owner);
 await gql('mutation Diet($input: SetDietaryPreferencesInputType!) { setDietaryPreferences(input: $input) { dietaryPreferences } }', { input: { preferences: ['VEGETARIAN'] } }, owner);
 const profile = (await gql('{ myProfile { goal { calorieTarget } dietaryPreferences } }', {}, owner)).myProfile; assert.equal(profile.goal.calorieTarget, 2000); assert.deepEqual(profile.dietaryPreferences, ['VEGETARIAN']); pass('profile goals and dietary preferences persist');
 await gql('mutation Preference($type: NotificationType!, $channel: NotificationChannel!, $isEnabled: Boolean!) { updateNotificationPreference(type:$type,channel:$channel,isEnabled:$isEnabled) { type isEnabled } }', { type: 'EXPIRY_SOON', channel: 'EMAIL', isEnabled: false }, owner);

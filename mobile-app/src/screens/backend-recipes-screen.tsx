@@ -15,6 +15,8 @@ import { cookedItMessages } from '@/i18n/cooked-it';
 import { cookingMessages } from '@/i18n/cooking';
 import { backendRecipeMessages } from '@/i18n/backend-recipes';
 import { recipeCoverage, recipeExpired, recipeExpiry, recipeFoodName, recipeIngredientStatus, recipeMetadata, recipeMissing, recipeNumber, recipeQuantity } from '@/utils/backend-recipe-view';
+import { planFitLine } from '@/domain/plan-fit';
+import { eatingPlanMessages } from '@/i18n/eating-plan';
 
 function useLabels() {
   const { language } = useLanguage();
@@ -54,6 +56,7 @@ export function BackendRecipesScreen({ onBrowseAll }: { onBrowseAll?: () => void
       const recipe = node.recipe, dir = rtl ? 'rtl' : 'ltr';
       const time = recipe.prepTimeMin === null || recipe.cookTimeMin === null ? null : `${recipeNumber(recipe.prepTimeMin + recipe.cookTimeMin, language)} ${t.minutes}`;
       return <RecipeCard key={recipe.id} id={recipe.id} name={recipe.name} time={time} energy={energyLabel(recipe.nutrition, language)} width={width} textDir={dir}
+        fit={planFitLine(eatingPlanMessages[language].planFit, node)}
         caption={recipeCoverage(node, language)} details={[recipeMissing(node, language), recipeExpired(node, language)]} note={recipeExpiry(node, state.today, language)}
         extra={node.safetyWarnings.length > 0 ? <Badge label={t.warnings} tone="warning" /> : undefined}
         onPress={() => router.push({ pathname: '/recipes/[id]', params: { id: recipe.id } })} />;

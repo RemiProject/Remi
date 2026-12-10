@@ -25,7 +25,7 @@ test('regression: Route contracts verify all navigation destinations exist in sr
     'src/app/(tabs)/index.tsx',
     'src/app/(tabs)/kitchen.tsx',
     'src/app/(tabs)/add.tsx',
-    'src/app/(tabs)/health.tsx',
+    'src/app/health.tsx',
     'src/app/(tabs)/more.tsx',
     'src/app/_layout.tsx',
     'src/app/food/[id].tsx',
@@ -36,6 +36,7 @@ test('regression: Route contracts verify all navigation destinations exist in sr
     'src/app/feature.tsx',
     'src/app/receipt.tsx',
     'src/app/food-entry.tsx',
+    'src/app/eating-plan.tsx',
   ];
   for (const route of routes) {
     assert.ok(fs.existsSync(route), `Route file ${route} must exist`);

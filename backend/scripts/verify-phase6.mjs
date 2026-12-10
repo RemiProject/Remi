@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
+import { EatingPlanService } from '../dist/modules/profile/application/eating-plan.service.js';
 import { ProfileService } from '../dist/modules/profile/application/profile.service.js';
 import { PrismaService } from '../dist/platform/db/prisma.service.js';
 import { TransactionRunner } from '../dist/platform/db/transaction-runner.js';
@@ -41,6 +42,7 @@ try {
   await prisma.$connect();
   const transactions = new TransactionRunner(prisma);
   const profile = new ProfileService(transactions, new NotesCipher(process.env.PROFILE_NOTES_KEYRING), new SafetyProfileLoader(transactions));
+  await new EatingPlanService(transactions).recordConsent(userId);
   await profile.updateProfile(userId, { heightCm: '177.5', weightKg: '72.25', birthDate: '1998-05-10', gender: 'FEMALE', activityLevel: 'MODERATE' });
   await profile.setGoal(userId, { goalType: 'LOSE_WEIGHT', targetWeightKg: '68.00', calorieTarget: 1900, proteinTargetG: 110 });
   await profile.setGoal(userId, { goalType: 'MAINTAIN', calorieTarget: 2100, proteinTargetG: 100 });

@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { EmptyChartArt } from '@/components/bloom/bloom-art';
 import { BLOOM, BLOOM_RADIUS, useBloomPalette } from '@/components/bloom/bloom-theme';
 import type { BloomData, KitchenState } from '@/components/bloom/bloom-data';
+import { eatingPlanMessages } from '@/i18n/eating-plan';
 import { useLanguage } from '@/providers/language-provider';
 import { todayKey } from '@/services/kitchen-api';
 import { DataNotice } from './connected-ui';
@@ -63,7 +64,9 @@ export function BloomProgressPanel({ state }: { state: KitchenState<BloomData> }
     const average = metricAverage(state.data.days, dates, metricKey);
     const buckets = progressBuckets(state.data.days, dates, metricKey, PROGRESS_BUCKET_DAYS[range]);
     const insights = consistency(state.data.days, dates, today);
-    const goal = metricKey === 'calories' ? state.data.goal.calorieTarget : metricKey === 'proteinG' ? state.data.goal.proteinTargetG : null;
+    // The plan's targets: calories, protein and (from an eating plan) fibre. Other metrics have no goal line.
+    const goal = metricKey === 'calories' ? state.data.goal.calorieTarget : metricKey === 'proteinG' ? state.data.goal.proteinTargetG
+      : metricKey === 'fiberG' ? state.data.goal.fiberTargetG ?? null : null;
     // Week of meals: how many meals were logged on each of the last seven days; null where nothing was logged.
     const byDate = new Map(state.data.days.map(day => [day.date, day]));
     const week = rangeDates(today, 'week').map(date => ({ date, meals: byDate.get(date)?.mealCount ?? 0, logged: (byDate.get(date)?.mealCount ?? 0) > 0 }));
@@ -159,7 +162,7 @@ export function BloomProgressPanel({ state }: { state: KitchenState<BloomData> }
           </AppText>}
           {view.goal !== null && <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 16, borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: BLOOM.yellow }} />
-            <AppText variant="caption" muted>{t(`Goal ${formatValue(view.goal)}`, `الهدف ${formatValue(view.goal)}`)}</AppText>
+            <AppText variant="caption" muted>{state.data?.hideNumbers ? eatingPlanMessages[language].hidden.goal : t(`Goal ${formatValue(view.goal)}`, `الهدف ${formatValue(view.goal)}`)}</AppText>
           </View>}
         </> : <View style={{ gap: 12 }}>
           {/* Empty: a drawn scaffold, one short line, and a compact way to log. Nothing is charted as zero. */}

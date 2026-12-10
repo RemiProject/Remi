@@ -11,6 +11,7 @@ import { router } from 'expo-router';
 import { AppText, Button, Card, Chip, SectionHeader, uiStyles } from '@/components/ui/core';
 import { FormField } from '@/components/ui/form-field';
 import { addFoodQuantity } from '@/services/backend-add-food';
+import { agreeAndSaveMeasurements, bodyDataErrorMessage, saveGoal, saveMeasurements } from '@/services/body-data';
 import { kitchenRequest, operationKey, searchFoods, shiftDay, todayKey, type CatalogFood, type NutritionDay, type Profile } from '@/services/kitchen-api';
 import { ConnectedScreen, DataNotice, Feedback, useAction, useCopy, useKitchenData, useKitchenIdentity } from './connected-ui';
 import { useBloomPalette } from '@/components/bloom/bloom-theme';
@@ -42,6 +43,8 @@ function HealthContent({ embedded }: { embedded: boolean }) {
   const [editingHydration, setEditingHydration] = useState(false);
   const [height, setHeight] = useState(''); const [weight, setWeight] = useState('');
   const [calories, setCalories] = useState(''); const [protein, setProtein] = useState(''); const [goal, setGoal] = useState('MAINTAIN');
+  // Body-data consent and the adult confirmation are asked only when the backend needs them.
+  const [consentFor, setConsentFor] = useState<Record<string, unknown> | null>(null); const [confirmingAdult, setConfirmingAdult] = useState(false);
   const [hydrationTarget, setHydrationTarget] = useState(''); const [hydrationServing, setHydrationServing] = useState('');
   const [search, setSearch] = useState(''); const [foods, setFoods] = useState<CatalogFood[]>([]); const [selected, setSelected] = useState<CatalogFood | null>(null);
   const [quantity, setQuantity] = useState('100'); const [logging, setLogging] = useState(false); const [severity, setSeverity] = useState('MODERATE');
@@ -52,23 +55,39 @@ function HealthContent({ embedded }: { embedded: boolean }) {
   const listRow = (index: number) => ({ flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, minHeight: 52, gap: 12, borderTopWidth: index ? 1 : 0, borderColor: colors.divider });
   const label = (value: string) => language === 'ar' ? catalogLabel(value, language) : value.toLowerCase().replaceAll('_', ' ');
 
-  const editMeasures = () => { setHeight(profile?.profile?.heightCm ?? ''); setWeight(profile?.profile?.weightKg ?? ''); setEditingMeasures(true); };
-  const editGoals = () => { setCalories(String(profile?.goal?.calorieTarget ?? '')); setProtein(String(profile?.goal?.proteinTargetG ?? '')); setGoal(profile?.goal?.goalType ?? 'MAINTAIN'); setEditingGoals(true); };
+  const editMeasures = () => { setHeight(profile?.profile?.heightCm ?? ''); setWeight(profile?.profile?.weightKg ?? ''); setConsentFor(null); setEditingMeasures(true); };
+  const editGoals = () => { setCalories(String(profile?.goal?.calorieTarget ?? '')); setProtein(String(profile?.goal?.proteinTargetG ?? '')); setGoal(profile?.goal?.goalType ?? 'MAINTAIN'); setConfirmingAdult(false); setEditingGoals(true); };
+  /** Consent, adult and calorie-floor answers in the person's language; any other error unchanged. */
+  const localized = (error: unknown) => { const message = bodyDataErrorMessage(error, language); return message ? new Error(message) : error; };
   const editHydration = () => { setHydrationTarget(hydrationPreference?.targetMl ? String(hydrationPreference.targetMl) : ''); setHydrationServing(hydrationPreference?.defaultAmountMl ? String(hydrationPreference.defaultAmountMl) : ''); setEditingHydration(true); };
 
+  /** Returns false when it stopped to ask for consent instead of saving. */
   const saveMeasures = async () => {
     const profileInput: Record<string, unknown> = {};
     if (height.trim()) profileInput.heightCm = addFoodQuantity(height);
     if (weight.trim()) profileInput.weightKg = addFoodQuantity(weight);
-    if (Object.keys(profileInput).length) await kitchenRequest('mutation SaveProfile($input: UpdateProfileInputType!) { updateProfile(input: $input) { heightCm weightKg } }', { input: profileInput }, false);
+    if (Object.keys(profileInput).length) {
+      try { if (await saveMeasurements(kitchenRequest, profileInput) === 'consent') { setConsentFor(profileInput); return false; } }
+      catch (error) { throw localized(error); }
+    }
+    setEditingMeasures(false); await state.reload(); return true;
+  };
+  /** Agreeing records consent and retries the save once; either way the consent card closes. */
+  const agreeAndSaveMeasures = async () => {
+    if (!consentFor) return;
+    try { await agreeAndSaveMeasurements(kitchenRequest, consentFor); }
+    catch (error) { throw localized(error); }
+    finally { setConsentFor(null); }
     setEditingMeasures(false); await state.reload();
   };
-  const saveGoals = async () => {
-    const goalInput: Record<string, unknown> = { goalType: goal };
-    if (calories.trim()) { if (!/^\d+$/.test(calories.trim())) throw new Error('Enter a whole-number calorie target.'); goalInput.calorieTarget = Number(calories); }
-    if (protein.trim()) { if (!/^\d+$/.test(protein.trim())) throw new Error('Enter a whole-number protein target.'); goalInput.proteinTargetG = Number(protein); }
-    await kitchenRequest('mutation SaveGoal($input: SetGoalInputType!) { setGoal(input: $input) { goalType } }', { input: goalInput }, false);
-    forgetNutritionGoal(); setEditingGoals(false);
+  /** Returns false when it stopped to ask for the adult confirmation instead of saving. */
+  const saveGoals = async (confirmedAdult = false) => {
+    const goalInput: { goalType: string; calorieTarget?: number; proteinTargetG?: number } = { goalType: goal };
+    if (calories.trim()) { if (!/^\d+$/.test(calories.trim())) throw new Error(copy('Enter a whole-number calorie target.', 'أدخل هدف سعرات بعدد صحيح.')); goalInput.calorieTarget = Number(calories); }
+    if (protein.trim()) { if (!/^\d+$/.test(protein.trim())) throw new Error(copy('Enter a whole-number protein target.', 'أدخل هدف بروتين بعدد صحيح.')); goalInput.proteinTargetG = Number(protein); }
+    try { if (await saveGoal(kitchenRequest, goalInput, confirmedAdult) === 'confirm') { setConfirmingAdult(true); return false; } }
+    catch (error) { setConfirmingAdult(false); throw localized(error); }
+    setConfirmingAdult(false); forgetNutritionGoal(); setEditingGoals(false); return true;
   };
   const saveHydration = async () => {
     const target = hydrationTarget.trim() === '' ? null : Number(hydrationTarget);
@@ -96,23 +115,36 @@ function HealthContent({ embedded }: { embedded: boolean }) {
     {profile && <>
       <Group title={copy('Personal measurements', 'القياسات الشخصية')} caption={copy('Used only to show your own figures. Nothing here is a medical recommendation.', 'تُستخدم لعرض أرقامك أنت فقط. لا شيء هنا توصية طبية.')}>
         <AppText>{profile.profile?.heightCm ?? '—'} {copy('cm', 'سم')} · {profile.profile?.weightKg ?? '—'} {copy('kg', 'كغ')}</AppText>
-        {editingMeasures ? <>
+        {editingMeasures ? consentFor ? <View style={{ gap: 8 }}>
+          <AppText style={{ fontWeight: '600' }} accessibilityRole="header">{copy('Store your body measurements?', 'هل تريد حفظ قياسات جسمك؟')}</AppText>
+          <AppText muted>{copy('To save your height and weight, Remi needs your permission to store body data: height, weight, birth year, sex, activity level and your weight history. It is used only for your own figures and eating plans. Agreeing is optional, and you can delete this data later.', 'لحفظ طولك ووزنك، يحتاج ريمي إلى إذنك بتخزين بيانات الجسم: الطول والوزن وسنة الميلاد والجنس ومستوى النشاط وسجل الوزن. تُستخدم هذه البيانات لعرض أرقامك وخطط التغذية الخاصة بك فقط. الموافقة اختيارية، ويمكنك حذف هذه البيانات لاحقًا.')}</AppText>
+          <Button label={copy('I agree, save measurements', 'أوافق، احفظ القياسات')} disabled={action.busy} onPress={() => { void action.run(agreeAndSaveMeasures, copy('Measurements saved.', 'حُفظت القياسات.')); }} />
+          <Button label={copy('Not now', 'ليس الآن')} variant="text" disabled={action.busy} onPress={() => setConsentFor(null)} />
+        </View> : <>
           <FormField label={copy('Height (cm)', 'الطول (سم)')} value={height} onChangeText={setHeight} keyboardType="decimal-pad" />
           <FormField label={copy('Weight (kg)', 'الوزن (كجم)')} value={weight} onChangeText={setWeight} keyboardType="decimal-pad" />
-          <Button label={copy('Save measurements', 'حفظ القياسات')} disabled={action.busy} onPress={() => { void action.run(saveMeasures, copy('Measurements saved.', 'حُفظت القياسات.')); }} />
+          <Button label={copy('Save measurements', 'حفظ القياسات')} disabled={action.busy} onPress={() => { void action.run(saveMeasures, saved => saved === false ? null : copy('Measurements saved.', 'حُفظت القياسات.')); }} />
           <Button label={copy('Cancel', 'إلغاء')} variant="text" onPress={() => setEditingMeasures(false)} />
         </> : <Button label={copy('Edit measurements', 'تعديل القياسات')} variant="secondary" onPress={editMeasures} />}
       </Group>
 
       <Group title={copy('Nutrition goals', 'أهداف التغذية')} caption={copy('Targets are entered by you, not medical recommendations.', 'الأهداف تُدخلها أنت وليست توصيات طبية.')}>
         <AppText>{profile.goal ? label(profile.goal.goalType) : copy('No goal set', 'لم يُحدد هدف')}{profile.goal?.calorieTarget ? ` · ${profile.goal.calorieTarget} ${copy('kcal', 'سعرة')}` : ''}{profile.goal?.proteinTargetG ? ` · ${profile.goal.proteinTargetG} ${copy('g protein', 'جم بروتين')}` : ''}</AppText>
-        {editingGoals ? <>
+        {editingGoals ? confirmingAdult ? <View style={{ gap: 8 }}>
+          <AppText style={{ fontWeight: '600' }} accessibilityRole="header">{copy('Confirm you are 18 or older', 'تأكيد أن عمرك ١٨ عامًا أو أكثر')}</AppText>
+          <AppText muted>{copy('Nutrition goals are for adults only. Remi will remember this confirmation for your account, so you will not be asked again.', 'أهداف التغذية مخصّصة للبالغين فقط. سيحفظ ريمي هذا التأكيد في حسابك، فلن يُطلب منك مرة أخرى.')}</AppText>
+          <Button label={copy('I am 18 or older', 'عمري ١٨ عامًا أو أكثر')} disabled={action.busy} onPress={() => { void action.run(() => saveGoals(true), copy('Goals saved.', 'حُفظت الأهداف.')); }} />
+          <Button label={copy('Cancel', 'إلغاء')} variant="text" disabled={action.busy} onPress={() => setConfirmingAdult(false)} />
+        </View> : <>
           <View style={uiStyles.wrap}>{['MAINTAIN', 'LOSE_WEIGHT', 'GAIN_MUSCLE', 'CUSTOM'].map(value => <Chip key={value} label={label(value)} selected={goal === value} onPress={() => setGoal(value)} />)}</View>
           <FormField label={copy('Daily calorie target (optional)', 'هدف السعرات اليومي (اختياري)')} value={calories} onChangeText={setCalories} keyboardType="number-pad" />
           <FormField label={copy('Daily protein target, g (optional)', 'هدف البروتين اليومي، جم (اختياري)')} value={protein} onChangeText={setProtein} keyboardType="number-pad" />
-          <Button label={copy('Save goals', 'حفظ الأهداف')} disabled={action.busy} onPress={() => { void action.run(saveGoals, copy('Goals saved.', 'حُفظت الأهداف.')); }} />
+          <Button label={copy('Save goals', 'حفظ الأهداف')} disabled={action.busy} onPress={() => { void action.run(() => saveGoals(), saved => saved === false ? null : copy('Goals saved.', 'حُفظت الأهداف.')); }} />
           <Button label={copy('Cancel', 'إلغاء')} variant="text" onPress={() => setEditingGoals(false)} />
-        </> : <Button label={copy('Edit goals', 'تعديل الأهداف')} variant="secondary" onPress={editGoals} />}
+        </> : <>
+          <Button label={copy('Edit goals', 'تعديل الأهداف')} variant="secondary" onPress={editGoals} />
+          <Button label={copy('Open eating plan', 'فتح خطة التغذية')} variant="text" onPress={() => router.push('/eating-plan')} />
+        </>}
       </Group>
 
       <Group title={copy('Hydration target & default serving', 'هدف الترطيب وحجم الكوب الافتراضي')} caption={copy('Leave the target blank for no daily target. Log water on the Hydration screen.', 'اترك الهدف فارغاً إن لم ترغب في هدف يومي. سجّل الماء من شاشة الترطيب.')}>

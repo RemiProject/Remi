@@ -11,10 +11,12 @@ import { kitchenRequest } from '@/services/kitchen-api';
 import { DataNotice, useKitchenData } from '@/screens/connected-ui';
 import { nutritionFields } from '@/domain/nutrition';
 import type { RecipeNutrition } from '@/domain/nutrition';
+import { planFitFields, planFitHasCaution, planFitLine, type PlanFit } from '@/domain/plan-fit';
+import { eatingPlanMessages } from '@/i18n/eating-plan';
 import { BLOOM, BLOOM_RADIUS, useBloomPalette } from './bloom-theme';
 
 /** One suggestion from the backend, which already excludes recipes that fail the household's allergy or diet filters. */
-export type KitchenRecipePick = {
+export type KitchenRecipePick = PlanFit & {
   recipe: { id: string; name: string; imageUrl: string | null; prepTimeMin: number | null; cookTimeMin: number | null; servings: number; nutrition: RecipeNutrition | null };
   haveCount: number;
   requiredCount: number;
@@ -22,14 +24,14 @@ export type KitchenRecipePick = {
   safetyWarnings: string[];
 };
 
-const query = `query BloomRecipePick { recipeSuggestions(first: 5) { nodes {
+export const bloomRecipePickQuery = `query BloomRecipePick { recipeSuggestions(first: 5) { nodes {
   recipe { id name imageUrl prepTimeMin cookTimeMin servings ${nutritionFields} }
-  haveCount requiredCount missing { foodId foodName } safetyWarnings
+  haveCount requiredCount missing { foodId foodName } safetyWarnings ${planFitFields}
 } } }`;
 
 /** The top-ranked recipe the household's own kitchen can support. Every value comes from the server, nothing is estimated here. */
 export async function loadKitchenRecipePick(): Promise<{ pick: KitchenRecipePick | null }> {
-  const data = await kitchenRequest<{ recipeSuggestions: { nodes: KitchenRecipePick[] } }>(query);
+  const data = await kitchenRequest<{ recipeSuggestions: { nodes: KitchenRecipePick[] } }>(bloomRecipePickQuery);
   return { pick: data.recipeSuggestions.nodes[0] ?? null };
 }
 
@@ -63,6 +65,10 @@ export function RecipeRecommendationCard({ sample }: { sample?: KitchenRecipePic
   const hasWarnings = (pick?.safetyWarnings.length ?? 0) > 0;
   const required = Math.max(1, pick?.requiredCount ?? 1), have = Math.min(required, pick?.haveCount ?? 0);
   const missingCount = pick?.missing.length ?? 0;
+  // Why this recipe fits the plan: one short line, or nothing without a plan.
+  const fitCopy = eatingPlanMessages[language].planFit;
+  const fit = pick ? planFitLine(fitCopy, pick) : null;
+  const fitCaution = !!pick && planFitHasCaution(fitCopy, pick);
 
   return <View style={{ gap: 10 }}>
     <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, paddingHorizontal: 2 }}>
@@ -84,7 +90,10 @@ export function RecipeRecommendationCard({ sample }: { sample?: KitchenRecipePic
       </View>
 
       <View style={{ position: 'relative', flexShrink: 0, padding: 16, gap: 12, backgroundColor: palette.surface }}>
-        <AppText accessibilityRole="header" numberOfLines={2} style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: palette.text }}>{name}</AppText>
+        <View style={{ gap: 2 }}>
+          <AppText accessibilityRole="header" numberOfLines={2} style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: palette.text }}>{name}</AppText>
+          {fit ? <AppText variant="caption" numberOfLines={1} muted={fitCaution} style={fitCaution ? undefined : { color: palette.cobalt }}>{fit}</AppText> : null}
+        </View>
 
         {nutrition ? <View style={{ gap: 6 }}>
           <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8 }}>

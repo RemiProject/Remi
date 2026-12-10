@@ -898,6 +898,11 @@ model UserGoal {
   proteinTargetG Int?
   startedAt      DateTime  @default(now()) @db.Timestamptz(6)
   endedAt        DateTime? @db.Timestamptz(6)
+  /// How the targets were made. Calculated goals are checked (weight loss: >= 1,200 kcal, 300-500 kcal deficit).
+  targetSource      GoalTargetSource @default(MANUAL)
+  fiberTargetG      Int?
+  proteinPerKg      Decimal?         @db.Decimal(3, 2)
+  calorieAdjustment Int?
   User           User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([userId, startedAt(sort: Desc)], map: "UserGoal_history_ix")
@@ -928,6 +933,7 @@ model UserPreference {
   userId              String            @unique @db.Uuid
   preferredDifficulty RecipeDifficulty?
   maxPrepTimeMin      Int?
+  hideNutritionNumbers Boolean          @default(false)
   createdAt           DateTime          @default(now()) @db.Timestamptz(6)
   updatedAt           DateTime          @default(now()) @db.Timestamptz(6)
   User                User              @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -955,6 +961,13 @@ model UserProfile {
   birthDate     DateTime?      @db.Date
   gender        Gender?
   activityLevel ActivityLevel?
+  /// Consent to store and use body data; body data saved without it is never used.
+  bodyDataConsentAt      DateTime? @db.Timestamptz(6)
+  bodyDataConsentVersion Int?
+  /// An explicit adult self-declaration. Null means none was recorded.
+  selfConfirmedAdult      Boolean?
+  /// First local calendar year in which the recorded minor restriction has expired.
+  minorRestrictionEndsYear Int?
   createdAt     DateTime       @default(now()) @db.Timestamptz(6)
   updatedAt     DateTime       @default(now()) @db.Timestamptz(6)
   User          User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -1254,6 +1267,11 @@ enum GoalType {
   GAIN_MUSCLE
   MAINTAIN
   CUSTOM
+}
+
+enum GoalTargetSource {
+  CALCULATED
+  MANUAL
 }
 
 enum HealthConditionGroup {
