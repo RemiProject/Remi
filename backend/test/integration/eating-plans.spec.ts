@@ -331,6 +331,7 @@ describe('eating plans API', () => {
     expect(await rows(person.id, 'SELECT "birthDate"::text, "weightKg"::text, gender::text FROM "UserProfile" WHERE "userId" = $1')).toEqual([{ birthDate: '1990-01-01', weightKg: '80.00', gender: 'MALE' }]);
     expect(await rows(person.id, 'SELECT "weightKg"::text FROM "UserWeightLog" WHERE "userId" = $1')).toEqual([{ weightKg: '80.00' }]);
     const profile = await gql(PROFILE, {}, person.token);
+    expect(profile.errors).toBeUndefined();
     expect(profile.data!.myProfile).toMatchObject({ bodyDataConsented: true, profile: { birthYear: 1990, bodyDataConsentVersion: 1 }, goal: { targetSource: 'CALCULATED', fiberTargetG: saved.data!.saveEatingPlan.fiberTargetG } });
 
     const before = await snapshot(person.id);
@@ -362,6 +363,44 @@ describe('eating plans API', () => {
     expect((await gql(SAVE, { input: { preset: 'BALANCED', body: { ...body, birthYear: 1991 } } }, person.token)).errors).toBeUndefined();
     expect(await birthDate()).toBe('1991-01-01');
     expect((await gql(PROFILE, {}, person.token)).data!.myProfile.profile.birthYear).toBe(1991);
+  });
+
+  it('serves the eating-plan and Health profile queries without errors once a birth date, consent and a goal are saved', async () => {
+    // The data the dev account had: consent, a saved birth date (1 January of the year) and an active calculated goal,
+    // with no preference row. Dates come out of the jsonb profile query as strings, which DateTime cannot serialize.
+    const person = await signUp();
+    await gql('mutation{recordBodyDataConsent{bodyDataConsented}}', {}, person.token);
+    const saved = await gql(SAVE, { input: { preset: 'BALANCED', confirmedAdult: true,
+      body: { weightKg: '70', heightCm: '176', birthYear: 2006, sex: 'MALE', activityLevel: 'LIGHT' } } }, person.token);
+    expect(saved.errors).toBeUndefined();
+    expect(await rows(person.id, 'SELECT "birthDate"::text FROM "UserProfile" WHERE "userId" = $1')).toEqual([{ birthDate: '2006-01-01' }]);
+    expect(await rows(person.id, 'SELECT count(*)::int AS count FROM "UserPreference" WHERE "userId" = $1')).toEqual([{ count: 0 }]);
+
+    // Copies of the queries the mobile app sends (eatingPlanOperations.state and the Health screen).
+    const goalFields = 'goalType targetSource calorieTarget proteinTargetG fiberTargetG proteinPerKg calorieAdjustment startedAt';
+    const eatingPlanState = `query EatingPlanState { myProfile { bodyDataConsented profile { heightCm weightKg birthYear gender activityLevel } goal { ${goalFields} } preferences { hideNutritionNumbers } } }`;
+    const health = 'query Health($from: String!, $to: String!) { myProfile { dietaryPreferences profile { heightCm weightKg birthDate gender activityLevel } goal { goalType calorieTarget proteinTargetG targetWeightKg } allergies { foodId foodName severity } healthConditions { healthConditionId name status } } dailyNutrition(from: $from, to: $to) { date calories proteinG carbsG fatG mealCount isFinal } }';
+
+    const plan = await gql(eatingPlanState, {}, person.token);
+    expect(plan.errors).toBeUndefined();
+    expect(plan.data!.myProfile).toMatchObject({ bodyDataConsented: true, profile: { birthYear: 2006, gender: 'MALE', activityLevel: 'LIGHT' }, preferences: null,
+      goal: { goalType: 'MAINTAIN', targetSource: 'CALCULATED', calorieTarget: saved.data!.saveEatingPlan.calorieTarget } });
+    expect(Number.isNaN(Date.parse(plan.data!.myProfile.goal.startedAt))).toBe(false);
+
+    // The Health screen's request is household-scoped (dailyNutrition), as in the app.
+    const householdId = randomUUID();
+    await fixtures.query('INSERT INTO "Household" (id,name,timezone) VALUES ($1,\'Health Test\',\'UTC\')', [householdId]);
+    await fixtures.query('INSERT INTO "HouseholdMember" (id,"householdId","userId",role) VALUES ($1,$2,$3,\'OWNER\')', [randomUUID(), householdId, person.id]);
+    const today = new Date().toISOString().slice(0, 10);
+    const profile = await gql(health, { from: today, to: today }, person.token, householdId);
+    expect(profile.errors).toBeUndefined();
+    expect(profile.data!.myProfile.profile).toMatchObject({ birthDate: '2006-01-01T00:00:00.000Z', gender: 'MALE' });
+
+    // Every DateTime on the profile, including consent time, a target weight's goal dates and health conditions.
+    const dates = await gql('{myProfile{profile{birthDate bodyDataConsentAt} goal{startedAt endedAt} healthConditions{diagnosedAt}}}', {}, person.token);
+    expect(dates.errors).toBeUndefined();
+    expect(dates.data!.myProfile.goal.endedAt).toBeNull();
+    expect(Number.isNaN(Date.parse(dates.data!.myProfile.profile.bodyDataConsentAt))).toBe(false);
   });
 
   it('saves hideNutritionNumbers', async () => {

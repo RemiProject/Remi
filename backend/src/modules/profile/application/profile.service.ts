@@ -8,6 +8,7 @@ import { SafetyProfileLoader } from '@/modules/safety/application/safety-profile
 import { activeMinorRestriction, canWriteBodyValues, evaluateGoalEligibility } from '@/modules/profile/domain/profile-policy.js';
 import { isPlausibleBirthYear, WEIGHT_LOSS_FLOOR_KCAL } from '@/modules/profile/domain/eating-plan-targets.js';
 import { BODY_DATA_CONSENT_VERSION, consentRequired, loadState, lockProfileWrites, rememberAdultConfirmation } from './eating-plan.service.js';
+import { withProfileDates } from './profile-dates.js';
 
 export type GoalTypeValue = 'LOSE_WEIGHT' | 'GAIN_MUSCLE' | 'MAINTAIN' | 'CUSTOM';
 export type AllergySeverityValue = 'MILD' | 'MODERATE' | 'SEVERE' | 'LIFE_THREATENING';
@@ -60,7 +61,8 @@ export class ProfileService {
           'healthConditions', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', hc."id", 'healthConditionId', hc."healthConditionId", 'code', c."code", 'name', c."name", 'status', hc."status"::text, 'diagnosedAt', hc."diagnosedAt", 'notes', hc."notes")) FROM "UserHealthCondition" hc JOIN "HealthCondition" c ON c."id" = hc."healthConditionId" WHERE hc."userId" = ${userId}::uuid), '[]'::jsonb),
           'bodyDataConsented', COALESCE((SELECT p."bodyDataConsentAt" IS NOT NULL AND p."bodyDataConsentVersion" = ${BODY_DATA_CONSENT_VERSION} FROM "UserProfile" p WHERE p."userId" = ${userId}::uuid), false)
         ) AS data`;
-      const data = rows[0].data;
+      // jsonb returns dates as strings; DateTime fields need Date objects.
+      const data = withProfileDates(rows[0].data);
       data.allergies = data.allergies.map((row: any) => ({ ...row, notes: this.notes.decrypt(row.notes, 'UserAllergy', row.id, userId) }));
       data.healthConditions = data.healthConditions.map((row: any) => ({ ...row, notes: this.notes.decrypt(row.notes, 'UserHealthCondition', row.id, userId) }));
       return data;
