@@ -27,7 +27,7 @@ export interface EatingPlanCopy {
   issues: Record<Exclude<FieldIssue, 'BIRTH_YEAR_RANGE'>, string> & { BIRTH_YEAR_RANGE: (min: number, max: number) => string };
   listSeparator: string;
   /** Entry points from the Nutrition tab's Energy card. */
-  entry: { choose: string; change: string };
+  entry: { choose: string; change: string; noGoal: string };
   /** Deleting body data, on this screen and in Privacy & account. */
   deleteBodyData: { heading: string; intro: string; action: string; title: string; body: string; confirm: string; deleting: string; done: string; failed: string };
 }
@@ -80,7 +80,7 @@ const en: EatingPlanCopy = {
     BELOW_CALORIE_FLOOR: 'For weight loss, the daily calorie target must be at least 1,200 kcal.',
   },
   listSeparator: ', ',
-  entry: { choose: 'Choose an eating plan', change: 'Change plan' },
+  entry: { choose: 'Choose an eating plan', change: 'Change plan', noGoal: 'No calorie goal yet. Choose an eating plan to see a gauge.' },
   deleteBodyData: {
     heading: 'Body data',
     intro: 'Erase the body data Remi uses for eating plans. Your daily targets stay.',
@@ -142,7 +142,7 @@ const ar: EatingPlanCopy = {
     BELOW_CALORIE_FLOOR: 'لإنقاص الوزن، يجب ألا يقل هدف السعرات اليومي عن ١٢٠٠ سعرة حرارية.',
   },
   listSeparator: '، ',
-  entry: { choose: 'اختر خطة تغذية', change: 'تغيير الخطة' },
+  entry: { choose: 'اختر خطة تغذية', change: 'تغيير الخطة', noGoal: 'لا يوجد هدف للسعرات بعد. اختر خطة تغذية لرؤية المقياس.' },
   deleteBodyData: {
     heading: 'بيانات الجسم',
     intro: 'احذف بيانات الجسم التي يستخدمها ريمي لخطط التغذية. تبقى أهدافك اليومية كما هي.',

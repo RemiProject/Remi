@@ -4,6 +4,7 @@ import Svg, { Circle, G } from 'react-native-svg';
 import { AppText } from '@/components/ui/core';
 import { Icon } from '@/components/ui/icon';
 import type { Ring } from '@/domain/nutrition-rings';
+import { eatingPlanMessages } from '@/i18n/eating-plan';
 import { useLanguage } from '@/providers/language-provider';
 import { AppleIcon, FlameArt, MoonIcon, SunIcon, SunriseIcon, WaterDrop } from './bloom-art';
 import { BloomRings, BLOOM_RING_COLOR } from './bloom-rings';
@@ -111,6 +112,7 @@ export function EnergyCard({ calories, target, protein, carbs, fat, logged }: { 
   const t = (en: string, arabic: string) => ar ? arabic : en;
   const number = numberFormat(language);
   const progress = target ? calories / target : 0;
+  const entry = eatingPlanMessages[language].entry;
   return <View style={{ flex: 1, minWidth: 0, minHeight: 252, borderRadius: BLOOM_RADIUS.card, padding: 14, gap: 8, justifyContent: 'space-between', backgroundColor: palette.surfaceSoft }}>
     <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
       <AppText variant="caption" muted numberOfLines={1}>{t('Energy', 'الطاقة')}</AppText>
@@ -125,8 +127,16 @@ export function EnergyCard({ calories, target, protein, carbs, fat, logged }: { 
         </View>
       </View>
       <AppText variant="caption" muted numberOfLines={2} style={{ textAlign: 'center' }}>{logged ? t(`of ${number(target)} kcal goal`, `من هدف ${number(target)} kcal`) : t('Nothing logged yet', 'لم يُسجّل شيء بعد')}</AppText>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/eating-plan')} hitSlop={8}
+        style={({ pressed }) => ({ minHeight: 28, paddingHorizontal: 8, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+        <AppText variant="label" style={{ color: palette.cobalt, fontSize: 13 }}>{entry.change}</AppText>
+      </Pressable>
     </View> : <View style={{ gap: 6 }}>
-      <AppText variant="caption" muted>{t('No calorie goal yet. Set one in My Health to see a gauge.', 'لا يوجد هدف للسعرات بعد. حدّده في صحتي لرؤية المقياس.')}</AppText>
+      <AppText variant="caption" muted>{entry.noGoal}</AppText>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/eating-plan')}
+        style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 8, paddingVertical: 6, borderRadius: BLOOM_RADIUS.control, backgroundColor: palette.cobalt, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+        <AppText variant="label" numberOfLines={2} style={{ color: palette.onCobalt, fontSize: 14, fontWeight: '600', textAlign: 'center' }}>{entry.choose}</AppText>
+      </Pressable>
     </View>}
     {logged ? <View style={{ gap: 3, borderTopWidth: 1, borderTopColor: palette.hairline, paddingTop: 8 }}>
       <AppText variant="caption" numberOfLines={1} muted>{t('Protein', 'بروتين')} {number(Math.round(protein))} g</AppText>
