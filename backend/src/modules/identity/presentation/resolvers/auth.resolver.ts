@@ -1,6 +1,6 @@
 import { UseGuards } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { Args, Context, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Args, Context, Field, Mutation, ObjectType, Query, Resolver } from '@nestjs/graphql';
 import { Throttle } from '@nestjs/throttler';
 import { AUTH_THROTTLE } from '@/platform/graphql/throttle.js';
 import { GqlAuthGuard } from '@/platform/tenancy/gql-auth.guard.js';
@@ -35,6 +35,13 @@ import {
   VerifyPasswordResetCodeInput,
 } from '@/modules/identity/presentation/inputs/identity.inputs.js';
 import { AuthTokensType, MeType, PasswordResetTokenType, RegisterResultType } from '@/modules/identity/presentation/types/identity.types.js';
+import { GoogleSessionExchange } from '@/modules/identity/application/services/google-session-exchange.js';
+
+@ObjectType()
+class GoogleLoginChallenge {
+  @Field() challenge!: string;
+  @Field() nonce!: string;
+}
 
 /** Resolvers only translate GraphQL <-> commands/queries. No business logic here. */
 @Resolver()
@@ -42,7 +49,56 @@ export class AuthResolver {
   constructor(
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,
+    private readonly googleSessions: GoogleSessionExchange,
   ) {}
+
+  @Throttle(AUTH_THROTTLE)
+  @Mutation(() => GoogleLoginChallenge)
+  beginGoogleLogin() {
+    return this.googleSessions.issueLoginChallenge();
+  }
+
+  @Throttle(AUTH_THROTTLE)
+  @UseGuards(GqlAuthGuard)
+  @Mutation(() => GoogleLoginChallenge)
+  beginGoogleLink(@Ctx() ctx: RequestContext) {
+    return this.googleSessions.issueLoginChallenge(ctx.userId);
+  }
+
+  @UseGuards(GqlAuthGuard)
+  @Query(() => Boolean)
+  googleAccountLinked(@Ctx() ctx: RequestContext) {
+    return this.googleSessions.isLinked(ctx.userId);
+  }
+
+  @Throttle(AUTH_THROTTLE)
+  @UseGuards(GqlAuthGuard)
+  @Mutation(() => Boolean)
+  unlinkGoogleAccount(@Ctx() ctx: RequestContext, @Args('password') password: string) {
+    return this.googleSessions.unlink(ctx.userId, password);
+  }
+
+  @Throttle(AUTH_THROTTLE)
+  @UseGuards(GqlAuthGuard)
+  @Mutation(() => Boolean)
+  linkGoogleAccount(@Ctx() ctx: RequestContext, @Args('password') password: string,
+    @Args('idToken') idToken: string, @Args('challenge') challenge: string) {
+    return this.googleSessions.link(ctx.userId, password, idToken, challenge);
+  }
+
+  @Throttle(AUTH_THROTTLE)
+  @Mutation(() => AuthTokensType)
+  loginWithGoogle(@Args('idToken') idToken: string, @Args('challenge') challenge: string) {
+    return this.googleSessions.login(idToken, challenge);
+  }
+
+  @Throttle(AUTH_THROTTLE)
+  @Mutation(() => AuthTokensType)
+  registerWithGoogle(@Args('idToken') idToken: string, @Args('challenge') challenge: string,
+    @Args('name') name: string, @Args('username') username: string, @Args('phoneNumber') phoneNumber: string,
+    @Args('languageCode') languageCode: string, @Args('consent') consent: boolean) {
+    return this.googleSessions.register(idToken, challenge, { name, username, phoneNumber, languageCode, consent });
+  }
 
   @Throttle(AUTH_THROTTLE)
   @Mutation(() => RegisterResultType)

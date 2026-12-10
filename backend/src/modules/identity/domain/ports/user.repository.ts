@@ -8,7 +8,7 @@ export interface NewUser {
   phoneNumber: string;
   id: string;
   email: string;
-  passwordHash: string;
+  passwordHash: string | null;
   name: string;
   countryId: string;
   localeId: string;

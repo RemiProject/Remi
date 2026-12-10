@@ -704,6 +704,10 @@ type MoneyType {
 }
 
 type Mutation {
+  unlinkGoogleAccount(password: String!): Boolean!
+  beginGoogleLogin: GoogleLoginChallenge!
+  beginGoogleLink: GoogleLoginChallenge!
+  linkGoogleAccount(challenge: String!, idToken: String!, password: String!): Boolean!
   """Returns the id of the joined household"""
   acceptInvitation(input: TokenInput!): String!
   acceptRecommendation(id: String!): Boolean!
@@ -749,6 +753,8 @@ type Mutation {
   logHydration(input: LogHydrationInputType!): HydrationRecordType!
   logMeal(input: LogMealInputType!): MealLogResult!
   login(input: LoginInput!): AuthTokens!
+  loginWithGoogle(challenge: String!, idToken: String!): AuthTokens!
+  registerWithGoogle(challenge: String!, consent: Boolean!, idToken: String!, languageCode: String!, name: String!, phoneNumber: String!, username: String!): AuthTokens!
 
   """Revoke the session for the given refresh token (this device)."""
   logout(input: LogoutInput!): Boolean!
@@ -841,6 +847,11 @@ type Mutation {
   Public: exchanges a reset code from the email for a single-use resetPassword token valid for 10 minutes. Wrong, expired, used or malformed codes, unknown emails and locked accounts share one generic error.
   """
   verifyPasswordResetCode(input: VerifyPasswordResetCodeInput!): PasswordResetToken!
+}
+
+type GoogleLoginChallenge {
+  challenge: String!
+  nonce: String!
 }
 
 type MyHousehold {
@@ -1090,6 +1101,7 @@ type PurchaseReceiptType {
 }
 
 type Query {
+  googleAccountLinked: Boolean!
   """Profile details for the authenticated account."""
   accountProfile: Me!
   cookbookImages: [Image!]!

@@ -18,12 +18,15 @@ let prisma: PrismaService;
 let app: INestApplication;
 let apiUrl: string;
 let databaseCreated = false;
+const originalThrottleLimit = process.env.THROTTLE_AUTH_LIMIT;
 
 type GqlResult = { data?: Record<string, any>; errors?: Array<{ message: string; extensions: { code: string } }> };
 
 const errorCode = (r: GqlResult) => r.errors?.[0]?.extensions.code;
 
 beforeAll(async () => {
+  // All disposable test accounts share one loopback address.
+  process.env.THROTTLE_AUTH_LIMIT = '1000';
   const source = process.env.DATABASE_URL_MIGRATOR || process.env.DATABASE_URL;
   if (!source || process.env.NODE_ENV === 'production') throw new Error('Local migration credentials are required for the disposable integration database.');
   const url = new URL(source);
@@ -52,6 +55,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  if (originalThrottleLimit === undefined) delete process.env.THROTTLE_AUTH_LIMIT;
+  else process.env.THROTTLE_AUTH_LIMIT = originalThrottleLimit;
   await app?.close(); await prisma?.$disconnect(); await fixtures?.end();
   if (databaseCreated) await admin.query(`DROP DATABASE "${databaseName}"`);
   await admin?.end();
@@ -73,6 +78,66 @@ async function account() {
 
 const log = (token: string, amountMl: number, drankAt: string, idempotencyKey: string) => gql('mutation($input:LogHydrationInputType!){logHydration(input:$input){id amountMl drankAt}}', { input: { amountMl, drankAt, idempotencyKey } }, token);
 const preference = (token: string, input: Record<string, unknown>) => gql('mutation($input:SetHydrationPreferenceInputType!){setHydrationPreference(input:$input){targetMl defaultAmountMl}}', { input }, token);
+
+it('registers a passwordless Google account once and prevents email-only linking', async () => {
+  const { GoogleIdTokenVerifier } = await import('../../dist/modules/identity/infrastructure/google-id-token-verifier.js');
+  const { vi } = await import('vitest');
+  const suffix = randomBytes(6).toString('hex');
+  const email = `${suffix}@gmail.com`;
+  const verify = vi.spyOn(GoogleIdTokenVerifier.prototype, 'verify').mockResolvedValue({
+    subject: suffix, email, name: null, authoritativeEmail: true, expiresAt: new Date(Date.now() + 300_000),
+  });
+  try {
+    const begin = async () => (await gql('mutation{beginGoogleLogin{challenge nonce}}')).data!.beginGoogleLogin.challenge;
+    const mutation = 'mutation($challenge:String!,$username:String!){registerWithGoogle(challenge:$challenge,idToken:"mock-provider-token",name:"Test User",username:$username,phoneNumber:"+201012345678",languageCode:"en",consent:true){accessToken}}';
+    const username = `google_${suffix}`;
+    const challenge = await begin();
+    const simultaneous = await Promise.all([gql(mutation, { challenge, username }), gql(mutation, { challenge, username })]);
+    expect(simultaneous.filter(result => result.data?.registerWithGoogle?.accessToken)).toHaveLength(1);
+    const { rows } = await fixtures.query('SELECT id, "passwordHash" FROM "User" WHERE email = $1', [email]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].passwordHash).toBeNull();
+    verify.mockResolvedValueOnce({ subject: 'foreign-subject', email, name: null, authoritativeEmail: true, expiresAt: new Date(Date.now() + 300_000) });
+    expect(errorCode(await gql(mutation, { challenge: await begin(), username: `other_${suffix}` }))).toBe('GOOGLE_REGISTRATION_CONFLICT');
+    const login = await gql('mutation($challenge:String!){loginWithGoogle(idToken:"mock-provider-token",challenge:$challenge){accessToken}}', { challenge: await begin() });
+    expect(login.data?.loginWithGoogle?.accessToken).toBeTruthy();
+    const unlink = (token: string) => gql('mutation($password:String!){unlinkGoogleAccount(password:$password)}', { password }, token);
+    expect(errorCode(await unlink(login.data!.loginWithGoogle.accessToken))).toBe('LAST_AUTH_METHOD');
+    const owner = await account();
+    const ownerChallenge = (await gql('mutation{beginGoogleLink{challenge}}', {}, owner.token)).data!.beginGoogleLink.challenge;
+    const link = (token: string, suppliedPassword: string) => gql(
+      'mutation($challenge:String!,$password:String!){linkGoogleAccount(challenge:$challenge,idToken:"mock-provider-token",password:$password)}',
+      { challenge: ownerChallenge, password: suppliedPassword }, token,
+    );
+    const other = await account();
+    expect(errorCode(await link(other.token, password))).toBe('INVALID_GOOGLE_CHALLENGE');
+    expect(errorCode(await link(owner.token, 'incorrect'))).toBe('INVALID_CREDENTIALS');
+    verify.mockResolvedValueOnce({ subject: 'new-' + suffix, email, name: null, authoritativeEmail: true, expiresAt: new Date(Date.now() + 300_000) });
+    expect((await link(owner.token, password)).data?.linkGoogleAccount).toBe(true);
+    expect((await gql('{googleAccountLinked}', {}, owner.token)).data?.googleAccountLinked).toBe(true);
+    expect((await gql('{googleAccountLinked}', {}, other.token)).data?.googleAccountLinked).toBe(false);
+    expect((await unlink(owner.token)).data?.unlinkGoogleAccount).toBe(true);
+    expect((await gql('{googleAccountLinked}', {}, owner.token)).data?.googleAccountLinked).toBe(false);
+  } finally { verify.mockRestore(); }
+});
+
+it('allows one concurrent Google challenge claim and only permits deletion after expiry', async () => {
+  const digest = randomBytes(32).toString('hex');
+  const expired = randomBytes(32).toString('hex');
+  const subject = 'google-integration-subject';
+  await fixtures.query('INSERT INTO "GoogleTokenExchange" ("digest", "subject", "expiresAt") VALUES ($1, $2, now() - interval \'1 second\')', [expired, subject]);
+  const claim = () => prisma.$transaction(async tx => {
+    await tx.$executeRaw`SELECT set_config('app.google_subject', ${subject}, true)`;
+    return tx.$executeRaw`
+      INSERT INTO "GoogleTokenExchange" ("digest", "subject", "expiresAt")
+      VALUES (${digest}, ${subject}, now() + interval '5 minutes') ON CONFLICT DO NOTHING
+    `;
+  });
+  expect((await Promise.all([claim(), claim()])).sort()).toEqual([0, 1]);
+  expect(await prisma.$executeRaw`DELETE FROM "GoogleTokenExchange" WHERE "expiresAt" <= now()`).toBe(1);
+  const { rows } = await fixtures.query('SELECT "digest" FROM "GoogleTokenExchange" WHERE "digest" IN ($1, $2)', [digest, expired]);
+  expect(rows).toEqual([{ digest }]);
+});
 
 it('persists shopping quantity edits, rejects foreign and invalid edits, and accepts status-only updates', async () => {
   const owner = await account();
