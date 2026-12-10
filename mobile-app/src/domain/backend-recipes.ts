@@ -1,5 +1,6 @@
 import type { BackendUnit, Decimal } from './backend-inventory';
 import type { RecipeNutrition } from './nutrition';
+import type { PlanFit } from './plan-fit';
 
 export interface RecipeFood { foodId: string; foodName: string; arabicName?: string }
 export interface RecipeSummary {
@@ -8,7 +9,7 @@ export interface RecipeSummary {
   cuisineId: string | null; cuisineName: string | null;
   nutrition?: RecipeNutrition | null;
 }
-export interface RecipeSuggestion {
+export interface RecipeSuggestion extends PlanFit {
   recipe: RecipeSummary; coverageRatio: number; haveCount: number; requiredCount: number; safetyWarnings: string[];
   missing: RecipeFood[]; expired: RecipeFood[];
   short: (Pick<RecipeFood, 'foodId'> & { missingAmount: Decimal; unit: BackendUnit })[];

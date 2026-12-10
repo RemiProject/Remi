@@ -44,15 +44,15 @@ export function RecipeArt({ id, name, width, height, radius = radii.card, uri }:
   </View>;
 }
 
-export function RecipeCard({ id, name, time, caption, energy, note, details = [], extra, textDir, width, image, onPress }: {
-  id: string; name: string; image?: string | null; time: string | null; caption?: string; energy?: string | null; note?: string | null; details?: (string | null | undefined)[]; extra?: React.ReactNode; textDir?: 'rtl' | 'ltr'; width: number; onPress: () => void;
+export function RecipeCard({ id, name, time, caption, energy, fit, note, details = [], extra, textDir, width, image, onPress }: {
+  id: string; name: string; image?: string | null; time: string | null; caption?: string; energy?: string | null; fit?: string | null; note?: string | null; details?: (string | null | undefined)[]; extra?: React.ReactNode; textDir?: 'rtl' | 'ltr'; width: number; onPress: () => void;
 }) {  const { colors } = useRemyTheme(); const reduced = useReducedMotion();
   const { language } = useLanguage();
   const title = recipeName(name, language);
   // Press feedback on press-in, as a CSS transition: twice per tap, never per frame.
   const [pressed, setPressed] = useState(false);
   // The original card: the photo is the card's top, with a white time pill on it; the name and one caption sit below.
-  return <Pressable accessibilityRole="button" accessibilityLabel={[title, time, caption && catalogLabel(caption, language), energy, ...details, note].filter(Boolean).join('. ')} onPress={onPress}
+  return <Pressable accessibilityRole="button" accessibilityLabel={[title, time, caption && catalogLabel(caption, language), energy, fit, ...details, note].filter(Boolean).join('. ')} onPress={onPress}
     onPressIn={() => setPressed(true)} onPressOut={() => setPressed(false)} pressRetentionOffset={16} style={{ width }}>
     <Animated.View style={{ gap: 8, transform: [{ scale: pressed && !reduced ? 0.97 : 1 }], transitionProperty: 'transform', transitionDuration: '120ms', transitionTimingFunction: EASE_OUT }}>
     <View>
@@ -64,6 +64,8 @@ export function RecipeCard({ id, name, time, caption, energy, note, details = []
     <View style={{ gap: 2 }}>
       <AppText variant="label" numberOfLines={2} dir={title === name ? 'ltr' : 'rtl'}>{title}</AppText>
       {(caption || energy) && <AppText variant="caption" muted numberOfLines={1} dir={textDir}>{[caption && catalogLabel(caption, language), energy].filter(Boolean).join(' · ')}</AppText>}
+      {/* Why a suggestion fits the eating plan: always one line, truncated. */}
+      {fit && <AppText variant="caption" numberOfLines={1} dir={textDir} style={{ color: colors.accentText }}>{fit}</AppText>}
       {details.filter(Boolean).map(line => <AppText key={line} variant="caption" muted numberOfLines={2} dir={textDir}>{line}</AppText>)}
       {note && <AppText variant="caption" numberOfLines={2} dir={textDir} style={{ color: colors.accentText }}>{note}</AppText>}
       {extra}

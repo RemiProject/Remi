@@ -1,4 +1,5 @@
 import type { ActivityLevel, BodyField, EatingPlanPreset, FieldIssue, ManualReason, Sex } from '../domain/eating-plan';
+import type { PlanFitCaution, PlanFitReason } from '../domain/plan-fit';
 
 /** Arabic copy writes numbers with Arabic-Indic digits (٠-٩). */
 export function arabicDigits(value: number | string): string {
@@ -32,6 +33,8 @@ export interface EatingPlanCopy {
   /** The "hide nutrition numbers" switch on this screen, and what Nutrition and recipes show instead of numbers. */
   hideNumbers: { label: string; hint: string; failed: string };
   hidden: { ringClosed: string; ringOpen: string; towardGoal: string; goal: string; recipeShare: string };
+  /** Why a suggested recipe fits the plan: one short line on suggestion cards. */
+  planFit: { reasons: Record<PlanFitReason, string>; cautions: Record<PlanFitCaution, string> };
   deleteBodyData: { heading: string; intro: string; action: string; title: string; body: string; confirm: string; deleting: string; done: string; failed: string };
 }
 
@@ -88,6 +91,10 @@ const en: EatingPlanCopy = {
     label: 'Hide nutrition numbers',
     hint: 'Rings and progress stay. The calorie and gram numbers shown against your targets are hidden; your food diary is unchanged.',
     failed: 'Could not change this setting. Try again.',
+  },
+  planFit: {
+    reasons: { HIGH_PROTEIN: 'High protein', FITS_MEAL: 'Fits your meal', HIGH_FIBRE: 'High fibre', LIGHT: 'Light' },
+    cautions: { LARGE_PORTION: 'Large portion', LOW_PROTEIN: 'Low protein' },
   },
   hidden: { ringClosed: 'Ring closed', ringOpen: 'In progress', towardGoal: 'Toward your daily goal', goal: 'Goal', recipeShare: 'Share of your daily calorie goal' },
   deleteBodyData: {
@@ -156,6 +163,10 @@ const ar: EatingPlanCopy = {
     label: 'إخفاء أرقام التغذية',
     hint: 'تبقى الحلقات ومؤشرات التقدّم. تُخفى أرقام السعرات والجرامات المعروضة مقارنةً بأهدافك، ولا يتغيّر سجل طعامك.',
     failed: 'تعذّر تغيير هذا الإعداد. يُرجى المحاولة مرة أخرى.',
+  },
+  planFit: {
+    reasons: { HIGH_PROTEIN: 'بروتين عالٍ', FITS_MEAL: 'تناسب وجبتك', HIGH_FIBRE: 'ألياف عالية', LIGHT: 'خفيفة' },
+    cautions: { LARGE_PORTION: 'حصة كبيرة', LOW_PROTEIN: 'بروتين منخفض' },
   },
   hidden: { ringClosed: 'اكتملت الحلقة', ringOpen: 'قيد التقدّم', towardGoal: 'نحو هدفك اليومي', goal: 'الهدف', recipeShare: 'نسبة من هدف السعرات اليومي' },
   deleteBodyData: {

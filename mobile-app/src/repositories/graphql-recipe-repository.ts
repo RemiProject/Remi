@@ -7,6 +7,7 @@ import type { createAuthService } from '../services/auth-service';
 import { isBackendInventoryEnabled } from '../services/inventory-feature';
 import { loadCachedCatalogArabicNames } from '../services/inventory-catalog-names';
 import { nutritionFields } from '../domain/nutrition';
+import { planFitFields } from '../domain/plan-fit';
 
 type Auth = Pick<ReturnType<typeof createAuthService>, 'authenticatedGraphql' | 'getIdentityContext' | 'getIdentityRevision'>;
 const summary = `id name description servings prepTimeMin cookTimeMin difficulty cuisineId cuisineName ${nutritionFields}`;
@@ -17,7 +18,7 @@ export const recipeReadOperations = {
     nodes { recipe { ${summary} } coverageRatio haveCount requiredCount safetyWarnings
       missing { foodId foodName } expired { foodId foodName } short { foodId missingAmount unit }
       unknown { foodId } assumedStaples { foodId } optional { foodId status availableAmount }
-      expiringSoon { foodId foodName expiryDay } }
+      expiringSoon { foodId foodName expiryDay } ${planFitFields} }
     hasNextPage endCursor totalCount } }`,
   get: `query Recipe($id:ID!) { recipe(id:$id) { ${summary}
     ingredients { id foodId foodName quantity unit optional }

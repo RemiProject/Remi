@@ -377,6 +377,7 @@ function ui() {
     '@/i18n/backend-recipes': { backendRecipeMessages: messages }, '@/i18n/cooking': { cookingMessages }, '@/i18n/cooked-it': { cookedItMessages }, '@/utils/backend-recipe-view': view,
   };
   mocks['@/domain/cooked-it'] = require('../src/domain/cooked-it.ts');
+  mocks['@/domain/plan-fit'] = require('../src/domain/plan-fit.ts'); mocks['@/i18n/eating-plan'] = require('../src/i18n/eating-plan.ts');
   mocks['@/data/cookbook-content'] = { getCookbookContent: () => undefined };
   mocks['@/data/food-images'] = { recipeImages: {} };
   mocks['@/components/recipe-card'] = recipeCardModule(mocks);
@@ -694,4 +695,21 @@ test('recipes provider masks account/household changes before effects and flag o
   householdRevision--; revision++; assert.equal(hooks.useBackendRecipes().nodes.length, 0);
   auth = { ...auth, user: null }; assert.equal(hooks.useBackendRecipes().status, 'signed-out');
   enabled = false; assert.equal(hooks.BackendRecipesProvider({ children: 'unchanged' }), 'unchanged');
+});
+
+test('suggestion cards show why a recipe fits the plan on one line, and nothing without a plan', () => {
+  const screen = ui();
+  const lines = { en: 'High protein · Fits your meal · Large portion', ar: 'بروتين عالٍ · تناسب وجبتك · حصة كبيرة' };
+  for (const language of ['en', 'ar']) {
+    screen.language(language);
+    screen.set({ nodes: [suggestion('one', { planFitBand: 'GREAT', planFitReasons: ['HIGH_PROTEIN', 'FITS_MEAL'], planFitCautions: ['LARGE_PORTION'] })] });
+    const shown = nodes(screen.render(), 'AppText').filter(n => n.props.children === lines[language]);
+    assert.equal(shown.length, 1, language);
+    assert.equal(shown[0].props.numberOfLines, 1);
+    for (const planFitBand of ['UNKNOWN', null]) {
+      screen.set({ nodes: [suggestion('one', { planFitBand, planFitReasons: ['HIGH_PROTEIN'], planFitCautions: ['LARGE_PORTION'] })] });
+      const texts = nodes(screen.render(), 'AppText').map(n => n.props.children);
+      assert.ok(!texts.some(text => typeof text === 'string' && /High protein|بروتين عالٍ|Large portion|حصة كبيرة/.test(text)), `${language} ${planFitBand}`);
+    }
+  }
 });
