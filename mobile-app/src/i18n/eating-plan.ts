@@ -13,6 +13,7 @@ export interface EatingPlanCopy {
   sex: Record<Sex, string>;
   activity: Record<ActivityLevel, string>;
   calorieTargetLabel: string; proteinTargetLabel: string;
+  modes: { calculate: string; manual: string };
   figures: { calorieTarget: string; proteinTargetG: string; fiberTargetG: string; needsKcal: string; kcal: string; grams: string };
   actions: { preview: string; save: string; saved: string; agree: string; skipToManual: string; enterManually: string; confirmAdult: string; cancel: string };
   confirmAdult: { title: string; body: string };
@@ -39,6 +40,7 @@ const en: EatingPlanCopy = {
   fields: { weightKg: 'Weight (kg)', heightCm: 'Height (cm)', birthYear: 'Birth year', sex: 'Sex', activityLevel: 'Activity level' },
   sex: { MALE: 'Male', FEMALE: 'Female', OTHER: 'Other', PREFER_NOT_TO_SAY: 'Prefer not to say' },
   activity: { SEDENTARY: 'Mostly sitting', LIGHT: 'Lightly active', MODERATE: 'Moderately active', ACTIVE: 'Active', VERY_ACTIVE: 'Very active' },
+  modes: { calculate: 'Calculate from my body data', manual: 'Enter targets myself' },
   calorieTargetLabel: 'Daily calorie target',
   proteinTargetLabel: 'Daily protein target, g',
   figures: { calorieTarget: 'Daily calories', proteinTargetG: 'Protein', fiberTargetG: 'Fibre', needsKcal: 'Estimated needs', kcal: 'kcal', grams: 'g' },
@@ -88,6 +90,7 @@ const ar: EatingPlanCopy = {
   fields: { weightKg: 'الوزن (كجم)', heightCm: 'الطول (سم)', birthYear: 'سنة الميلاد', sex: 'الجنس', activityLevel: 'مستوى النشاط' },
   sex: { MALE: 'ذكر', FEMALE: 'أنثى', OTHER: 'آخر', PREFER_NOT_TO_SAY: 'أفضّل عدم الإجابة' },
   activity: { SEDENTARY: 'الجلوس معظم الوقت', LIGHT: 'نشاط خفيف', MODERATE: 'نشاط معتدل', ACTIVE: 'نشيط', VERY_ACTIVE: 'نشيط جدًا' },
+  modes: { calculate: 'الحساب من بيانات جسمي', manual: 'إدخال الأهداف بنفسي' },
   calorieTargetLabel: 'هدف السعرات اليومي',
   proteinTargetLabel: 'هدف البروتين اليومي، جم',
   figures: { calorieTarget: 'السعرات اليومية', proteinTargetG: 'البروتين', fiberTargetG: 'الألياف', needsKcal: 'الاحتياج المقدّر', kcal: 'سعرة', grams: 'جم' },

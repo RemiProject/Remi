@@ -141,7 +141,10 @@ function HealthContent({ embedded }: { embedded: boolean }) {
           <FormField label={copy('Daily protein target, g (optional)', 'هدف البروتين اليومي، جم (اختياري)')} value={protein} onChangeText={setProtein} keyboardType="number-pad" />
           <Button label={copy('Save goals', 'حفظ الأهداف')} disabled={action.busy} onPress={() => { void action.run(() => saveGoals(), saved => saved === false ? null : copy('Goals saved.', 'حُفظت الأهداف.')); }} />
           <Button label={copy('Cancel', 'إلغاء')} variant="text" onPress={() => setEditingGoals(false)} />
-        </> : <Button label={copy('Edit goals', 'تعديل الأهداف')} variant="secondary" onPress={editGoals} />}
+        </> : <>
+          <Button label={copy('Edit goals', 'تعديل الأهداف')} variant="secondary" onPress={editGoals} />
+          <Button label={copy('Open eating plan', 'فتح خطة التغذية')} variant="text" onPress={() => router.push('/eating-plan')} />
+        </>}
       </Group>
 
       <Group title={copy('Hydration target & default serving', 'هدف الترطيب وحجم الكوب الافتراضي')} caption={copy('Leave the target blank for no daily target. Log water on the Hydration screen.', 'اترك الهدف فارغاً إن لم ترغب في هدف يومي. سجّل الماء من شاشة الترطيب.')}>
