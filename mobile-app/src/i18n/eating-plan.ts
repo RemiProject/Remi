@@ -26,6 +26,8 @@ export interface EatingPlanCopy {
   error: string;
   issues: Record<Exclude<FieldIssue, 'BIRTH_YEAR_RANGE'>, string> & { BIRTH_YEAR_RANGE: (min: number, max: number) => string };
   listSeparator: string;
+  /** Entry points from the Nutrition tab's Energy card. */
+  entry: { choose: string; change: string };
 }
 
 const en: EatingPlanCopy = {
@@ -76,6 +78,7 @@ const en: EatingPlanCopy = {
     BELOW_CALORIE_FLOOR: 'For weight loss, the daily calorie target must be at least 1,200 kcal.',
   },
   listSeparator: ', ',
+  entry: { choose: 'Choose an eating plan', change: 'Change plan' },
 };
 
 const ar: EatingPlanCopy = {
@@ -126,6 +129,7 @@ const ar: EatingPlanCopy = {
     BELOW_CALORIE_FLOOR: 'لإنقاص الوزن، يجب ألا يقل هدف السعرات اليومي عن ١٢٠٠ سعرة حرارية.',
   },
   listSeparator: '، ',
+  entry: { choose: 'اختر خطة تغذية', change: 'تغيير الخطة' },
 };
 
 export const eatingPlanMessages: Readonly<Record<'en' | 'ar', EatingPlanCopy>> = { en, ar };

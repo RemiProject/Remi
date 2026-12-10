@@ -187,7 +187,7 @@ test('Settings selector persists English-Arabic-English and updates More, featur
  for (const file of ['./assistant-screen','./leftovers-screen','./contact-screen','./intake-photos-screen']) mocks[file]={__esModule:true,default:file};
  mocks['./connected-remi-device-screen']={ConnectedRemiDeviceScreen:'ConnectedRemiDeviceScreen'};
  mocks['@/screens/connected-health-screen']={ConnectedHealthScreen:'ConnectedHealthScreen'};
- const More=load('src/screens/more-screen.tsx').default,Preview=load('src/screens/feature-preview-screen.tsx').default,Health=load('src/app/(tabs)/health.tsx').default,Tabs=load('src/app/(tabs)/_layout.tsx').default;
+ const More=load('src/screens/more-screen.tsx').default,Preview=load('src/screens/feature-preview-screen.tsx').default,Health=load('src/app/health.tsx').default,Tabs=load('src/app/(tabs)/_layout.tsx').default;
  function nodes(tree){if(Array.isArray(tree))return tree.flatMap(nodes);if(!tree||typeof tree!=='object')return [];return [tree,...nodes(tree.props?.children)];}
  for(const language of ['en','ar','en']){
   const controls=nodes(mocks['@/components/language-controls'].LanguageControls());controls.find(node=>node.type==='Segmented').props.onChange(language);await tick();assert.equal(preference.data.get('remi.cookbook.preferences.language'),language);assert.equal(preference.render().language,language);

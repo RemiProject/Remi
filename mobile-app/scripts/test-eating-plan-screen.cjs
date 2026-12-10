@@ -119,3 +119,16 @@ test('a saved manual plan opens in manual mode with its targets filled in', () =
   assert.match(screen, /const manual = editedManual \?\? initial\.manual;/);
   assert.match(screen, /body: changedBodyFields\(body, data\?\.profile \?\? null\)/);
 });
+
+test('the Nutrition Energy card leads to the eating plan: Choose with no goal, Change plan with one', () => {
+  const nutrition = fs.readFileSync('src/screens/nutrition-screen.tsx', 'utf8');
+  const energy = nutrition.slice(nutrition.indexOf("<RetroWindow title={c('Energy', 'الطاقة')}"), nutrition.indexOf("<RetroWindow title={c('Macros'"));
+  assert.ok(energy.length > 0, 'found the Energy card');
+  // With a goal: a small text button after the goal bar. Without one: a primary button (no variant) in its place.
+  assert.match(energy, /<Button label=\{eatingPlanMessages\[language\]\.entry\.change\} variant="text" onPress=\{\(\) => router\.push\('\/eating-plan'\)\} \/><\/View>\n\s*: <Button label=\{eatingPlanMessages\[language\]\.entry\.choose\} onPress=\{\(\) => router\.push\('\/eating-plan'\)\} \/>\}/);
+  assert.doesNotMatch(energy, /router\.push\('\/health'\)/, 'the Energy card no longer sends people to My Health for a goal');
+  assert.match(fs.readFileSync('src/screens/connected-health-screen.tsx', 'utf8'), /copy\('Open eating plan', 'فتح خطة التغذية'\)[^\n]*router\.push\('\/eating-plan'\)/);
+  const { en, ar } = eatingPlanMessages;
+  assert.deepEqual(en.entry, { choose: 'Choose an eating plan', change: 'Change plan' });
+  assert.deepEqual(ar.entry, { choose: 'اختر خطة تغذية', change: 'تغيير الخطة' });
+});
