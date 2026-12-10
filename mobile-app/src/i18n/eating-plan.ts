@@ -28,6 +28,8 @@ export interface EatingPlanCopy {
   listSeparator: string;
   /** Entry points from the Nutrition tab's Energy card. */
   entry: { choose: string; change: string };
+  /** Deleting body data, on this screen and in Privacy & account. */
+  deleteBodyData: { heading: string; intro: string; action: string; title: string; body: string; confirm: string; deleting: string; done: string; failed: string };
 }
 
 const en: EatingPlanCopy = {
@@ -79,6 +81,17 @@ const en: EatingPlanCopy = {
   },
   listSeparator: ', ',
   entry: { choose: 'Choose an eating plan', change: 'Change plan' },
+  deleteBodyData: {
+    heading: 'Body data',
+    intro: 'Erase the body data Remi uses for eating plans. Your daily targets stay.',
+    action: 'Delete my body data',
+    title: 'Delete your body data?',
+    body: 'Remi will erase your height, weight, birth year, sex, activity level, weight history and target weight, and your consent to store body data. Your daily calorie and protein targets stay, as targets you typed in. This cannot be undone.',
+    confirm: 'Delete body data',
+    deleting: 'Deleting…',
+    done: 'Your body data was deleted. Your daily targets are kept.',
+    failed: 'Could not delete your body data. Try again.',
+  },
 };
 
 const ar: EatingPlanCopy = {
@@ -130,6 +143,17 @@ const ar: EatingPlanCopy = {
   },
   listSeparator: '، ',
   entry: { choose: 'اختر خطة تغذية', change: 'تغيير الخطة' },
+  deleteBodyData: {
+    heading: 'بيانات الجسم',
+    intro: 'احذف بيانات الجسم التي يستخدمها ريمي لخطط التغذية. تبقى أهدافك اليومية كما هي.',
+    action: 'حذف بيانات جسمي',
+    title: 'هل تريد حذف بيانات جسمك؟',
+    body: 'سيحذف ريمي طولك ووزنك وسنة ميلادك وجنسك ومستوى نشاطك وسجل وزنك ووزنك المستهدف، وموافقتك على تخزين بيانات الجسم. وتبقى أهدافك اليومية من السعرات والبروتين بوصفها أهدافًا أدخلتها بنفسك. لا يمكن التراجع عن ذلك.',
+    confirm: 'حذف بيانات الجسم',
+    deleting: 'جارٍ الحذف…',
+    done: 'حُذفت بيانات جسمك، وبقيت أهدافك اليومية كما هي.',
+    failed: 'تعذّر حذف بيانات جسمك. يُرجى المحاولة مرة أخرى.',
+  },
 };
 
 export const eatingPlanMessages: Readonly<Record<'en' | 'ar', EatingPlanCopy>> = { en, ar };

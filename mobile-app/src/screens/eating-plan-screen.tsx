@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { AppText, Button, Card, Chip, uiStyles } from '@/components/ui/core';
 import { FieldGroup, FormField } from '@/components/ui/form-field';
+import { DeleteBodyData } from '@/components/delete-body-data';
 import { forgetNutritionGoal } from '@/components/nutrition-panel';
 import {
   ACTIVITY_LEVELS, EATING_PLAN_PRESETS, SEX_OPTIONS, birthYearRange, stepFromError, stepFromPreview,
@@ -37,6 +38,7 @@ function EatingPlanContent() {
   const [shown, setShown] = useState<Shown>(null);
   const [issues, setIssues] = useState<FieldIssues>({});
   const [saved, setSaved] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const data = state.data;
   const preset = chosenPreset ?? presetForGoal(data?.goal?.goalType);
@@ -49,7 +51,7 @@ function EatingPlanContent() {
   const body = editedBody ?? (consented ? bodyFormFromProfile(data?.profile ?? null) : bodyFormFromProfile(null));
   const years = birthYearRange(new Date().getFullYear());
   const step = shown?.step ?? null;
-  const busy = action.busy;
+  const busy = action.busy || deleting;
 
   /** Any change to the plan or the form hides the last answer: preview again before saving. */
   const changed = () => { setShown(null); setSaved(false); action.clear(); };
@@ -87,6 +89,12 @@ function EatingPlanContent() {
     await preview({ consent: true });
   };
   const toManual = () => { setMode('manual'); setIssues({}); setShown(null); };
+  /** After deleting body data: forget the local form and consent, reload, and ask for consent again (an adults-only answer stays). */
+  const afterDeletion = async () => {
+    setConsentGiven(false); setEditedBody(null); setIssues({}); setSaved(false); setMode('calculate'); action.clear();
+    await state.reload();
+    setShown(current => current?.step.kind === 'ADULTS_ONLY' ? current : { step: { kind: 'CONSENT' }, input: null });
+  };
 
   const run = (task: () => Promise<unknown>) => { void action.run(task, result => typeof result === 'string' ? result : null); };
   const issueText = (field: keyof FieldIssues) => { const issue = issues[field]; return issue ? issueMessage(t, issue, years) : undefined; };
@@ -138,6 +146,9 @@ function EatingPlanContent() {
           : step?.kind !== 'CONFIRM_ADULT' && step?.kind !== 'CONSENT' && <Button label={t.actions.preview} variant={saved ? 'secondary' : 'primary'} disabled={busy} onPress={() => run(preview)} />}
         <Feedback message={action.message} />
       </>}
+
+      {/* Only with consent on record; the confirmation card says what is erased before anything is sent. */}
+      <DeleteBodyData available={consented} disabled={action.busy} onRunning={setDeleting} onDeleted={afterDeletion} />
     </>}
   </ConnectedScreen>;
 }

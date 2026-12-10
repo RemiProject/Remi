@@ -66,7 +66,7 @@ test('the /eating-plan route is registered and reachable from Health', () => {
   assert.match(fs.readFileSync('scripts/test-audit-regressions.cjs', 'utf8'), /'src\/app\/eating-plan\.tsx'/);
 });
 
-test('the screen uses only the 4b modules for plans, blocks double saves, and has no body-data deletion yet', () => {
+test('the screen uses only the 4b modules for plans, blocks double saves, and never calls deleteBodyData itself', () => {
   const screen = fs.readFileSync('src/screens/eating-plan-screen.tsx', 'utf8');
   assert.match(screen, /from '@\/services\/eating-plan-api'/);
   assert.match(screen, /from '@\/domain\/eating-plan'/);
