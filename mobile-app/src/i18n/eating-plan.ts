@@ -31,6 +31,8 @@ export interface EatingPlanCopy {
   entry: { choose: string; change: string; noGoal: string };
   /** Deleting body data, on this screen and in Privacy & account. */
   /** The "hide nutrition numbers" switch on this screen, and what Nutrition and recipes show instead of numbers. */
+  /** The "Your plan" card on the Nutrition Today view. */
+  planCard: { eyebrow: string; yourTargets: string; notSet: string; change: string; chooseTitle: string; chooseBody: string; chooseAction: string };
   hideNumbers: { label: string; hint: string; failed: string };
   hidden: { ringClosed: string; ringOpen: string; towardGoal: string; goal: string; recipeShare: string };
   /** Why a suggested recipe fits the plan: one short line on suggestion cards. */
@@ -86,7 +88,13 @@ const en: EatingPlanCopy = {
     BELOW_CALORIE_FLOOR: 'For weight loss, the daily calorie target must be at least 1,200 kcal.',
   },
   listSeparator: ', ',
-  entry: { choose: 'Choose an eating plan', change: 'Change plan', noGoal: 'No calorie goal yet. Choose an eating plan to see a gauge.' },
+  entry: { choose: 'Choose an eating plan', change: 'Change plan', noGoal: 'No calorie goal yet.' },
+  planCard: {
+    eyebrow: 'Your plan', yourTargets: 'Your targets', notSet: 'Not set', change: 'Change',
+    chooseTitle: 'Choose an eating plan',
+    chooseBody: 'Balanced, Muscle gain or Weight loss: daily calorie, protein and fibre targets that suit you.',
+    chooseAction: 'See the plans',
+  },
   hideNumbers: {
     label: 'Hide nutrition numbers',
     hint: 'Rings and progress stay. The calorie and gram numbers shown against your targets are hidden; your food diary is unchanged.',
@@ -158,7 +166,13 @@ const ar: EatingPlanCopy = {
     BELOW_CALORIE_FLOOR: 'لإنقاص الوزن، يجب ألا يقل هدف السعرات اليومي عن ١٢٠٠ سعرة حرارية.',
   },
   listSeparator: '، ',
-  entry: { choose: 'اختر خطة تغذية', change: 'تغيير الخطة', noGoal: 'لا يوجد هدف للسعرات بعد. اختر خطة تغذية لرؤية المقياس.' },
+  entry: { choose: 'اختر خطة تغذية', change: 'تغيير الخطة', noGoal: 'لا يوجد هدف للسعرات بعد.' },
+  planCard: {
+    eyebrow: 'خطتك', yourTargets: 'أهدافك', notSet: 'غير محدد', change: 'تغيير',
+    chooseTitle: 'اختر خطة تغذية',
+    chooseBody: 'متوازنة أو بناء العضلات أو إنقاص الوزن: أهداف يومية للسعرات والبروتين والألياف تناسبك.',
+    chooseAction: 'اطّلع على الخطط',
+  },
   hideNumbers: {
     label: 'إخفاء أرقام التغذية',
     hint: 'تبقى الحلقات ومؤشرات التقدّم. تُخفى أرقام السعرات والجرامات المعروضة مقارنةً بأهدافك، ولا يتغيّر سجل طعامك.',

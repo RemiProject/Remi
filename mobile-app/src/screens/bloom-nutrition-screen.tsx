@@ -6,7 +6,7 @@ import { RecipeRecommendationCard, type KitchenRecipePick } from '@/components/b
 import { BLOOM_GUTTER, useBloomPalette } from '@/components/bloom/bloom-theme';
 import { loadBloom, type BloomData, type KitchenState } from '@/components/bloom/bloom-data';
 import { NutritionHeader, NutritionSegments, type BloomView } from '@/components/bloom/nutrition-shell';
-import { BentoPair, DailyBloomCard, EnergyCard, HydrationCard, LogFoodButton, MealRows, WeekCalendar } from '@/components/bloom/today-view';
+import { BentoPair, DailyBloomCard, EnergyCard, HydrationCard, LogFoodButton, MealRows, PlanCard, WeekCalendar } from '@/components/bloom/today-view';
 import { forgivingStreak, ringsFor } from '@/domain/nutrition-rings';
 import { shiftDate } from '@/domain/nutrition-dashboard';
 import { useAuth } from '@/providers/auth-provider';
@@ -65,6 +65,9 @@ export function BloomTodayPanel({ state, today, selectedDate, onSelectDate, logg
 
       <DailyBloomCard rings={todayView.rings} closedCount={todayView.closedCount} mealTarget={todayView.goal.calorieTarget === null} hideNumbers={state.data?.hideNumbers ?? false}
         label={t(`Daily Bloom: ${todayView.closedCount} of 3 rings closed`, `ازدهار اليوم: ${todayView.closedCount} من 3 حلقات مغلقة`)} />
+
+      {/* The eating plan: its name and daily targets, or an invitation to choose one. */}
+      <PlanCard plan={state.data?.plan ?? null} hideNumbers={state.data?.hideNumbers ?? false} />
 
       <LogFoodButton onPress={() => router.push('/food-entry')} />
 

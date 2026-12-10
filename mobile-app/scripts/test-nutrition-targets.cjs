@@ -24,7 +24,7 @@ test('the goal queries and the hide preference operations validate against the b
     assert.deepEqual(validate(schema, parse(operation)), [], name);
   }
   for (const query of [targets.DAILY_BLOOM_QUERY, targets.NUTRITION_GOAL_QUERY]) {
-    assert.match(query, /goal \{ calorieTarget proteinTargetG fiberTargetG \}/);
+    assert.match(query, /goal \{ (goalType targetSource )?calorieTarget proteinTargetG fiberTargetG \}/);
     assert.match(query, /preferences \{ hideNutritionNumbers \}/);
   }
   assert.match(api.eatingPlanOperations.state, /preferences \{ hideNutritionNumbers \}/);

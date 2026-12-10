@@ -1,6 +1,6 @@
 import { shiftDate, toDayTotals, type DayTotals, type Goal } from '@/domain/nutrition-dashboard';
 import { kitchenRequest } from '@/services/kitchen-api';
-import { DAILY_BLOOM_QUERY, goalFrom, hidesNumbers, type NutritionGoalAnswer } from '@/services/nutrition-targets';
+import { DAILY_BLOOM_QUERY, goalFrom, hidesNumbers, planFrom, type NutritionGoalAnswer, type SavedPlan } from '@/services/nutrition-targets';
 
 /**
  * One read for the whole Nutrition experience: a year of daily totals (Progress and Garden need it, Today uses its
@@ -12,6 +12,8 @@ export type BloomData = {
   days: DayTotals[];
   hydrationDays: { date: string; totalMl: number }[];
   goal: Goal;
+  /** The saved goal for the "Your plan" card; null without one. */
+  plan: SavedPlan | null;
   hydrationTargetMl: number | null;
   hydrationDefaultMl: number | null;
   /** The person's "hide nutrition numbers" preference: hide numbers shown against targets. */
@@ -34,6 +36,7 @@ export async function loadBloom(today: string): Promise<BloomData> {
     days: toDayTotals(data.dailyNutrition),
     hydrationDays: data.hydrationDays,
     goal: goalFrom(data.myProfile?.goal ?? null),
+    plan: planFrom(data.myProfile?.goal ?? null),
     hydrationTargetMl: data.hydrationPreference?.targetMl ?? null,
     hydrationDefaultMl: data.hydrationPreference?.defaultAmountMl ?? null,
     hideNumbers: hidesNumbers(data),

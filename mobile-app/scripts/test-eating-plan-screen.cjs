@@ -120,25 +120,36 @@ test('a saved manual plan opens in manual mode with its targets filled in', () =
   assert.match(screen, /body: changedBodyFields\(body, data\?\.profile \?\? null\)/);
 });
 
-test('the Bloom Energy card on the Nutrition tab leads to the eating plan: Choose with no goal, Change plan with one', () => {
-  // The Nutrition tab, /garden and /progress render bloom-nutrition-screen, whose Today view shows EnergyCard.
+test('the Your plan card is the eating-plan entry on the Nutrition tab; the Energy card no longer links to it', () => {
+  // The Nutrition tab, /garden and /progress render bloom-nutrition-screen, whose Today view shows the cards.
   assert.equal(fs.readFileSync('src/app/(tabs)/nutrition.tsx', 'utf8').trim(), "export { default } from '@/screens/bloom-nutrition-screen';");
-  assert.match(fs.readFileSync('src/screens/bloom-nutrition-screen.tsx', 'utf8'), /<EnergyCard\b/);
+  const screen = fs.readFileSync('src/screens/bloom-nutrition-screen.tsx', 'utf8');
+  // Right under Daily Bloom, before Log food and the Energy card.
+  assert.match(screen, /<DailyBloomCard [^]*?\/>\s*\{\/\*[^]*?\*\/\}\s*<PlanCard plan=\{state\.data\?\.plan \?\? null\} hideNumbers=\{state\.data\?\.hideNumbers \?\? false\} \/>\s*<LogFoodButton/);
+  assert.ok(screen.indexOf('<PlanCard') < screen.indexOf('<EnergyCard'));
+  assert.equal(screen.match(/<PlanCard\b/g).length, 1);
+
   const view = fs.readFileSync('src/components/bloom/today-view.tsx', 'utf8');
-  const card = view.slice(view.indexOf('export function EnergyCard('), view.indexOf('export function HydrationCard('));
-  assert.ok(card.length > 0, 'found EnergyCard');
-  assert.match(card, /const entry = eatingPlanMessages\[language\]\.entry;/);
-  const [withGoal, withoutGoal] = card.split("</View> : <View style={{ gap: 6 }}>");
-  assert.ok(withoutGoal, 'found the no-goal branch');
-  // With a goal: a small cobalt text button under the gauge.
-  assert.match(withGoal, /<Pressable accessibilityRole="button" onPress=\{\(\) => router\.push\('\/eating-plan'\)\}[^]*?<AppText variant="label" style=\{\{ color: palette\.cobalt, fontSize: 13 \}\}>\{entry\.change\}<\/AppText>/);
-  // Without one: the caption no longer points to My Health, and a filled cobalt button opens the plan.
-  assert.match(withoutGoal, /<AppText variant="caption" muted>\{entry\.noGoal\}<\/AppText>/);
-  assert.match(withoutGoal, /<Pressable accessibilityRole="button" onPress=\{\(\) => router\.push\('\/eating-plan'\)\}[^]*?backgroundColor: palette\.cobalt[^]*?<AppText [^>]*color: palette\.onCobalt[^>]*>\{entry\.choose\}<\/AppText>/);
-  assert.doesNotMatch(card, /My Health|صحتي|router\.push\('\/health'\)/);
-  assert.equal(card.match(/router\.push\('\/eating-plan'\)/g).length, 2);
+  const energy = view.slice(view.indexOf('export function EnergyCard('), view.indexOf('export function HydrationCard('));
+  assert.ok(energy.length > 0, 'found EnergyCard');
+  // No Change plan link and no Choose button: the caption stays, plain.
+  assert.doesNotMatch(energy, /eating-plan|entry\.change|entry\.choose|<Pressable/);
+  assert.match(energy, /: <AppText variant="caption" muted>\{entry\.noGoal\}<\/AppText>\}/);
+  assert.doesNotMatch(energy, /My Health|صحتي|router\.push\('\/health'\)/);
+
+  const card = view.slice(view.indexOf('export function PlanCard('), view.indexOf('export function BentoPair('));
+  assert.ok(card.length > 0, 'found PlanCard');
+  assert.match(card, /const view = planCardView\(eatingPlanMessages\[language\], plan, language, hideNumbers\);/);
+  assert.match(card, /const open = \(\) => router\.push\('\/eating-plan'\);/);
+  assert.equal(card.match(/onPress=\{open\}/g).length, 2);
+  // Without a goal: a filled cobalt primary button. With one: Change, and the targets in a right-to-left aware row.
+  assert.match(card, /if \(view\.kind === 'choose'\)[^]*?backgroundColor: palette\.cobalt[^]*?color: palette\.onCobalt[^]*?\{view\.action\}/);
+  assert.match(card, /flexDirection: ar \? 'row-reverse' : 'row', gap: 8 \}\}>\s*\{view\.targets\.map/);
+  assert.match(card, /\{target\.value \? <AppText[^]*?\{target\.value\}<\/AppText> : null\}/);
+  assert.doesNotMatch(card, /copy\(|\? '[^']*[\u0600-\u06FF]/);
+
   assert.match(fs.readFileSync('src/screens/connected-health-screen.tsx', 'utf8'), /copy\('Open eating plan', 'فتح خطة التغذية'\)[^\n]*router\.push\('\/eating-plan'\)/);
   const { en, ar } = eatingPlanMessages;
-  assert.deepEqual(en.entry, { choose: 'Choose an eating plan', change: 'Change plan', noGoal: 'No calorie goal yet. Choose an eating plan to see a gauge.' });
-  assert.deepEqual(ar.entry, { choose: 'اختر خطة تغذية', change: 'تغيير الخطة', noGoal: 'لا يوجد هدف للسعرات بعد. اختر خطة تغذية لرؤية المقياس.' });
+  assert.deepEqual(en.entry, { choose: 'Choose an eating plan', change: 'Change plan', noGoal: 'No calorie goal yet.' });
+  assert.deepEqual(ar.entry, { choose: 'اختر خطة تغذية', change: 'تغيير الخطة', noGoal: 'لا يوجد هدف للسعرات بعد.' });
 });

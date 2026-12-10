@@ -4,6 +4,7 @@ import Svg, { Circle, G } from 'react-native-svg';
 import { AppText } from '@/components/ui/core';
 import { Icon } from '@/components/ui/icon';
 import type { Ring } from '@/domain/nutrition-rings';
+import { planCardView, type PlanCardGoal } from '@/domain/plan-card';
 import { eatingPlanMessages } from '@/i18n/eating-plan';
 import { useLanguage } from '@/providers/language-provider';
 import { AppleIcon, FlameArt, MoonIcon, SunIcon, SunriseIcon, WaterDrop } from './bloom-art';
@@ -111,6 +112,48 @@ function EnergyGauge({ progress, size = 92 }: { progress: number; size?: number 
 }
 
 /** Energy and Hydration side by side. Equal widths, one clear number each, and no invented goal anywhere. */
+/**
+ * "Your plan", under Daily Bloom: the saved plan's name and its three daily targets with a Change action, or, without
+ * a goal, an invitation to choose a plan. Both open /eating-plan. Targets follow the hide-numbers setting.
+ */
+export function PlanCard({ plan, hideNumbers = false }: { plan: PlanCardGoal | null; hideNumbers?: boolean }) {
+  const palette = useBloomPalette(); const { language } = useLanguage(); const ar = language === 'ar';
+  const view = planCardView(eatingPlanMessages[language], plan, language, hideNumbers);
+  const open = () => router.push('/eating-plan');
+  const card = { borderRadius: BLOOM_RADIUS.card, padding: 18, gap: 12, backgroundColor: palette.surface, boxShadow: palette.dark ? 'none' : '0 12px 30px rgba(23,35,63,0.08)' } as object;
+  const eyebrow = <AppText variant="caption" muted style={{ fontWeight: '500' }}>{view.eyebrow}</AppText>;
+  if (view.kind === 'choose') return <View style={card}>
+    <View style={{ gap: 4 }}>
+      {eyebrow}
+      <AppText accessibilityRole="header" style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: palette.text }}>{view.title}</AppText>
+      <AppText variant="caption" muted>{view.body}</AppText>
+    </View>
+    <Pressable accessibilityRole="button" onPress={open}
+      style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 16, borderRadius: BLOOM_RADIUS.control, backgroundColor: palette.cobalt, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+      <AppText variant="label" numberOfLines={1} style={{ color: palette.onCobalt, fontSize: 15, fontWeight: '600' }}>{view.action}</AppText>
+    </Pressable>
+  </View>;
+  return <View style={card}>
+    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        {eyebrow}
+        <AppText accessibilityRole="header" numberOfLines={1} style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: palette.text }}>{view.title}</AppText>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${view.action}: ${view.eyebrow}`} onPress={open} hitSlop={8}
+        style={({ pressed }) => ({ minHeight: 36, paddingHorizontal: 14, borderRadius: BLOOM_RADIUS.pill, backgroundColor: palette.surfaceSoft, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+        <AppText variant="label" style={{ color: palette.cobalt, fontSize: 14 }}>{view.action}</AppText>
+      </Pressable>
+    </View>
+    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8 }}>
+      {view.targets.map(target => <View key={target.key} accessible accessibilityLabel={target.value ? `${target.label}: ${target.value}` : target.label}
+        style={{ flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 8, borderRadius: BLOOM_RADIUS.control, alignItems: 'center', gap: 2, backgroundColor: palette.surfaceSoft }}>
+        {target.value ? <AppText numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: palette.text, fontVariant: ['tabular-nums'] }}>{target.value}</AppText> : null}
+        <AppText variant="caption" muted numberOfLines={1} style={{ fontSize: 12, lineHeight: 16 }}>{target.label}</AppText>
+      </View>)}
+    </View>
+  </View>;
+}
+
 export function BentoPair({ children }: { children: React.ReactNode }) {
   return <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>{children}</View>;
 }
@@ -137,17 +180,7 @@ export function EnergyCard({ calories, target, protein, carbs, fat, logged, hide
         </View>}
       </View>
       <AppText variant="caption" muted numberOfLines={2} style={{ textAlign: 'center' }}>{logged ? (hide ? hidden.towardGoal : t(`of ${number(target)} kcal goal`, `من هدف ${number(target)} kcal`)) : t('Nothing logged yet', 'لم يُسجّل شيء بعد')}</AppText>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/eating-plan')} hitSlop={8}
-        style={({ pressed }) => ({ minHeight: 28, paddingHorizontal: 8, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-        <AppText variant="label" style={{ color: palette.cobalt, fontSize: 13 }}>{entry.change}</AppText>
-      </Pressable>
-    </View> : <View style={{ gap: 6 }}>
-      <AppText variant="caption" muted>{entry.noGoal}</AppText>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/eating-plan')}
-        style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 8, paddingVertical: 6, borderRadius: BLOOM_RADIUS.control, backgroundColor: palette.cobalt, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
-        <AppText variant="label" numberOfLines={2} style={{ color: palette.onCobalt, fontSize: 14, fontWeight: '600', textAlign: 'center' }}>{entry.choose}</AppText>
-      </Pressable>
-    </View>}
+    </View> : <AppText variant="caption" muted>{entry.noGoal}</AppText>}
     {logged && !hide ? <View style={{ gap: 3, borderTopWidth: 1, borderTopColor: palette.hairline, paddingTop: 8 }}>
       <AppText variant="caption" numberOfLines={1} muted>{t('Protein', 'بروتين')} {number(Math.round(protein))} g</AppText>
       <AppText variant="caption" numberOfLines={1} muted>{t('Carbs', 'كربوهيدرات')} {number(Math.round(carbs))} g · {t('Fat', 'دهون')} {number(Math.round(fat))} g</AppText>
