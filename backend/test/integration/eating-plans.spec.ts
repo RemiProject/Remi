@@ -345,6 +345,25 @@ describe('eating plans API', () => {
     expect(await rows(person.id, 'SELECT count(*)::int AS n FROM "UserGoal" WHERE "userId" = $1 AND "endedAt" IS NULL')).toEqual([{ n: 1 }]);
   });
 
+  it('keeps an exact birth date while the birth year is unchanged, and stores a new year as 1 January', async () => {
+    const person = await signUp();
+    await gql('mutation{recordBodyDataConsent{bodyDataConsented}}', {}, person.token);
+    expect((await gql(SAVE, { input: { preset: 'BALANCED', body } }, person.token)).errors).toBeUndefined();
+    // An exact date, as set in Edit profile.
+    await rows(person.id, `UPDATE "UserProfile" SET "birthDate" = '1990-07-15' WHERE "userId" = $1 RETURNING id`);
+    const birthDate = async () => (await rows(person.id, 'SELECT "birthDate"::text FROM "UserProfile" WHERE "userId" = $1'))[0].birthDate;
+    const { birthYear: _left, ...withoutYear } = body;
+    for (const input of [{ preset: 'BALANCED', body: { weightKg: '81' } }, { preset: 'MUSCLE_GAIN', body: withoutYear }, { preset: 'BALANCED', body: { ...body, birthYear: 1990 } }]) {
+      const saved = await gql(SAVE, { input }, person.token);
+      expect(saved.errors).toBeUndefined();
+      expect(saved.data!.saveEatingPlan.targetSource).toBe('CALCULATED');
+      expect(await birthDate()).toBe('1990-07-15');
+    }
+    expect((await gql(SAVE, { input: { preset: 'BALANCED', body: { ...body, birthYear: 1991 } } }, person.token)).errors).toBeUndefined();
+    expect(await birthDate()).toBe('1991-01-01');
+    expect((await gql(PROFILE, {}, person.token)).data!.myProfile.profile.birthYear).toBe(1991);
+  });
+
   it('saves hideNutritionNumbers', async () => {
     const person = await signUp();
     expect((await gql('mutation{setHideNutritionNumbers(hidden:true){hideNutritionNumbers}}', {}, person.token)).data!.setHideNutritionNumbers).toEqual({ hideNutritionNumbers: true });

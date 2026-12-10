@@ -113,11 +113,17 @@ describe('saveEatingPlan', () => {
     const h = harness();
     await h.service.save('user', plan({ body: { weightKg: '78.5', birthYear: 1995 } }), NOW);
     const [profile] = h.sqlOf('UPDATE "UserProfile" SET "heightCm"');
-    expect(profile.values.slice(0, 5)).toEqual(['180.0', '78.5', '1995-01-01', 'MALE', 'MODERATE']);
+    // heightCm, weightKg, keep the stored birth date?, the new birth date, sex, activity level.
+    expect(profile.values.slice(0, 6)).toEqual(['180.0', '78.5', false, '1995-01-01', 'MALE', 'MODERATE']);
     expect(h.sqlOf('INSERT INTO "UserWeightLog"').map(w => w.values[2])).toEqual(['78.5']);
     const same = harness();
     await same.service.save('user', plan({ body: { weightKg: '80' } }), NOW);
     expect(same.sqlOf('INSERT INTO "UserWeightLog"')).toEqual([]);
+    // The same birth year, left out or sent again, keeps the exact stored date.
+    expect(same.sqlOf('UPDATE "UserProfile" SET "heightCm"')[0].values[2]).toBe(true);
+    const again = harness();
+    await again.service.save('user', plan({ body: { birthYear: complete.birthYear } }), NOW);
+    expect(again.sqlOf('UPDATE "UserProfile" SET "heightCm"')[0].values[2]).toBe(true);
   });
 
   it('stores nothing when the plan cannot be calculated, and says why', async () => {

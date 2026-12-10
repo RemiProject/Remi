@@ -208,10 +208,15 @@ export async function loadState(tx: Tx, userId: string, now = new Date()): Promi
   return state;
 }
 
-/** Stores the merged body data (birth year as 1 January) and adds a weight-log entry when the weight changed. */
+/**
+ * Stores the merged body data and adds a weight-log entry when the weight changed. The exact birth date is kept
+ * while the birth year stays the same; a new year is stored as 1 January of that year.
+ */
 async function storeBody(tx: Tx, userId: string, state: State, body: StoredBody): Promise<void> {
+  const keepBirthDate = body.birthYear !== null && body.birthYear === state.savedBirthYear;
   const birthDate = body.birthYear === null ? null : `${String(body.birthYear).padStart(4, '0')}-01-01`;
-  await tx.$executeRaw`UPDATE "UserProfile" SET "heightCm" = ${body.heightCm}::numeric, "weightKg" = ${body.weightKg}::numeric, "birthDate" = ${birthDate}::date,
+  await tx.$executeRaw`UPDATE "UserProfile" SET "heightCm" = ${body.heightCm}::numeric, "weightKg" = ${body.weightKg}::numeric,
+    "birthDate" = CASE WHEN ${keepBirthDate}::boolean THEN "birthDate" ELSE ${birthDate}::date END,
     "gender" = ${body.sex}::"Gender", "activityLevel" = ${body.activityLevel}::"ActivityLevel", "updatedAt" = now() WHERE "userId" = ${userId}::uuid`;
   if (body.weightKg !== null && (state.weightKg === null || Number(state.weightKg) !== Number(body.weightKg))) {
     await tx.$executeRaw`INSERT INTO "UserWeightLog" ("id", "userId", "weightKg") VALUES (${newId()}::uuid, ${userId}::uuid, ${body.weightKg}::numeric)`;
