@@ -4,7 +4,8 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import sharp from 'sharp';
 import { AppConfigService } from '@/platform/config/app-config.service.js';
 import { PrismaService } from '@/platform/db/prisma.service.js';
 
@@ -15,7 +16,7 @@ const password = 'IntegrationOnly123!';
 let admin: pg.Pool;
 let fixtures: pg.Pool;
 let prisma: PrismaService;
-let app: INestApplication;
+let app: NestExpressApplication;
 let apiUrl: string;
 let databaseCreated = false;
 const originalThrottleLimit = process.env.THROTTLE_AUTH_LIMIT;
@@ -43,13 +44,23 @@ beforeAll(async () => {
   // The app itself connects as the restricted role; fixture assertions stay migrator-only.
   url.searchParams.set('options', '-c role=kitchen_runtime');
   const base = new AppConfigService().env;
-  const runtimeConfig = { env: { ...base, DATABASE_URL: url.toString(), NODE_ENV: 'test', EMAIL_VERIFICATION_REQUIRED: false, GRAPHQL_EMIT_SCHEMA: true, ENABLE_OUTBOX_POLLER: false, RUN_BACKGROUND_JOBS: false, S3_AUTO_CREATE_BUCKET: false, LOG_LEVEL: 'silent', MAIL_TEMPLATES_DIR: `${process.cwd()}/src/platform/mail/templates/emails` } } as AppConfigService;
+  const runtimeConfig = { allowedImageMime: new AppConfigService().allowedImageMime, env: { ...base, DATABASE_URL: url.toString(), NODE_ENV: 'test', EMAIL_VERIFICATION_REQUIRED: false, GRAPHQL_EMIT_SCHEMA: true, ENABLE_OUTBOX_POLLER: false, RUN_BACKGROUND_JOBS: false, S3_AUTO_CREATE_BUCKET: false, LOG_LEVEL: 'silent', MAIL_TEMPLATES_DIR: `${process.cwd()}/src/platform/mail/templates/emails` } } as AppConfigService;
   prisma = new PrismaService(runtimeConfig); await prisma.$connect();
   const { AppModule } = await import('../../dist/app.module.js');
   const { AppConfigService: CompiledConfig } = await import('../../dist/platform/config/app-config.service.js');
   const { PrismaService: CompiledPrisma } = await import('../../dist/platform/db/prisma.service.js');
-  const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(CompiledConfig).useValue(runtimeConfig).overrideProvider(CompiledPrisma).useValue(prisma).compile();
-  app = module.createNestApplication({ logger: false });
+  // CI has no object store. Exercise the actual decoder, upload capability and session checks.
+  const { OBJECT_STORAGE } = await import('../../dist/platform/storage/object-storage.port.js');
+  const pictures = new Map<string, Buffer>();
+  const storage = {
+    put: async (key: string, bytes: Buffer) => { pictures.set(key, bytes); },
+    head: async (key: string) => pictures.has(key) ? { contentType: 'image/jpeg', contentLength: pictures.get(key)!.length } : null,
+    readFirstBytes: async (key: string) => pictures.get(key),
+    delete: async (key: string) => { pictures.delete(key); },
+  };
+  const module = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(CompiledConfig).useValue(runtimeConfig).overrideProvider(CompiledPrisma).useValue(prisma).overrideProvider(OBJECT_STORAGE).useValue(storage).compile();
+  app = module.createNestApplication<NestExpressApplication>({ logger: false });
+  app.useBodyParser('raw', {type: ['image/jpeg', 'image/png', 'image/webp'], limit: '6mb'});
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   await app.listen(0, '127.0.0.1'); apiUrl = `${await app.getUrl()}/graphql`;
 });
@@ -75,6 +86,46 @@ async function account() {
   expect(login.errors).toBeUndefined();
   return { userId: registration.data!.register.userId as string, token: login.data!.login.accessToken as string };
 }
+
+const archive = (token?: string, proof = password) => gql('mutation($p:String!){exportMyData(input:{password:$p})}', {p:proof}, token);
+
+it('binds single-use avatar uploads and private exports to the authenticated owner', async () => {
+  const a = await account(), b = await account();
+  const request = 'mutation($size:Int!){requestAvatarUpload(input:{mimeType:"image/png",sizeBytes:$size}){storageKey uploadUrl}}';
+  const png = await sharp({create:{width:10,height:20,channels:3,background:'green'}}).withMetadata().png().toBuffer();
+  expect((await gql(request,{size:png.length})).errors).toBeDefined();
+  expect((await gql(request,{size:6291457},a.token)).errors).toBeDefined();
+  const issue = async () => (await gql(request,{size:png.length},a.token)).data!.requestAvatarUpload;
+  const put = (key:string, bytes:Buffer) => fetch(new URL('/account/avatar',apiUrl), {
+    method:'PUT', headers:{authorization:'Bearer '+key,'content-type':'image/png'},body:new Uint8Array(bytes),
+  });
+  const invalid = await issue();
+  expect((await put(invalid.storageKey,Buffer.alloc(png.length))).status).toBe(422);
+  const {storageKey} = await issue();
+  expect((await put(storageKey,png)).status).toBe(204);
+  expect((await put(storageKey,png)).status).toBe(422);
+  const confirm = (token:string) => gql('mutation($key:String!){confirmAvatarUpload(input:{storageKey:$key}){id avatarUrl}}',{key:storageKey},token);
+  expect(errorCode(await confirm(b.token))).toBe('IMAGE_NOT_FOUND');
+  const avatar = (await confirm(a.token)).data!.confirmAvatarUpload.avatarUrl;
+  expect(avatar).toMatch(/^data:image\/jpeg;base64,/);
+  const meta = await sharp(Buffer.from(avatar.split(',')[1],'base64')).metadata();
+  expect(meta).toMatchObject({width:320,height:320,format:'jpeg'});
+  expect(meta.exif).toBeUndefined();
+  expect(errorCode(await confirm(a.token))).toBe('IMAGE_NOT_FOUND');
+  expect((await gql('{me{avatarUrl}}',{},b.token)).data?.me.avatarUrl).toBeNull();
+  expect((await archive()).errors).toBeDefined();
+  expect(errorCode(await archive(a.token,'not-the-password'))).toBe('INVALID_CREDENTIALS');
+  const own = JSON.parse((await archive(a.token)).data!.exportMyData);
+  expect(own.profile.id).toBe(a.userId);
+  expect(own.avatar).toBe(avatar);
+  expect(JSON.stringify(own)).not.toMatch(/passwordHash|accessToken|refreshToken|providerSubject|storageKey/i);
+  const other = JSON.parse((await archive(b.token)).data!.exportMyData);
+  expect(other.avatar).toBeNull();
+  expect(other.profile.id).toBe(b.userId);
+  expect(JSON.stringify(other)).not.toContain(a.userId);
+  expect((await gql('mutation{removeAvatar}',{},a.token)).data?.removeAvatar).toBe(true);
+  expect((await gql('{me{avatarUrl}}',{},a.token)).data?.me.avatarUrl).toBeNull();
+});
 
 const log = (token: string, amountMl: number, drankAt: string, idempotencyKey: string) => gql('mutation($input:LogHydrationInputType!){logHydration(input:$input){id amountMl drankAt}}', { input: { amountMl, drankAt, idempotencyKey } }, token);
 const preference = (token: string, input: Record<string, unknown>) => gql('mutation($input:SetHydrationPreferenceInputType!){setHydrationPreference(input:$input){targetMl defaultAmountMl}}', { input }, token);
@@ -130,6 +181,13 @@ it('registers a passwordless Google account once and prevents email-only linking
 
     // Same first-use contract as resolveActiveHousehold. Never inherit another user's kitchen.
     const token = simultaneous.find(result => result.data?.registerWithGoogle)?.data?.registerWithGoogle.accessToken;
+    const exportChallenge = (await gql('mutation{beginGoogleExport{challenge}}',{},token)).data!.beginGoogleExport.challenge;
+    const download = (c:string) => gql('mutation($c:String!){exportMyData(input:{idToken:"test",challenge:$c})}',{c},token);
+    expect(errorCode(await download(await begin()))).toBe('INVALID_GOOGLE_CHALLENGE');
+    verify.mockResolvedValueOnce({subject:'other',email,name:null,authoritativeEmail:true,expiresAt:new Date(Date.now()+300_000)});
+    expect(errorCode(await download(exportChallenge))).toBe('INVALID_CREDENTIALS');
+    expect(JSON.parse((await download(exportChallenge)).data!.exportMyData).profile.email).toBe(email);
+    expect(errorCode(await download(exportChallenge))).toBe('GOOGLE_CREDENTIAL_USED');
     const memberships = '{myHouseholds{household{id}}}';
     expect((await gql(memberships, {}, token)).data?.myHouseholds).toEqual([]);
     const created = await gql('mutation($input:CreateHouseholdInput!){createHousehold(input:$input)}',
@@ -320,11 +378,16 @@ describe('support requests through the mobile GraphQL contract', () => {
     const item = await gql(submit,{input},a.token,h);
     expect(item.errors).toBeUndefined();
     expect(item.data?.submitSupportRequest.reference).toMatch(/^RM-[0-9A-F]{16}$/);
-    await fixtures.query('UPDATE "CookbookFeedback" SET status=$1 WHERE id=$2',['AWAITING_USER',input.id]);
-    await fixtures.query('INSERT INTO "SupportMessage" (id,"requestId",body,"fromSupport") VALUES ($1,$2,$3,true)', [randomUUID(),input.id,'Details?']);
+    await fixtures.query('UPDATE "SupportRequest" SET status=$1 WHERE id=$2',['AWAITING_USER',input.id]);
+    const staff = await account();
+    await fixtures.query('INSERT INTO "SupportMessage" (id,"requestId",body,"authorUserId",internal) VALUES ($1,$2,$3,$4,false),($5,$2,$6,$4,true)', [randomUUID(),input.id,'Details?',staff.userId,randomUUID(),'Staff only']);
     const variables = {id:input.id,body:'رد جديد',messageId:randomUUID()};
     const [a1,a2] = await Promise.all([1,2].map(()=>gql(reply,variables,a.token,h)));
     expect(a1.errors).toBeUndefined();
+    const exported = (await archive(a.token)).data!.exportMyData;
+    expect(exported).toContain(variables.body);
+    expect(exported).not.toContain('Staff only');
+    expect(exported).not.toContain(staff.userId);
     expect(a1.data?.replyToSupportRequest.fromSupport).toBe(false);
     expect(a1.data).toEqual(a2.data);
     expect(errorCode(await gql(reply,{...variables,body:'other'},a.token,h))).toBe('IDEMPOTENCY_KEY_REUSED');
@@ -332,7 +395,7 @@ describe('support requests through the mobile GraphQL contract', () => {
     expect(result.data?.mySupportRequests[0]).toMatchObject({status:'IN_REVIEW', messages:[{body:'Details?',fromSupport:true},{body:'رد جديد',fromSupport:false}]});
     expect((await gql('{mySupportRequests(offset:1){id}}',{},a.token,h)).data?.mySupportRequests).toEqual([]);
     for(const status of ['CLOSED','RESOLVED']) {
-      await fixtures.query('UPDATE "CookbookFeedback" SET status=$1 WHERE id=$2',[status,input.id]);
+      await fixtures.query('UPDATE "SupportRequest" SET status=$1 WHERE id=$2',[status,input.id]);
       expect(errorCode(await gql(reply,{id:input.id,body:'later'},a.token,h))).toBe('SUPPORT_CLOSED');
     }
   });

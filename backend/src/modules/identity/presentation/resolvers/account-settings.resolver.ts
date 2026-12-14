@@ -1,4 +1,5 @@
 import { UseGuards } from '@nestjs/common';
+import { PersonalExportService } from '@/modules/identity/application/services/personal-export.service.js';
 import { AccountSettingsService } from '@/modules/identity/application/services/account-settings.service.js';
 import { Args, Field, InputType, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Throttle } from '@nestjs/throttler';
@@ -26,10 +27,23 @@ class UpdateAccountProfileInputType {
   @Field(() => String, { nullable: true }) @IsOptional() @IsString() @MaxLength(16) phoneNumber?: string | null;
 }
 
+@InputType()
+class ExportMyDataInputType {
+  @Field(() => String, {nullable:true}) @IsOptional() @IsString() @MaxLength(128) password?: string;
+  @Field(() => String, {nullable:true}) @IsOptional() @IsString() @MaxLength(160) challenge?: string;
+  @Field(() => String, {nullable:true}) @IsOptional() @IsString() @MaxLength(8192) idToken?: string;
+}
+
 @Resolver()
 @UseGuards(GqlAuthGuard)
 export class AccountSettingsResolver {
-  constructor(private readonly settings: AccountSettingsService) {}
+  constructor(private readonly settings: AccountSettingsService, private readonly personal: PersonalExportService) {}
+
+  @Mutation(() => String)
+  @Throttle(AUTH_THROTTLE)
+  exportMyData(@Ctx() ctx: RequestContext, @Args('input') input: ExportMyDataInputType) {
+    return this.personal.export(ctx.userId,input);
+  }
 
   @Query(() => Boolean)
   hasAccountPassword(@Ctx() ctx: RequestContext) {

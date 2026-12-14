@@ -39,6 +39,12 @@ type AuthTokens {
   refreshToken: String!
 }
 
+type AvatarUpload {
+  contentType: String!
+  storageKey: String!
+  uploadUrl: String!
+}
+
 type BarcodeLabelType {
   calories: Float
   carbsG: Float
@@ -91,6 +97,10 @@ enum ConditionStatus {
   CONTROLLED
   REMISSION
   RESOLVED
+}
+
+input ConfirmAvatarUploadInputType {
+  storageKey: String!
 }
 
 input ConfirmImageUploadInput {
@@ -286,6 +296,12 @@ enum EatingPlanStatus {
   MANUAL
   MANUAL_REQUIRED
   NOT_OFFERED
+}
+
+input ExportMyDataInputType {
+  challenge: String
+  idToken: String
+  password: String
 }
 
 type Food {
@@ -728,6 +744,7 @@ type Mutation {
   addToShoppingList(input: AddToShoppingListInputType!): ShoppingListItemType!
   adjustStock(input: InventoryAdjustmentInput!): InventoryMutationResult!
   archiveRecipe(id: ID!): Boolean!
+  beginGoogleExport: GoogleLoginChallenge!
   beginGoogleLink: GoogleLoginChallenge!
   beginGoogleLogin: GoogleLoginChallenge!
   changeEmail(input: ChangeEmailInputType!): Boolean!
@@ -735,6 +752,7 @@ type Mutation {
 
   """Polled by the device until the code is entered in the app. Public."""
   claimDevicePairing(pairingId: String!, secret: String!): DevicePairingClaimType!
+  confirmAvatarUpload(input: ConfirmAvatarUploadInputType!): Me!
 
   """
   Step 2 of 2: validates the uploaded bytes and records the image. Idempotent per storageKey.
@@ -761,6 +779,7 @@ type Mutation {
   deleteShoppingList(id: ID!): Boolean!
   discardStock(input: InventoryStockInput!): InventoryMutationResult!
   dismissRecommendation(id: String!): Boolean!
+  exportMyData(input: ExportMyDataInputType!): String!
 
   """Returns the invitation id. Requires x-household-id and the OWNER role"""
   inviteMember(input: InviteMemberInput!): String!
@@ -800,12 +819,14 @@ type Mutation {
   registerDevice(appVersion: String, platform: UserDevicePlatform!, pushToken: String!): UserDeviceType!
   registerWithGoogle(challenge: String!, consent: Boolean!, idToken: String!, languageCode: String!, name: String!, phoneNumber: String!, username: String!): AuthTokens!
   removeAllergy(input: RemoveAllergyInputType!): Boolean!
+  removeAvatar: Boolean!
   removeDiaryMeal(id: ID!): Boolean!
   removeHydration(id: String!): Boolean!
   removeMember(input: RemoveMemberInput!): Boolean!
   removePlannedMeal(id: ID!): Boolean!
   removeShoppingItem(id: ID!): Boolean!
   replyToSupportRequest(body: String!, messageId: ID, requestId: ID!): SupportMessage!
+  requestAvatarUpload(input: RequestAvatarUploadInputType!): AvatarUpload!
 
   """
   Re-sends the verification email to the logged-in user. No-op when already verified.
@@ -1548,6 +1569,11 @@ input RemoveAllergyInputType {
 
 input RemoveMemberInput {
   userId: String!
+}
+
+input RequestAvatarUploadInputType {
+  mimeType: String!
+  sizeBytes: Int!
 }
 
 input RequestEmailVerificationCodeInput {

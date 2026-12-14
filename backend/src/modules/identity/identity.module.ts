@@ -60,6 +60,9 @@ import { PrismaHouseholdRepository } from './infrastructure/repositories/prisma-
 import { PrismaSessionRepository } from './infrastructure/repositories/prisma-session.repository.js';
 import { PrismaTokenRepository } from './infrastructure/repositories/prisma-token.repository.js';
 import { PrismaUserRepository } from './infrastructure/repositories/prisma-user.repository.js';
+import { AvatarResolver, AvatarUploadController } from './presentation/resolvers/avatar.resolver.js';
+import { PersonalExportService } from './application/services/personal-export.service.js';
+import { AvatarService } from './application/services/avatar.service.js';
 import { AccountSettingsService } from './application/services/account-settings.service.js';
 import { AccountSettingsResolver } from './presentation/resolvers/account-settings.resolver.js';
 import { AuthResolver } from './presentation/resolvers/auth.resolver.js';
@@ -113,7 +116,9 @@ const OutboxHandlers = [
 ];
 
 @Module({
+  controllers: [AvatarUploadController],
   providers: [
+    AvatarResolver, AvatarService, PersonalExportService,
     GoogleSessionExchange,
     { provide: GOOGLE_ID_TOKEN_VERIFIER, useFactory: () => new GoogleIdTokenVerifier() },
     ...CommandHandlers,

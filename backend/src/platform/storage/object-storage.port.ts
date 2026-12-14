@@ -13,6 +13,7 @@ export interface ObjectHead {
 }
 
 export interface ObjectStorage {
+  put(key: string, body: Uint8Array, contentType: string): Promise<void>;
   presignPut(input: PresignPutInput): Promise<string>;
   presignGet(key: string, expiresInSec: number): Promise<string>;
   head(key: string): Promise<ObjectHead | null>;

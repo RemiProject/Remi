@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -93,7 +93,7 @@ export default function ProfileScreen() {
             gap: spacing.lg,
           }}
         >
-          <AvatarEditor profile={current} initials={initials} ar={ar} onProfile={setProfile} />
+          <AvatarEditor key={current.id} profile={current} initials={initials} ar={ar} onProfile={setProfile} />
           <View
             style={{
               flex: 1,
@@ -105,7 +105,12 @@ export default function ProfileScreen() {
           >
             <AppText
               numberOfLines={2}
-              style={{ fontSize: 19, lineHeight: 24, fontWeight: '600', textAlign: ar ? 'right' : 'left' }}
+              style={{
+                fontSize: 19,
+                lineHeight: 24,
+                fontWeight: '600',
+                textAlign: ar ? 'right' : 'left',
+              }}
             >
               {current.name}
             </AppText>
@@ -113,11 +118,23 @@ export default function ProfileScreen() {
               dir="ltr"
               numberOfLines={1}
               ellipsizeMode="middle"
-              style={{ fontSize: 13, lineHeight: 18, color: colors.textSecondary, textAlign: ar ? 'right' : 'left' }}
+              style={{
+                fontSize: 13,
+                lineHeight: 18,
+                color: colors.textSecondary,
+                textAlign: ar ? 'right' : 'left',
+              }}
             >
               {current.email}
             </AppText>
-            <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <View
+              style={{
+                direction: ar ? 'rtl' : 'ltr',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+              }}
+            >
               <Icon
                 name={current.emailVerifiedAt ? 'verified' : 'info'}
                 size={14}
@@ -234,7 +251,14 @@ export default function ProfileScreen() {
 function Header({ ar }: { ar: boolean }) {
   const { colors } = useRemyTheme();
   return (
-    <View style={{ minHeight: 48, direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center' }}>
+    <View
+      style={{
+        minHeight: 48,
+        direction: ar ? 'rtl' : 'ltr',
+        flexDirection: 'row',
+        alignItems: 'center',
+      }}
+    >
       <Pressable
         accessibilityRole="button"
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))}
@@ -253,7 +277,14 @@ function Header({ ar }: { ar: boolean }) {
       <AppText
         variant="heading"
         accessibilityRole="header"
-        style={{ position: 'absolute', left: 80, right: 80, textAlign: 'center', fontSize: 23, lineHeight: 28 }}
+        style={{
+          position: 'absolute',
+          left: 80,
+          right: 80,
+          textAlign: 'center',
+          fontSize: 23,
+          lineHeight: 28,
+        }}
       >
         {ar ? 'الملف الشخصي' : 'Profile'}
       </AppText>
@@ -265,7 +296,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   const { colors } = useRemyTheme();
   return (
     <View style={{ gap: 8 }}>
-      <AppText style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: colors.textSecondary }}>
+      <AppText
+        style={{
+          fontSize: 12,
+          lineHeight: 16,
+          fontWeight: '600',
+          color: colors.textSecondary,
+        }}
+      >
         {title}
       </AppText>
       <View
@@ -329,13 +367,23 @@ function Row({
         <Icon name={icon} size={20} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <AppText style={{ fontSize: 15, lineHeight: 19, fontWeight: '600', textAlign: ar ? 'right' : 'left' }}>
+        <AppText
+          style={{
+            fontSize: 15,
+            lineHeight: 19,
+            fontWeight: '600',
+            textAlign: ar ? 'right' : 'left',
+          }}
+        >
           {title}
         </AppText>
         <AppText
           variant="caption"
           numberOfLines={2}
-          style={{ color: accent ? colors.errorText : colors.textSecondary, textAlign: ar ? 'right' : 'left' }}
+          style={{
+            color: accent ? colors.errorText : colors.textSecondary,
+            textAlign: ar ? 'right' : 'left',
+          }}
         >
           {value}
         </AppText>
@@ -357,13 +405,47 @@ function AvatarEditor({
 }) {
   const { colors } = useRemyTheme();
   const [progress, setProgress] = useState<number | null>(null);
+  const active = useRef(true);
+  const lock = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+  const failed = () =>
+    Alert.alert(
+      ar ? 'تعذّر تحديث الصورة' : 'Could not update picture',
+      ar
+        ? 'تحقّق من الاتصال واختر صورة JPEG أو PNG أو WebP بحجم لا يتجاوز ٦ ميغابايت.'
+        : 'Check your connection and choose a JPEG, PNG or WebP up to 6 MB.',
+    );
+  const remove = async () => {
+    if (!active.current || lock.current) return;
+    lock.current = true;
+    setProgress(0);
+    try {
+      await removeAvatar();
+      if (active.current) onProfile({ ...profile, avatarUrl: null });
+    } catch {
+      if (active.current) failed();
+    } finally {
+      lock.current = false;
+      setProgress(null);
+    }
+  };
   const choose = async (camera: boolean) => {
+    if (!active.current || lock.current) return;
+    lock.current = true;
     try {
       const permission = camera
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted)
-        throw new Error(ar ? 'اسمح بالوصول من إعدادات الجهاز.' : 'Allow access in device settings.');
+      if (!active.current) return;
+      if (!permission.granted) {
+        Alert.alert(ar ? 'اسمح بالوصول من إعدادات الجهاز.' : 'Allow access in device settings.');
+        return;
+      }
       const result = camera
         ? await ImagePicker.launchCameraAsync({
             mediaTypes: ['images'],
@@ -377,83 +459,113 @@ function AvatarEditor({
             aspect: [1, 1],
             quality: 0.82,
           });
-      if (result.canceled) return;
+      if (result.canceled || !active.current) return;
       const asset = result.assets[0];
-      if (!asset.fileSize) throw new Error(ar ? 'تعذر قراءة الصورة.' : 'The image could not be read.');
+      if (asset.fileSize && asset.fileSize > 6 * 1024 * 1024) throw Error();
       setProgress(0);
-      onProfile(
-        await uploadAvatar(
-          { uri: asset.uri, mimeType: asset.mimeType || 'image/jpeg', sizeBytes: asset.fileSize },
-          setProgress,
-        ),
-      );
-    } catch (e) {
-      Alert.alert(ar ? 'تعذر تحديث الصورة' : 'Could not update picture', e instanceof Error ? e.message : String(e));
+      const next = await uploadAvatar(asset.uri, setProgress);
+      if (active.current) onProfile(next);
+    } catch {
+      if (active.current) failed();
     } finally {
+      lock.current = false;
       setProgress(null);
     }
   };
-  const menu = () =>
-    Alert.alert(ar ? 'صورة الملف الشخصي' : 'Profile picture', undefined, [
-      { text: ar ? 'اختيار من الصور' : 'Choose from photos', onPress: () => void choose(false) },
-      { text: ar ? 'التقاط صورة' : 'Take photo', onPress: () => void choose(true) },
-      ...(profile.avatarUrl
-        ? [
-            {
-              text: ar ? 'إزالة الصورة' : 'Remove picture',
-              style: 'destructive' as const,
-              onPress: () => void removeAvatar().then(() => onProfile({ ...profile, avatarUrl: null })),
-            },
-          ]
-        : []),
-      { text: ar ? 'إلغاء' : 'Cancel', style: 'cancel' },
-    ]);
+  const [showOptions, setShowOptions] = useState(false);
+  const menu = () => setShowOptions(true);
+  const close = () => setShowOptions(false);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={ar ? 'تغيير صورة الملف الشخصي' : 'Change profile picture'}
-      onPress={menu}
-      style={{ width: 64, height: 64 }}
-    >
-      <View
-        style={{
-          width: 62,
-          height: 62,
-          overflow: 'hidden',
-          borderRadius: 18,
-          backgroundColor: palette['Lemon Yellow'],
-          borderWidth: 1,
-          borderColor: colors.border,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+    <>
+      {showOptions && (
+        <FormSheet title={ar ? 'صورة الملف الشخصي' : 'Profile picture'} busy={false} onClose={close}>
+          <Button
+            label={ar ? 'اختيار من الصور' : 'Choose from photos'}
+            onPress={() => {
+              close();
+              void choose(false);
+            }}
+          />
+          <Button
+            variant="text"
+            label={ar ? 'التقاط صورة' : 'Take photo'}
+            onPress={() => {
+              close();
+              void choose(true);
+            }}
+          />
+          {profile.avatarUrl && (
+            <Button
+              variant="destructive"
+              label={ar ? 'إزالة الصورة' : 'Remove picture'}
+              onPress={() => {
+                close();
+                void remove();
+              }}
+            />
+          )}
+        </FormSheet>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={ar ? 'تغيير صورة الملف الشخصي' : 'Change profile picture'}
+        disabled={progress !== null}
+        accessibilityState={{ busy: progress !== null }}
+        onPress={menu}
+        style={{ width: 64, height: 64 }}
       >
-        {profile.avatarUrl ? (
-          <Image source={{ uri: profile.avatarUrl }} style={{ width: 62, height: 62 }} contentFit="cover" />
-        ) : (
-          <AppText style={{ fontSize: 22, lineHeight: 28, fontWeight: '600', color: colors.primary }}>
-            {progress === null ? initials : `${Math.round(progress * 100)}%`}
-          </AppText>
-        )}
-      </View>
-      <View
-        style={{
-          position: 'absolute',
-          right: -2,
-          bottom: -2,
-          width: 24,
-          height: 24,
-          borderRadius: 12,
-          borderWidth: 2,
-          borderColor: colors.background,
-          backgroundColor: colors.primary,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Icon name="camera" size={13} color={colors.onPrimary} />
-      </View>
-    </Pressable>
+        <View
+          style={{
+            width: 62,
+            height: 62,
+            overflow: 'hidden',
+            borderRadius: 18,
+            backgroundColor: palette['Lemon Yellow'],
+            borderWidth: 1,
+            borderColor: colors.border,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {profile.avatarUrl ? (
+            <Image
+              cachePolicy="none"
+              source={{ uri: profile.avatarUrl }}
+              style={{ width: 62, height: 62 }}
+              contentFit="cover"
+            />
+          ) : (
+            <AppText
+              style={{
+                fontSize: 22,
+                lineHeight: 28,
+                fontWeight: '600',
+                color: colors.primary,
+              }}
+            >
+              {progress === null ? initials : `${Math.round(progress * 100)}%`}
+            </AppText>
+          )}
+        </View>
+        <View
+          style={{
+            position: 'absolute',
+            right: -2,
+            bottom: -2,
+            width: 24,
+            height: 24,
+            borderRadius: 12,
+            borderWidth: 2,
+            borderColor: colors.background,
+            backgroundColor: colors.primary,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name="camera" size={13} color={colors.onPrimary} />
+        </View>
+      </Pressable>
+    </>
   );
 }
 function EditSheet({

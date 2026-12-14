@@ -4,10 +4,12 @@ import { DomainError } from '@/shared/domain-error.js';
 import { TransactionRunner } from '@/platform/db/transaction-runner.js';
 import type { Tx } from '@/platform/db/tx-context.js';
 import { PASSWORD_HASHER, type PasswordHasherPort } from '@/modules/identity/domain/ports/password-hasher.port.js';
+import { AvatarService } from '@/modules/identity/application/services/avatar.service.js';
 import { DeleteAccountCommand } from './delete-account.command.js';
 
 /** Personal tables keyed by "userId": profile, health and safety settings, nutrition, preferences, devices, feedback. */
 const PERSONAL_TABLES = [
+  'HydrationWriteKey', 'HydrationPreference', 'HydrationRecord', 'SupportRequest',
   'UserAllergy', 'UserAllergyCategory', 'UserDietaryPreference', 'UserDislikedCategory', 'UserDislikedFood', 'UserHealthCondition',
   'UserFoodPreference', 'UserPreferredCuisine', 'UserPreference', 'UserGoal', 'UserProfile', 'UserWeightLog',
   'UserDailyNutrition', 'UserNutritionTrend', 'NotificationPreference', 'CookbookFeedback', 'UserDevice', 'SearchDocument',
@@ -26,6 +28,7 @@ const PERSONAL_TABLES = [
 export class DeleteAccountHandler implements ICommandHandler<DeleteAccountCommand> {
   constructor(
     private readonly tx: TransactionRunner,
+    private readonly avatars: AvatarService,
     @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasherPort,
   ) {}
 
@@ -46,6 +49,8 @@ export class DeleteAccountHandler implements ICommandHandler<DeleteAccountComman
       await tx.$executeRaw`DELETE FROM "Token" WHERE "userId" = ${userId}::uuid`;
       await tx.$executeRaw`UPDATE "User" SET "email" = ${`deleted-${userId}@deleted.invalid`}, "username" = NULL, "phoneNumber" = NULL, "name" = 'Deleted user',
         "passwordHash" = 'deleted', "emailVerifiedAt" = NULL, "lastLoginAt" = NULL, "deletedAt" = now(), "updatedAt" = now() WHERE "id" = ${userId}::uuid`;
+      // Fail closed before committing erasure if the private object store is unavailable.
+      await this.avatars.remove(userId);
     }, { userId });
   }
 

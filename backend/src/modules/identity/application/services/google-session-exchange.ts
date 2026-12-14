@@ -167,6 +167,25 @@ export class GoogleSessionExchange {
     }
   }
 
+  issueExportChallenge(userId: string) {
+    const challenge = issueGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET, Date.now(), 'export:' + userId);
+    return {challenge, nonce:createHash('sha256').update(challenge).digest('hex')};
+  }
+
+  async verifyExport(userId:string, challenge:string, idToken:string) {
+    verifyGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET, challenge, Date.now(), 'export:' + userId);
+    const digest=createHash('sha256').update(challenge).digest('hex');
+    const identity=await this.verifier.verify(idToken,digest);
+    await this.transactions.run(async tx=>{
+      await tx.$executeRaw`SELECT set_config('app.google_subject', ${identity.subject}, true)`;
+      const [match]=await tx.$queryRaw<{id:string}[]>`
+        SELECT "userId" AS id FROM "ExternalIdentity"
+        WHERE provider='google' AND subject=${identity.subject} AND "userId"=${userId}::uuid`;
+      if (!match) throw new DomainError('INVALID_CREDENTIALS','Confirm your linked account.',403);
+      await this.consume(tx,digest,identity.subject,identity.expiresAt);
+    },{userId});
+  }
+
   issueLoginChallenge(linkUserId?: string): { challenge: string; nonce: string } {
     const challenge = issueGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET, Date.now(), linkUserId ? 'link:' + linkUserId : 'login');
     return { challenge, nonce: createHash('sha256').update(challenge).digest('hex') };

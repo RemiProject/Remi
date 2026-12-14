@@ -1,14 +1,29 @@
 import { getAuth } from '@/services/auth';
+import { getBackend } from './backend';
+import { requestGoogleIdToken } from './google-sign-in';
+import { intakeImageBytes } from './intake-media-bytes';
 import operations from '@/contracts/account-operations.json';
 
-export type AccountProfile = { id: string; email: string; name: string; firstName: string | null; lastName: string | null; phoneNumber: string | null; emailVerifiedAt: string | null; avatarUrl: string | null };
+export type AccountProfile = {
+  id: string;
+  email: string;
+  name: string;
+  firstName: string | null;
+  lastName: string | null;
+  phoneNumber: string | null;
+  emailVerifiedAt: string | null;
+  avatarUrl: string | null;
+};
 export const accountOperations = operations;
 
 export async function getAccountProfile() {
-  return (await getAuth().authenticatedGraphql<{ accountProfile: AccountProfile }>(accountOperations.profile)).accountProfile;
+  return (await getAuth().authenticatedGraphql<{ accountProfile: AccountProfile }>(accountOperations.profile))
+    .accountProfile;
 }
 export async function updateAccountProfile(input: { firstName: string; lastName: string; phoneNumber: string | null }) {
-  return (await getAuth().authenticatedGraphql<{ updateAccountProfile: AccountProfile }>(accountOperations.update, { input })).updateAccountProfile;
+  return (
+    await getAuth().authenticatedGraphql<{ updateAccountProfile: AccountProfile }>(accountOperations.update, { input })
+  ).updateAccountProfile;
 }
 export async function changeAccountEmail(input: { email: string; password: string }) {
   await getAuth().authenticatedGraphql(accountOperations.changeEmail, { input });
@@ -16,19 +31,61 @@ export async function changeAccountEmail(input: { email: string; password: strin
 export async function changeAccountPassword(input: { currentPassword: string; newPassword: string }) {
   await getAuth().authenticatedGraphql(accountOperations.changePassword, { input });
 }
-export async function exportPersonalData(password: string) {
-  return (await getAuth().authenticatedGraphql<{ exportMyData: string }>(accountOperations.exportData, { input: { password } })).exportMyData;
+export async function exportPersonalData(password: string | null) {
+  const auth = getAuth(),
+    revision = auth.getIdentityRevision();
+  let input: { password: string } | { challenge: string; idToken: string };
+  if (password === null) {
+    const {
+      beginGoogleExport: { challenge, nonce },
+    } = await auth.authenticatedGraphql<{ beginGoogleExport: { challenge: string; nonce: string } }>(
+      'mutation BeginGoogleExport { beginGoogleExport { challenge nonce } }',
+    );
+    const idToken = await requestGoogleIdToken(nonce);
+    if (!idToken || revision !== auth.getIdentityRevision()) throw Error('Account changed');
+    input = { challenge, idToken };
+  } else input = { password };
+  return (await auth.authenticatedGraphql<{ exportMyData: string }>(accountOperations.exportData, { input }))
+    .exportMyData;
 }
-export async function uploadAvatar(asset: { uri: string; mimeType: string; sizeBytes: number }, onProgress?: (progress: number) => void) {
-  const auth = getAuth();
-  const ticket = (await auth.authenticatedGraphql<{ requestAvatarUpload: { storageKey: string; uploadUrl: string; contentType: string } }>(accountOperations.requestAvatar, { input: { mimeType: asset.mimeType, sizeBytes: asset.sizeBytes } })).requestAvatarUpload;
+
+export async function uploadAvatar(uri: string, onProgress?: (progress: number) => void) {
+  const auth = getAuth(),
+    revision = auth.getIdentityRevision();
+  const check = () => {
+    if (revision !== auth.getIdentityRevision()) throw Error('Account changed');
+  };
+  const image = await intakeImageBytes(uri);
+  check();
+  if (image.sizeBytes > 6 * 1024 * 1024) throw Error('Invalid image');
+  const bytes = new Uint8Array(image.body);
+  const mimeType =
+    bytes[0] === 255 && bytes[1] === 216 ? 'image/jpeg' : bytes[0] === 137 ? 'image/png' : image.mimeType;
+  const { requestAvatarUpload: ticket } = await auth.authenticatedGraphql<{
+    requestAvatarUpload: { storageKey: string; uploadUrl: string; contentType: string };
+  }>(accountOperations.requestAvatar, { input: { mimeType, sizeBytes: image.sizeBytes } });
+  check();
+  if (ticket.uploadUrl !== '/account/avatar') throw Error('Unsupported upload destination');
   onProgress?.(0.2);
-  const blob = await (await fetch(asset.uri)).blob();
-  const response = await fetch(ticket.uploadUrl, { method: 'PUT', headers: { 'Content-Type': ticket.contentType, 'Content-Length': String(asset.sizeBytes) }, body: blob });
-  if (!response.ok) throw new Error('The profile picture could not be uploaded. Please try again.');
+  const response = await fetch(getBackend().url + ticket.uploadUrl, {
+    method: 'PUT',
+    headers: { Authorization: 'Bearer ' + ticket.storageKey, 'Content-Type': ticket.contentType },
+    body: image.body,
+  });
+  check();
+  if (!response.ok) throw new Error('Invalid upload');
   onProgress?.(0.85);
-  const result = (await auth.authenticatedGraphql<{ confirmAvatarUpload: AccountProfile }>(accountOperations.confirmAvatar, { input: { storageKey: ticket.storageKey } })).confirmAvatarUpload;
+  const result = (
+    await auth.authenticatedGraphql<{ confirmAvatarUpload: AccountProfile }>(accountOperations.confirmAvatar, {
+      input: { storageKey: ticket.storageKey },
+    })
+  ).confirmAvatarUpload;
   onProgress?.(1);
   return result;
 }
-export async function removeAvatar() { await getAuth().authenticatedGraphql(accountOperations.removeAvatar); }
+export async function removeAvatar() {
+  const { removeAvatar } = await getAuth().authenticatedGraphql<{ removeAvatar: boolean }>(
+    accountOperations.removeAvatar,
+  );
+  if (!removeAvatar) throw Error('Remove failed');
+}

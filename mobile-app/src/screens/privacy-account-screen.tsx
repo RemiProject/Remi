@@ -1,5 +1,5 @@
 import { PasswordAccessNotice, usePasswordAccess } from '@/components/account/password-access';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FormSheet } from '@/components/ui/form-sheet';
 import { router } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -8,36 +8,64 @@ import { AccountCard, AccountRow, AccountScreen } from '@/components/account/acc
 import { DeleteBodyData } from '@/components/delete-body-data';
 import { AppText, Button, Card } from '@/components/ui/core';
 import { FormField } from '@/components/ui/form-field';
+import { getAuth } from '@/services/auth';
+import { googleSignInAvailable } from '@/services/google-sign-in';
 import { useAuth } from '@/providers/auth-provider';
 import { useLanguage } from '@/providers/language-provider';
 import { exportPersonalData } from '@/services/account-service';
 import { useRemyTheme } from '@/theme/provider';
 
 export default function PrivacyAccountScreen() {
+  return <Privacy key={useAuth().user?.id} />;
+}
+
+function Privacy() {
   const access = usePasswordAccess();
+  const lock = useRef(false);
   const ar = useLanguage().language === 'ar';
   const [password, setPassword] = useState(''),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState('');
+  const [confirmingExport, setConfirmingExport] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const download = async () => {
+    if (lock.current || access.available == null || (access.available && !password)) return;
+    const auth = getAuth(),
+      revision = auth.getIdentityRevision();
+    let uri: string | undefined;
+    lock.current = true;
     setBusy(true);
     setMessage('');
     try {
-      const data = await exportPersonalData(password);
-      if (!FileSystem.cacheDirectory)
-        throw new Error(ar ? 'التنزيل غير متاح على هذا الجهاز.' : 'Downloads are unavailable on this device.');
-      const uri = `${FileSystem.cacheDirectory}remy-personal-data.json`;
+      if (!FileSystem.cacheDirectory || !(await Sharing.isAvailableAsync())) {
+        setMessage(ar ? 'المشاركة غير متاحة على هذا الجهاز.' : 'Sharing is unavailable on this device.');
+        return;
+      }
+      if (revision !== auth.getIdentityRevision()) return;
+      const data = await exportPersonalData(access.available ? password : null);
+      setPassword('');
+      if (revision !== auth.getIdentityRevision()) return;
+      uri = FileSystem.cacheDirectory + 'remi-export-' + Date.now() + '.json';
       await FileSystem.writeAsStringAsync(uri, data);
-      if (await Sharing.isAvailableAsync())
+      if (revision === auth.getIdentityRevision())
         await Sharing.shareAsync(uri, {
           mimeType: 'application/json',
-          dialogTitle: ar ? 'بيانات Remy الخاصة بي' : 'My Remy data',
+          dialogTitle: ar ? 'بياناتي في ريمي' : 'My Remi data',
         });
-      else setMessage(ar ? `تم حفظ الملف: ${uri}` : `Saved to ${uri}`);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setConfirmingExport(false);
+    } catch {
+      setMessage(
+        ar
+          ? 'تعذّر تصدير البيانات. تحقّق من حسابك والاتصال وحاول مجددًا.'
+          : 'Export failed. Check your account and connection, then retry.',
+      );
     } finally {
+      if (uri)
+        await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() =>
+          setMessage(ar ? 'تعذّر حذف الملف المؤقت.' : 'Could not delete the temporary file.'),
+        );
+      setPassword('');
+      lock.current = false;
       setBusy(false);
     }
   };
@@ -49,7 +77,7 @@ export default function PrivacyAccountScreen() {
       <AccountCard>
         <AccountRow
           title={ar ? 'سياسة الخصوصية' : 'Privacy policy'}
-          value={ar ? 'كيف يتعامل Remy مع معلوماتك' : 'How Remy handles your information'}
+          value={ar ? 'كيف يتعامل Remi مع معلوماتك' : 'How Remi handles your information'}
           icon="info"
           onPress={() => router.push('/legal')}
         />
@@ -66,27 +94,70 @@ export default function PrivacyAccountScreen() {
         <AppText variant="heading">{ar ? 'تنزيل بياناتي' : 'Download my data'}</AppText>
         <AppText muted>
           {ar
-            ? 'ملف JSON منظّم يحتوي بيانات حسابك وبيانات Remy التي تملكها فقط.'
-            : 'A structured JSON file containing your account and user-owned Remy data only.'}
+            ? 'ملف JSON منظّم يحتوي بيانات حسابك وبيانات ريمي التي تملكها فقط.'
+            : 'A structured JSON file containing your account and user-owned Remi data only.'}
         </AppText>
-        <PasswordAccessNotice access={access} />
+        <AppText variant="caption" muted>
+          {ar
+            ? 'قد يتضمن الملف بيانات صحية. اختر وجهة خاصة وموثوقة.'
+            : 'This file may include health information. Choose a trusted, private destination.'}
+        </AppText>
+        {access.available === false && googleSignInAvailable() ? (
+          <Button
+            label={
+              busy
+                ? ar
+                  ? 'جارٍ التجهيز…'
+                  : 'Preparing…'
+                : ar
+                  ? 'تأكيد الحساب عبر Google وتنزيل بياناتي'
+                  : 'Verify with Google and download my data'
+            }
+            disabled={busy}
+            onPress={() => void download()}
+          />
+        ) : (
+          <PasswordAccessNotice access={access} />
+        )}
         {access.available && (
-          <>
+          <Button
+            label={ar ? 'تنزيل بياناتي' : 'Download my data'}
+            disabled={busy}
+            onPress={() => {
+              setMessage('');
+              setConfirmingExport(true);
+            }}
+          />
+        )}
+        {!confirmingExport && message ? <AppText accessibilityRole="alert">{message}</AppText> : null}
+        {access.available && confirmingExport && (
+          <FormSheet
+            title={ar ? 'تنزيل بياناتي' : 'Download my data'}
+            busy={busy}
+            onClose={() => {
+              setPassword('');
+              setMessage('');
+              setConfirmingExport(false);
+            }}
+            footer={
+              <Button
+                label={busy ? (ar ? 'جارٍ التجهيز…' : 'Preparing…') : ar ? 'تنزيل بياناتي' : 'Download my data'}
+                disabled={busy || !password}
+                onPress={() => void download()}
+              />
+            }
+          >
             <FormField
               label={ar ? 'أكّد كلمة المرور' : 'Confirm password'}
               value={password}
               onChangeText={setPassword}
+              editable={!busy}
               secureTextEntry
               inputDirection="ltr"
             />
-            <Button
-              label={busy ? (ar ? 'جارٍ التجهيز…' : 'Preparing…') : ar ? 'تنزيل بياناتي' : 'Download my data'}
-              disabled={busy || !password}
-              onPress={() => void download()}
-            />
-          </>
+            {message ? <AppText accessibilityRole="alert">{message}</AppText> : null}
+          </FormSheet>
         )}
-        {message ? <AppText accessibilityRole="alert">{message}</AppText> : null}
       </Card>
       {/* Always offered here, also for body data saved before consent existed. */}
       <DeleteBodyData />

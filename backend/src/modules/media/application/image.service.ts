@@ -53,7 +53,7 @@ export class ImageService {
   async get(householdId: string, id: string) {
     const rows = await this.transactions.run((tx) => tx.$queryRaw<ImageRow[]>`
       SELECT "id", "type", "storageKey", "mimeType", "sizeBytes", "createdAt" FROM "Image"
-      WHERE "id" = ${id}::uuid AND "householdId" = ${householdId}::uuid`, { householdId });
+      WHERE "id" = ${id}::uuid AND "householdId" = ${householdId}::uuid AND "type"::text <> 'SUPPORT'`, { householdId });
     if (!rows[0]) throw new DomainError('IMAGE_NOT_FOUND', 'Image not found.', 404);
     return this.present(rows[0]);
   }

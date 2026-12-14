@@ -62,6 +62,13 @@ export class AuthResolver {
   ) {}
 
   @Throttle(AUTH_THROTTLE)
+  @UseGuards(GqlAuthGuard)
+  @Mutation(() => GoogleLoginChallenge)
+  beginGoogleExport(@Ctx() ctx: RequestContext) {
+    return this.googleSessions.issueExportChallenge(ctx.userId);
+  }
+
+  @Throttle(AUTH_THROTTLE)
   @Mutation(() => GoogleLoginChallenge)
   beginGoogleLogin() {
     return this.googleSessions.issueLoginChallenge();

@@ -23,8 +23,9 @@ export class SupportService {
   private async threads(tx: Tx, tickets: Ticket[]): Promise<SupportRequest[]> {
     if (!tickets.length) return [];
     const messages = await tx.$queryRaw<Reply[]>`
-      SELECT id, "requestId", body, "fromSupport", "createdAt" FROM "SupportMessage"
-      WHERE "requestId" = ANY(${tickets.map(t => t.id)}::uuid[]) ORDER BY "createdAt", id`;
+      SELECT m.id, m."requestId", m.body, m."authorUserId" <> t."userId" AS "fromSupport", m."createdAt"
+      FROM "SupportMessage" m JOIN "SupportRequest" t ON t.id=m."requestId"
+      WHERE NOT m.internal AND m."requestId" = ANY(${tickets.map(t => t.id)}::uuid[]) ORDER BY m."createdAt", m.id`;
     return tickets.map(ticket => ({ ...ticket, messages: messages.filter(m => m.requestId === ticket.id) }));
   }
 
@@ -32,8 +33,8 @@ export class SupportService {
     if (offset < 0) throw new DomainError('BAD_REQUEST', 'Invalid support history offset.');
     return this.transactions.run(async tx => {
       const rows = await tx.$queryRaw<Ticket[]>`
-        SELECT id, reference, kind, category, subject, message, status, "createdAt", "attachmentImageId"
-        FROM "CookbookFeedback" WHERE "userId"=${userId}::uuid AND "householdId"=${householdId}::uuid
+        SELECT id, reference, kind, NULLIF(category, '') AS category, subject, message, status, "createdAt", "attachmentImageId"
+        FROM "SupportRequest" WHERE "userId"=${userId}::uuid AND "householdId"=${householdId}::uuid
           AND reference IS NOT NULL ORDER BY "createdAt" DESC, id DESC LIMIT 25 OFFSET ${offset}`;
       return this.threads(tx, rows);
     }, { userId, householdId, readOnly: true });
@@ -51,18 +52,19 @@ export class SupportService {
       if (image) {
         const [attachment] = await tx.$queryRaw<{ id: string }[]>`
           SELECT id FROM "Image" WHERE id=${image}::uuid AND "uploadedByUserId"=${userId}::uuid
-            AND "householdId"=${householdId}::uuid AND type='SUPPORT'`;
+            AND "householdId"=${householdId}::uuid AND type::text='SUPPORT'`;
         if (!attachment) throw new DomainError('IMAGE_NOT_FOUND', 'Choose a support attachment again.', 404);
       }
       const reference = 'RM-' + randomBytes(8).toString('hex').toUpperCase();
       await tx.$executeRaw`
-        INSERT INTO "CookbookFeedback"
+        INSERT INTO "SupportRequest"
           (id, "userId", "householdId", reference, kind, category, subject, message, "reproductionSteps", diagnostics, "attachmentImageId")
-        VALUES (${input.id}::uuid, ${userId}::uuid, ${householdId}::uuid, ${reference}, ${input.kind}, ${input.category ?? null},
-          ${subject}, ${message}, ${steps}, ${diagnostics}, ${image}::uuid)
+        VALUES (${input.id}::uuid, ${userId}::uuid, ${householdId}::uuid, ${reference}, ${input.kind}, ${input.category ?? ''},
+          ${subject}, ${message}, ${steps ?? ''}, ${diagnostics ?? ''}, ${image}::uuid)
         ON CONFLICT (id) DO NOTHING`;
       const [row] = await tx.$queryRaw<Stored[]>`
-        SELECT * FROM "CookbookFeedback" WHERE id=${input.id}::uuid AND "userId"=${userId}::uuid
+        SELECT id, reference, kind, NULLIF(category, '') AS category, subject, message, status, "createdAt", "attachmentImageId",
+          NULLIF(diagnostics,'') AS diagnostics, NULLIF("reproductionSteps",'') AS "reproductionSteps" FROM "SupportRequest" WHERE id=${input.id}::uuid AND "userId"=${userId}::uuid
           AND "householdId"=${householdId}::uuid AND reference IS NOT NULL`;
       if (!row || row.subject !== subject || row.message !== message || row.kind !== input.kind ||
           row.category !== (input.category ?? null) || row.diagnostics !== diagnostics ||
@@ -77,11 +79,12 @@ export class SupportService {
       throw new DomainError('BAD_REQUEST', 'Check the request and reply.');
     }
     return this.transactions.run(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${requestId.toLowerCase()}))`;
       const [ticket] = await tx.$queryRaw<{ status: string }[]>`
-        SELECT status FROM "CookbookFeedback" WHERE id=${requestId}::uuid AND "userId"=${userId}::uuid
-          AND "householdId"=${householdId}::uuid AND reference IS NOT NULL FOR UPDATE`;
+        SELECT status FROM "SupportRequest" WHERE id=${requestId}::uuid AND "userId"=${userId}::uuid
+          AND "householdId"=${householdId}::uuid AND reference IS NOT NULL`;
       if (!ticket) throw new DomainError('NOT_FOUND', 'Request not found.', 404);
-      const [prior] = await tx.$queryRaw<Reply[]>`SELECT * FROM "SupportMessage" WHERE id=${id}::uuid`;
+      const [prior] = await tx.$queryRaw<Reply[]>`SELECT id,"requestId",body,false AS "fromSupport","createdAt" FROM "SupportMessage" WHERE id=${id}::uuid AND "requestId"=${requestId}::uuid AND "authorUserId"=${userId}::uuid AND NOT internal`;
       if (prior) {
         if (prior.requestId !== requestId.toLowerCase() || prior.body !== body || prior.fromSupport) conflict();
         return prior;
@@ -90,11 +93,11 @@ export class SupportService {
         throw new DomainError('SUPPORT_CLOSED', 'This request is closed.', 409);
       }
       const [reply] = await tx.$queryRaw<Reply[]>`
-        INSERT INTO "SupportMessage" (id, "requestId", body) VALUES (${id}::uuid, ${requestId}::uuid, ${body})
-        ON CONFLICT (id) DO NOTHING RETURNING *`;
+        INSERT INTO "SupportMessage" (id, "requestId", "authorUserId", body) VALUES (${id}::uuid, ${requestId}::uuid, ${userId}::uuid, ${body})
+        ON CONFLICT (id) DO NOTHING RETURNING id, "requestId", body, false AS "fromSupport", "createdAt"`;
       if (!reply) conflict();
       if (ticket.status === 'AWAITING_USER') {
-        await tx.$executeRaw`UPDATE "CookbookFeedback" SET status='IN_REVIEW' WHERE id=${requestId}::uuid`;
+        await tx.$executeRaw`UPDATE "SupportRequest" SET status='IN_REVIEW' WHERE id=${requestId}::uuid AND status='AWAITING_USER' AND "userId"=${userId}::uuid AND "householdId"=${householdId}::uuid`;
       }
       return reply;
     }, { userId, householdId });
