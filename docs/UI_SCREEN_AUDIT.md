@@ -1,5 +1,7 @@
 # Remi UI screen audit
 
+See [the latest account and release checks](RELEASE_READINESS.md) for the follow-up to 03d00cf. Earlier capture counts and package hashes below describe previous builds.
+
 14 December 2026 · Expo Router · main 6b530086b437523e20bc02ea2b85d6d154a725bb
 
 See [native results and per-screen evidence](UI_VERIFICATION.md#galaxy-s26-ultra). The earlier web matrix is retained separately. Physical observations cover the installed review builds, with registration and password confirmation handled by the tester.
@@ -199,7 +201,7 @@ The TypeScript syntax scan parsed string literals and non-interpolated templates
 
 ### Account JSON contracts
 
-The mobile contract file lives outside the literal scan. These results use the candidate schema. Avatar and export actions still require backend implementation.
+The mobile contract file lives outside the literal scan. These results use the candidate schema. The eight operations validate against the generated API schema. See [release checks](RELEASE_READINESS.md) for native and integration evidence.
 
 |Contract|Status|
 |---|---|
@@ -207,7 +209,7 @@ The mobile contract file lives outside the literal scan. These results use the c
 |update|Schema match|
 |changeEmail|Schema match|
 |changePassword|Schema match|
-|exportData|Missing on API|
-|requestAvatar|Missing on API|
-|confirmAvatar|Missing on API|
-|removeAvatar|Missing on API|
+|exportData|Schema match|
+|requestAvatar|Schema match|
+|confirmAvatar|Schema match|
+|removeAvatar|Schema match|

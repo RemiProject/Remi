@@ -1,5 +1,7 @@
 # Form system audit
 
+See [the latest account and release checks](RELEASE_READINESS.md) for the follow-up to 03d00cf. Earlier capture counts and package hashes below describe previous builds.
+
 14 December 2026 · Draft PR 40
 
 ## Shared controls
@@ -14,7 +16,7 @@ Existing camera, image-library, attachment, voice, barcode, switch, checkbox, ch
 
 The table lists TSX call sites, including shared and legacy components. A mode count means a Galaxy entry capture exists for the named surface in the [device matrix](ANDROID_DEVICE_QA.md). It does not verify every field, expanded state, mutation or shortcut. Sources without direct entry evidence remain open. Some feature paths can show an empty state or access guard. See [Meal Plan findings](MEAL_PLAN_CRASH_REPORT.md) for the native interaction and isolated database checks.
 
-The isolated API supports password capability, name and phone updates, email change with verification reset, and password change with current password proof and session revocation. These require backend deployment. Passwordless accounts are not asked for a current password. Google linking never substitutes for Remi verification. The avatar and export contracts remain gaps in the backend schema. No user account data was edited in this pass.
+The isolated API supports password capability, name and phone updates, email change with verification reset, and password change with current password proof and session revocation. The local API now includes these operations. Passwordless accounts are not asked for a current password. Google linking never substitutes for Remi verification. Avatar and export now have authenticated endpoints and native confirmation sheets. No user account data was edited in this pass.
 
 |Source|Controls used|Implementation|Native entry evidence|
 |---|---|---|---|

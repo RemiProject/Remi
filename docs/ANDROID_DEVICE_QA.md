@@ -1,5 +1,7 @@
 # Android device QA
 
+See [the latest account and release checks](RELEASE_READINESS.md) for the follow-up to 03d00cf. Earlier capture counts and package hashes below describe previous builds.
+
 14 December 2026 · Samsung Galaxy S26 Ultra (SM-S948B) · Android 17 · 1080 × 2340
 
 ## Scope and evidence

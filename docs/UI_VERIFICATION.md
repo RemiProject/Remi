@@ -1,5 +1,7 @@
 # Remi verification record
 
+See [the latest account and release checks](RELEASE_READINESS.md) for the follow-up to 03d00cf. Earlier capture counts and package hashes below describe previous builds.
+
 14 December 2026 · Review build on feat/remi-complete-ui-refinement · No merge approval
 
 ## Galaxy S26 Ultra
