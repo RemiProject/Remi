@@ -105,10 +105,14 @@ try {
   const a=await login(agent), b=await login(second), m=await login(manager);
   await api('auth/me',m);
   await api('overview',m);
+  await api('audit-logs',a,403);
+  const ops=await login(await person('operations_admin'));
   await api(route+'/messages',{...a,'x-admin-csrf':'invalid'},403,{body:'private',internal:true},'POST');
   await api(route+'/assignment',a,403,{staffUserId:agent.id},'PUT');
   assert.equal((await (await api(route,b)).json()).id,ticket.id);
   await api(route+'/assignment',m,200,{staffUserId:agent.id},'PUT');
+  await api(route,ops);
+  await api(route+'/assignment',ops,200,{staffUserId:agent.id},'PUT');
   await api(route,b,404);
   await api(route+'/attachment',b,404);
   await api(route+'/messages',b,404,{body:'unauthorized',internal:true});
@@ -121,6 +125,9 @@ try {
   const read=await (await api(route,m)).json();
   assert.equal(read.messages.length,2);
   assert(read.messages.some(x=>x.internal && x.body==='private QA note'));
+  const audit=await (await api('audit-logs',m)).json();
+  assert(audit.items.some(entry=>entry.action==='support.note' && entry.targetId===ticket.id));
+  assert(!JSON.stringify(audit).includes('private QA note'));
   const mine='{mySupportRequests{id status messages{body}}}';
   const tickets=(await graphql(mine,{},owner.token,household)).mySupportRequests;
   assert.deepEqual(tickets[0].messages,[{body:'public QA reply'}]);
