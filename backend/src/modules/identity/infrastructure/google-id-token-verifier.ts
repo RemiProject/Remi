@@ -1,23 +1,19 @@
 import { OAuth2Client } from 'google-auth-library';
+import { Injectable } from '@nestjs/common';
 import { DomainError } from '@/shared/domain-error.js';
 import { normalizeEmail } from '@/shared/normalize-email.js';
-
-export interface VerifiedGoogleIdentity {
-  subject: string;
-  email: string;
-  name: string | null;
-  expiresAt: Date;
-  authoritativeEmail: boolean;
-}
+import type { GoogleIdTokenVerifierPort, VerifiedGoogleIdentity } from '@/modules/identity/domain/ports/google-id-token-verifier.port.js';
 
 /**
  * Verifies Google credentials without accepting identity fields from callers.
  * The exchange layer must separately bind and consume its one-time challenge
  * and must never link on the strength of the returned email.
  */
-export class GoogleIdTokenVerifier {
+@Injectable()
+export class GoogleIdTokenVerifier implements GoogleIdTokenVerifierPort {
   constructor(
-    private readonly audiences: readonly string[],
+    private readonly audiences: readonly string[] = (process.env.GOOGLE_ID_TOKEN_AUDIENCES ?? '')
+      .split(',').map(value => value.trim()).filter(Boolean),
     private readonly client = new OAuth2Client(),
   ) {}
 

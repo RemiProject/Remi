@@ -10,7 +10,7 @@ import { DomainError } from '@/shared/domain-error.js';
 import { newId } from '@/shared/ids.js';
 import { AppConfigService } from '@/platform/config/app-config.service.js';
 import { TransactionRunner } from '@/platform/db/transaction-runner.js';
-import { GoogleIdTokenVerifier } from '@/modules/identity/infrastructure/google-id-token-verifier.js';
+import { GOOGLE_ID_TOKEN_VERIFIER, type GoogleIdTokenVerifierPort } from '@/modules/identity/domain/ports/google-id-token-verifier.port.js';
 import { SESSION_REPOSITORY, type SessionRepository } from '@/modules/identity/domain/ports/session.repository.js';
 import { TOKEN_SIGNER, type AuthTokens, type TokenSignerPort } from '@/modules/identity/domain/ports/token-signer.port.js';
 import { USER_REPOSITORY, type UserRepository } from '@/modules/identity/domain/ports/user.repository.js';
@@ -18,10 +18,6 @@ import { issueGoogleLoginChallenge, verifyGoogleLoginChallenge } from '@/modules
 
 @Injectable()
 export class GoogleSessionExchange {
-  private readonly verifier = new GoogleIdTokenVerifier(
-    (process.env.GOOGLE_ID_TOKEN_AUDIENCES ?? '').split(',').map(value => value.trim()).filter(Boolean),
-  );
-
   constructor(
     private readonly transactions: TransactionRunner,
     private readonly config: AppConfigService,
@@ -30,6 +26,7 @@ export class GoogleSessionExchange {
     @Inject(SESSION_REPOSITORY) private readonly sessions: SessionRepository,
     @Inject(TOKEN_SIGNER) private readonly signer: TokenSignerPort,
     @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasherPort,
+    @Inject(GOOGLE_ID_TOKEN_VERIFIER) private readonly verifier: GoogleIdTokenVerifierPort,
   ) {}
 
   async isLinked(userId: string): Promise<boolean> {
