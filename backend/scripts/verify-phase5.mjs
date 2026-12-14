@@ -12,7 +12,12 @@ process.env.DATABASE_URL = databaseUrl;
 const pool = new pg.Pool({ connectionString: databaseUrl });
 const householdId = uuidv7();
 const userId = uuidv7();
-const app = await NestFactory.createApplicationContext(AppModule, { logger: false });
+const app = await NestFactory.createApplicationContext(AppModule, { logger: false, abortOnError: false })
+  .catch(error => {
+    const index = error.context?.index;
+    const provider = typeof error.type === 'string' && /^\w+$/.test(error.type) ? error.type : 'unknown';
+    throw new Error(`Phase 5 startup failed (${error.constructor.name}, provider ${provider}, parameter ${Number.isInteger(index) ? index : 'unknown'})`);
+  });
 const shopping = app.get(ShoppingService);
 
 try {

@@ -113,7 +113,7 @@ const OutboxHandlers = [
 @Module({
   providers: [
     GoogleSessionExchange,
-    { provide: GOOGLE_ID_TOKEN_VERIFIER, useClass: GoogleIdTokenVerifier },
+    { provide: GOOGLE_ID_TOKEN_VERIFIER, useFactory: () => new GoogleIdTokenVerifier() },
     ...CommandHandlers,
     ...QueryHandlers,
     ...EventHandlers,
