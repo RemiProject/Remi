@@ -4,7 +4,7 @@ export type TokenPurpose = 'EMAIL_VERIFY' | 'PASSWORD_RESET' | 'HOUSEHOLD_INVITA
 export interface UserRecord {
   id: string;
   email: string;
-  passwordHash: string;
+  passwordHash: string | null;
   name: string;
   phoneNumber: string | null;
   timezone: string;

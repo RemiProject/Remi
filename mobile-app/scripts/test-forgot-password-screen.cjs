@@ -64,6 +64,7 @@ async function app({ language = 'en', canGoBack = true, server = {}, screen = 'f
     '@/providers/auth-provider': { useAuth: () => ({ ...store.getSnapshot(), login: store.login, loginWithResult: store.loginWithResult, restore: store.restore, logout: async () => {} }) },
     '@/providers/language-provider': { useLanguage: () => ({ language }) },
     '@/components/launch/launch-context': { useLaunch: () => ({ finish() {}, play() {} }) },
+    '@/services/google-sign-in': { googleSignInAvailable: () => false },
     '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) },
     '@/components/ui/icon': { Icon: 'Icon' }, '@/components/ui/core': names('AppText', 'Button', 'Card', 'PageHeader', 'Screen'),
     '@/components/ui/form-field': names('FormField'),

@@ -64,7 +64,8 @@ test('responsive shell scrolls, avoids keyboard, constrains desktop width, and s
   // The same responsive rules fit narrow phones and cap wide screens.
   for (const viewport of [320, 375, 430, 1024]) assert.ok(Math.min(viewport - 40, container.props.style.maxWidth) <= viewport - 40);
   const social = h.render(ui.AuthSocial).filter(n => n.type === 'Pressable');
-  assert.equal(social.length, 2);
+  assert.equal(social.length, 1);
+  assert.match(social[0].props.accessibilityLabel, /^Google\./);
   assert.ok(social.every(n => n.props.disabled && n.props.accessibilityState.disabled));
 });
 

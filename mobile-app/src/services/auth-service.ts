@@ -221,6 +221,32 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
     registrationReferences(): Promise<RegistrationReferences> {
       return client.graphql<RegistrationReferences>(authOperations.references);
     },
+    async beginGoogleLogin(): Promise<{ challenge: string; nonce: string }> {
+      const result = await client.graphql<{ beginGoogleLogin: { challenge: string; nonce: string } }>(
+        'mutation { beginGoogleLogin { challenge nonce } }',
+      );
+      return result.beginGoogleLogin;
+    },
+    registerWithGoogle(input: { idToken: string; challenge: string; name: string; username: string; phoneNumber: string; languageCode: string; consent: boolean }): Promise<void> {
+      return serial(async () => {
+        const requestedAt = now();
+        const result = await client.graphql<{ registerWithGoogle: AuthTokens }>(
+          'mutation GoogleRegister($idToken:String!,$challenge:String!,$name:String!,$username:String!,$phoneNumber:String!,$languageCode:String!,$consent:Boolean!){registerWithGoogle(idToken:$idToken,challenge:$challenge,name:$name,username:$username,phoneNumber:$phoneNumber,languageCode:$languageCode,consent:$consent){accessToken refreshToken expiresInSeconds}}',
+          input,
+        );
+        await save(result.registerWithGoogle, requestedAt);
+      });
+    },
+    loginWithGoogle(idToken: string, challenge: string): Promise<void> {
+      return serial(async () => {
+        const requestedAt = now();
+        const result = await client.graphql<{ loginWithGoogle: AuthTokens }>(
+          'mutation GoogleLogin($idToken: String!, $challenge: String!) { loginWithGoogle(idToken: $idToken, challenge: $challenge) { accessToken refreshToken expiresInSeconds } }',
+          { idToken, challenge },
+        );
+        await save(result.loginWithGoogle, requestedAt);
+      });
+    },
     login(input: LoginInput): Promise<void> {
       return serial(async () => {
         const requestedAt = now();

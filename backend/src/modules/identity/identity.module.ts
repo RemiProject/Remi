@@ -61,6 +61,9 @@ import { PrismaSessionRepository } from './infrastructure/repositories/prisma-se
 import { PrismaTokenRepository } from './infrastructure/repositories/prisma-token.repository.js';
 import { PrismaUserRepository } from './infrastructure/repositories/prisma-user.repository.js';
 import { AuthResolver } from './presentation/resolvers/auth.resolver.js';
+import { GoogleSessionExchange } from './application/services/google-session-exchange.js';
+import { GOOGLE_ID_TOKEN_VERIFIER } from './domain/ports/google-id-token-verifier.port.js';
+import { GoogleIdTokenVerifier } from './infrastructure/google-id-token-verifier.js';
 import { HouseholdResolver } from './presentation/resolvers/household.resolver.js';
 import { InvitationResolver } from './presentation/resolvers/invitation.resolver.js';
 
@@ -109,6 +112,8 @@ const OutboxHandlers = [
 
 @Module({
   providers: [
+    GoogleSessionExchange,
+    { provide: GOOGLE_ID_TOKEN_VERIFIER, useFactory: () => new GoogleIdTokenVerifier() },
     ...CommandHandlers,
     ...QueryHandlers,
     ...EventHandlers,
