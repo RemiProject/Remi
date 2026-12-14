@@ -342,6 +342,11 @@ enum GoalType {
   MAINTAIN
 }
 
+type GoogleLoginChallenge {
+  challenge: String!
+  nonce: String!
+}
+
 type HealthConditionCatalogType {
   code: String!
   conditionGroup: HealthConditionGroup!
@@ -704,10 +709,6 @@ type MoneyType {
 }
 
 type Mutation {
-  unlinkGoogleAccount(password: String!): Boolean!
-  beginGoogleLogin: GoogleLoginChallenge!
-  beginGoogleLink: GoogleLoginChallenge!
-  linkGoogleAccount(challenge: String!, idToken: String!, password: String!): Boolean!
   """Returns the id of the joined household"""
   acceptInvitation(input: TokenInput!): String!
   acceptRecommendation(id: String!): Boolean!
@@ -716,6 +717,8 @@ type Mutation {
   addToShoppingList(input: AddToShoppingListInputType!): ShoppingListItemType!
   adjustStock(input: InventoryAdjustmentInput!): InventoryMutationResult!
   archiveRecipe(id: ID!): Boolean!
+  beginGoogleLink: GoogleLoginChallenge!
+  beginGoogleLogin: GoogleLoginChallenge!
 
   """Polled by the device until the code is entered in the app. Public."""
   claimDevicePairing(pairingId: String!, secret: String!): DevicePairingClaimType!
@@ -749,12 +752,12 @@ type Mutation {
   """Returns the invitation id. Requires x-household-id and the OWNER role"""
   inviteMember(input: InviteMemberInput!): String!
   leaveHousehold: Boolean!
+  linkGoogleAccount(challenge: String!, idToken: String!, password: String!): Boolean!
   logFamilyMeal(input: LogFamilyMealInputType!): MealLogResult!
   logHydration(input: LogHydrationInputType!): HydrationRecordType!
   logMeal(input: LogMealInputType!): MealLogResult!
   login(input: LoginInput!): AuthTokens!
   loginWithGoogle(challenge: String!, idToken: String!): AuthTokens!
-  registerWithGoogle(challenge: String!, consent: Boolean!, idToken: String!, languageCode: String!, name: String!, phoneNumber: String!, username: String!): AuthTokens!
 
   """Revoke the session for the given refresh token (this device)."""
   logout(input: LogoutInput!): Boolean!
@@ -781,6 +784,7 @@ type Mutation {
   regenerateRecommendations(type: RecommendationType!): Boolean!
   register(input: RegisterInput!): RegisterResult!
   registerDevice(appVersion: String, platform: UserDevicePlatform!, pushToken: String!): UserDeviceType!
+  registerWithGoogle(challenge: String!, consent: Boolean!, idToken: String!, languageCode: String!, name: String!, phoneNumber: String!, username: String!): AuthTokens!
   removeAllergy(input: RemoveAllergyInputType!): Boolean!
   removeDiaryMeal(id: ID!): Boolean!
   removeHydration(id: String!): Boolean!
@@ -829,6 +833,7 @@ type Mutation {
   """
   transferOwnership(input: TransferOwnershipInput!): Boolean!
   transitionPurchaseOrder(input: TransitionPurchaseOrderInputType!): PurchaseOrderType!
+  unlinkGoogleAccount(password: String!): Boolean!
   updateDiaryMeal(id: ID!, input: UpdateDiaryMealInputType!): MealTypeObject!
   updateHydration(id: String!, input: UpdateHydrationInputType!): HydrationRecordType!
   updateInventoryMetadata(input: InventoryMetadataInput!): InventoryItemType!
@@ -847,11 +852,6 @@ type Mutation {
   Public: exchanges a reset code from the email for a single-use resetPassword token valid for 10 minutes. Wrong, expired, used or malformed codes, unknown emails and locked accounts share one generic error.
   """
   verifyPasswordResetCode(input: VerifyPasswordResetCodeInput!): PasswordResetToken!
-}
-
-type GoogleLoginChallenge {
-  challenge: String!
-  nonce: String!
 }
 
 type MyHousehold {
@@ -1101,7 +1101,6 @@ type PurchaseReceiptType {
 }
 
 type Query {
-  googleAccountLinked: Boolean!
   """Profile details for the authenticated account."""
   accountProfile: Me!
   cookbookImages: [Image!]!
@@ -1113,6 +1112,7 @@ type Query {
   food(id: ID!): Food
   foodCategories: [FoodCategory!]!
   foods(after: String, first: Int! = 20, search: String): FoodConnection!
+  googleAccountLinked: Boolean!
   healthConditions: [HealthConditionCatalogType!]!
   householdInvitations: [Invitation!]!
 
