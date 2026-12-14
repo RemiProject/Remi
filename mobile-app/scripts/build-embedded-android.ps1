@@ -20,6 +20,11 @@ foreach ($key in 'EXPO_PUBLIC_API_URL','EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID') {
   $values[$key] = $value
 }
 $dest = (New-Item -Force -ItemType Directory -Path $OutputDirectory).FullName
+$activity = "$mobile\android\app\src\main\java\com\remi\cookbook\v4"
+if (!(Select-String -Quiet -LiteralPath "$activity\MainActivity.kt" -Pattern 'ReactActivityOwner.release') -or
+    (Get-FileHash "$activity\ReactActivityOwner.java").Hash -ne (Get-FileHash "$mobile\plugins\ReactActivityOwner.java").Hash) {
+  throw 'Apply the embedded Expo config plugin to update the React activity delegate.'
+}
 Push-Location "$mobile\android"
 try {
   $pkg = 'com\remi\cookbook\v4'

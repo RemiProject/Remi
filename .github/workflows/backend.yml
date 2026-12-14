@@ -137,3 +137,4 @@ jobs:
           curl -sf localhost:3000/health/live > /dev/null || { cat api.log; exit 1; }
           git diff --exit-code -- schema.graphql || { echo "::error::schema.graphql is stale. Boot the API locally and commit the regenerated file."; exit 1; }
           REMI_API_URL=http://localhost:3000/graphql DATABASE_URL_MIGRATOR="$DATABASE_URL_TEST" node scripts/verify-personal-recipes.mjs
+          node scripts/verify-staff-support.mjs

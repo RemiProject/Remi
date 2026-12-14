@@ -1,4 +1,6 @@
-const { withAppBuildGradle, withMainApplication } = require('expo/config-plugins');
+const fs = require('node:fs');
+const path = require('node:path');
+const { withMainActivity, withAppBuildGradle, withMainApplication } = require('expo/config-plugins');
 
 function insert(source, anchor, addition, marker) {
   if (source.includes(marker)) return source;
@@ -7,6 +9,36 @@ function insert(source, anchor, addition, marker) {
 }
 
 module.exports = function withEmbeddedAndroid(config) {
+  withMainActivity(config, mod => {
+    const file = mod.modResults;
+    const anchor = '          ){})';
+    if (!file.contents.includes('ReactActivityOwner.resume')) {
+      if (!file.contents.includes(anchor)) throw new Error('Unsupported React activity delegate');
+      file.contents = file.contents.replace(anchor, `          ) {
+            override fun onResume() {
+              super.onResume()
+              ReactActivityOwner.resume(this@MainActivity)
+            }
+
+            override fun onPause() {
+              // Only gate the RN delegate. Android and Expo still receive every pause.
+              if (ReactActivityOwner.release(this@MainActivity)) {
+                super.onPause()
+              } else {
+                android.util.Log.i("RemiLifecycle", "Skipped unmatched React delegate pause")
+              }
+            }
+
+            override fun onDestroy() {
+              ReactActivityOwner.release(this@MainActivity)
+              super.onDestroy()
+            }
+          })`);
+    }
+    fs.copyFileSync(path.join(__dirname, 'ReactActivityOwner.java'),
+      path.join(path.dirname(file.path), 'ReactActivityOwner.java'));
+    return mod;
+  });
   withAppBuildGradle(config, mod => {
     const file = mod.modResults;
     file.contents = insert(file.contents, 'react {', `    if (project.hasProperty("remiEmbedded")) {

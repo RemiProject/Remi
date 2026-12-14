@@ -138,7 +138,7 @@ function ReceiptBody() {
     {notice !== '' && <AppText accessibilityLiveRegion="polite">{notice}</AppText>}
     {error !== '' && <AppText accessibilityRole="alert">{error}</AppText>}
     {!showTyped ? <Button label={t.typeInstead} variant="text" onPress={() => setShowTyped(true)} /> : <>
-      <FormField label={t.typeLabel} hint={t.typeHint} value={typed} onChangeText={setTyped} multiline editable={busy === ''} />
+      <FormField label={purchaseMode ? (ar ? 'المشتريات' : 'Purchases') : t.typeLabel} hint={purchaseMode ? (ar ? 'اكتب مشترياتك أو صحّح النص قبل المراجعة.' : 'Type or correct your purchases before review.') : t.typeHint} value={typed} onChangeText={setTyped} multiline editable={busy === ''} />
       <Button label={busy === 'matching' ? t.matching : t.readText} variant="secondary" disabled={!typed.trim() || busy !== ''} onPress={() => { void run('matching', () => reviewTyped(typed)); }} />
     </>}
   </>;

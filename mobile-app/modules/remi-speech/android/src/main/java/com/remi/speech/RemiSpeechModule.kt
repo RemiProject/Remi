@@ -8,7 +8,6 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -16,38 +15,47 @@ import expo.modules.kotlin.modules.ModuleDefinition
 /** Short dictation only. Never fall back to a remote recognition service. */
 class RemiSpeechModule : Module() {
   private val main = Handler(Looper.getMainLooper())
-  private var listener: Session? = null
+  @Volatile private var listener: Session? = null
 
   override fun definition() = ModuleDefinition {
     Name("RemiSpeech")
     Events("onTranscript")
-    AsyncFunction("start") { locale: String ->
+    AsyncFunction("start") { locale: String, id: String ->
       val context = requireNotNull(appContext.reactContext)
       check(Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context))
-      listener?.finish("")
-      val session = Session(SpeechRecognizer.createOnDeviceSpeechRecognizer(context))
+      listener?.finish("", "cancelled")
+      val session = Session(id, SpeechRecognizer.createOnDeviceSpeechRecognizer(context))
       listener = session
       try {
         session.begin(locale)
       } catch (error: Exception) {
-        session.finish("")
+        session.finish("", "failed")
         throw error
       }
     }.runOnQueue(Queues.MAIN)
 
-    AsyncFunction("stop") { promise: Promise ->
-      listener?.stop(promise) ?: promise.resolve("")
+    AsyncFunction("stop") { id: String ->
+      listener?.takeIf { it.id == id }?.stop()
+      Unit
     }.runOnQueue(Queues.MAIN)
 
-    AsyncFunction("cancel") { listener?.finish("") }.runOnQueue(Queues.MAIN)
-    OnActivityEntersBackground { main.post { listener?.finish("") } }
-    OnDestroy { main.post { listener?.finish("", notify = false) } }
+    AsyncFunction("cancel") { id: String ->
+      listener?.takeIf { it.id == id }?.finish("", "cancelled")
+      Unit
+    }.runOnQueue(Queues.MAIN)
+    OnActivityEntersBackground { cancelCurrent(true) }
+    OnDestroy { cancelCurrent(false) }
   }
 
-  private inner class Session(private val recognizer: SpeechRecognizer) : RecognitionListener {
+  private fun cancelCurrent(notify: Boolean) {
+    val current = listener ?: return
+    main.post { current.finish("", "cancelled", notify) }
+  }
+
+  private inner class Session(val id: String, private val recognizer: SpeechRecognizer) : RecognitionListener {
     private var partial = ""
-    private var pending: Promise? = null
-    private val timeout = Runnable { finish(partial) }
+    private var stopping = false
+    private val timeout = Runnable { finish(partial, "timeout") }
 
     fun begin(locale: String) {
       recognizer.setRecognitionListener(this)
@@ -60,21 +68,23 @@ class RemiSpeechModule : Module() {
       main.postDelayed(timeout, 30000)
     }
 
-    fun stop(promise: Promise) {
-      pending?.resolve("")
-      pending = promise
+    fun stop() {
+      if (stopping) return
+      stopping = true
       main.removeCallbacks(timeout)
       main.postDelayed(timeout, 2500)
-      recognizer.stopListening()
+      runCatching { recognizer.stopListening() }.onFailure { finish(partial, "failed") }
     }
 
-    fun finish(text: String, notify: Boolean = true) {
+    fun finish(text: String, reason: String, notify: Boolean = true) {
       if (listener !== this) return
       listener = null
       main.removeCallbacks(timeout)
-      recognizer.destroy()
-      if (pending != null) pending?.resolve(text)
-      else if (notify) sendEvent("onTranscript", mapOf("text" to text, "isFinal" to true))
+      runCatching { recognizer.cancel() }
+      runCatching { recognizer.destroy() }
+      if (notify) sendEvent("onTranscript", mapOf(
+        "id" to id, "text" to text, "isFinal" to true, "reason" to reason
+      ))
     }
 
     private fun text(data: Bundle?) =
@@ -83,11 +93,24 @@ class RemiSpeechModule : Module() {
     override fun onPartialResults(data: Bundle?) {
       if (listener !== this || text(data).isBlank()) return
       partial = text(data)
-      sendEvent("onTranscript", mapOf("text" to partial, "isFinal" to false))
+      sendEvent("onTranscript", mapOf("id" to id, "text" to partial, "isFinal" to false))
     }
 
-    override fun onResults(results: Bundle?) = finish(text(results).ifBlank { partial })
-    override fun onError(error: Int) = finish("")
+    override fun onResults(results: Bundle?) {
+      val finalText = text(results)
+      if (finalText.isBlank()) finish(partial, "incomplete") else finish(finalText, "ok")
+    }
+
+    override fun onError(error: Int) {
+      val reason = when (error) {
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "denied"
+        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "network"
+        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "language"
+        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "incomplete"
+        else -> "failed"
+      }
+      finish(if (reason == "denied") "" else partial, reason)
+    }
     override fun onBeginningOfSpeech() {}
     override fun onBufferReceived(buffer: ByteArray?) {}
     override fun onEndOfSpeech() {}

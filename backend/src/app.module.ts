@@ -1,4 +1,5 @@
 import { LeftoversModule } from './modules/leftovers/leftovers.module.js';
+import { AdminModule } from './modules/admin/admin.module.js';
 import { SupportModule } from './modules/support/support.module.js';
 import { HydrationModule } from './modules/hydration/hydration.module.js';
 import { Module } from '@nestjs/common';
@@ -48,7 +49,7 @@ import { TenancyModule } from './platform/tenancy/tenancy.module.js';
       useFactory: (c: AppConfigService) => ({
         pinoHttp: {
           level: c.env.LOG_LEVEL,
-          redact: ['req.headers.authorization', 'req.headers.cookie'],
+          redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-admin-csrf"]', 'res.headers["set-cookie"]'],
           autoLogging: { ignore: (req: any) => req.url?.startsWith('/health') },
         },
       }),
@@ -90,6 +91,7 @@ import { TenancyModule } from './platform/tenancy/tenancy.module.js';
     LeftoversModule,
     HydrationModule,
     SupportModule,
+    AdminModule,
     ReceiptsModule,
     DeviceModule,
     ReferenceModule,

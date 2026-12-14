@@ -4,10 +4,10 @@ import { requireOptionalNativeModule, type EventSubscription } from 'expo';
 interface RemiSpeechModule {
   isSupported: boolean;
   requestPermission(): Promise<boolean>;
-  start(locale: string): Promise<void>;
-  stop(): Promise<string>;
-  cancel(): Promise<void>;
-  addListener(event: 'onTranscript', listener: (event: { text: string; isFinal: boolean }) => void): EventSubscription;
+  start(locale: string, id?: string): Promise<void>;
+  stop(id?: string): Promise<string>;
+  cancel(id?: string): Promise<void>;
+  addListener(event: 'onTranscript', listener: (event: { id?: string; text: string; isFinal: boolean; reason?: string }) => void): EventSubscription;
 }
 
 // Optional so Expo Go and older builds simply hide voice instead of crashing.

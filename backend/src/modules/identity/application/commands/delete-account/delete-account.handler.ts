@@ -4,6 +4,7 @@ import { DomainError } from '@/shared/domain-error.js';
 import { TransactionRunner } from '@/platform/db/transaction-runner.js';
 import type { Tx } from '@/platform/db/tx-context.js';
 import { PASSWORD_HASHER, type PasswordHasherPort } from '@/modules/identity/domain/ports/password-hasher.port.js';
+import { OBJECT_STORAGE, type ObjectStorage } from '@/platform/storage/object-storage.port.js';
 import { AvatarService } from '@/modules/identity/application/services/avatar.service.js';
 import { DeleteAccountCommand } from './delete-account.command.js';
 
@@ -29,6 +30,7 @@ export class DeleteAccountHandler implements ICommandHandler<DeleteAccountComman
   constructor(
     private readonly tx: TransactionRunner,
     private readonly avatars: AvatarService,
+    @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
     @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasherPort,
   ) {}
 
@@ -50,6 +52,10 @@ export class DeleteAccountHandler implements ICommandHandler<DeleteAccountComman
       await tx.$executeRaw`UPDATE "User" SET "email" = ${`deleted-${userId}@deleted.invalid`}, "username" = NULL, "phoneNumber" = NULL, "name" = 'Deleted user',
         "passwordHash" = 'deleted', "emailVerifiedAt" = NULL, "lastLoginAt" = NULL, "deletedAt" = now(), "updatedAt" = now() WHERE "id" = ${userId}::uuid`;
       // Fail closed before committing erasure if the private object store is unavailable.
+      const attachments = await tx.$queryRaw<{ storageKey: string }[]>`
+        DELETE FROM "Image" WHERE type::text='SUPPORT' AND "uploadedByUserId"=${userId}::uuid
+        RETURNING "storageKey"`;
+      for (const image of attachments) await this.storage.delete(image.storageKey);
       await this.avatars.remove(userId);
     }, { userId });
   }
