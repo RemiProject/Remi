@@ -1,5 +1,7 @@
 # Android device QA
 
+The [acceptance follow-up](RELEASE_READINESS.md) covers the new support keyboard checks and the separate database permission blocker. The local Remi-support-acceptance.zip holds 21 Galaxy captures. Contact support, category selection, problem reports and suggestions were inspected in English and Arabic in light and dark mode. All four corrected problem reports kept the last input above the keyboard. Native sensor review outcomes remain unconfirmed.
+
 See [the latest account and release checks](RELEASE_READINESS.md) for the follow-up to 03d00cf. Earlier capture counts and package hashes below describe previous builds.
 
 14 December 2026 · Samsung Galaxy S26 Ultra (SM-S948B) · Android 17 · 1080 × 2340

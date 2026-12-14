@@ -84,6 +84,16 @@ test('Arabic inventory and expiry counts retain dual, few and many forms', () =>
   assert.ok(source('components/bloom/today-view.tsx').includes("'\\u2066' + row.value + '\\u2069'"));
 });
 
+test('support forms reveal each focused input above the Android keyboard', () => {
+  const form = source('screens/support-form-screen.tsx');
+  const layout = source('components/help/help-ui.tsx');
+  assert.equal((form.match(/onFocus=\{revealInput\}/g) ?? []).length, 3);
+  assert.match(form, /keyboardDidShow/);
+  assert.match(form, /scrollResponderScrollNativeHandleToKeyboard\(input, top \+ spacing\.xl, true\)/);
+  assert.match(form, /subscription\.remove\(\)/);
+  assert.match(layout, /<Screen [^>]+scrollRef=\{scrollRef\}/);
+});
+
 test('support images require private ticket support and replies carry a retry ID', () => {
   const form = source('screens/support-form-screen.tsx');
   const inbox = source('screens/support-requests-screen.tsx');

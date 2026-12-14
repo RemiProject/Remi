@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Card, PageHeader, Screen } from '@/components/ui/core';
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -7,9 +7,9 @@ import { useLanguage } from '@/providers/language-provider';
 import { useRemyTheme } from '@/theme/provider';
 import { radii, spacing } from '@/theme/tokens';
 
-export function HelpLayout({ title, children, gap = spacing.lg }: { title: string; children: React.ReactNode; gap?: number }) {
+export function HelpLayout({ title, children, gap = spacing.lg, scrollRef }: { title: string; children: React.ReactNode; gap?: number; scrollRef?: React.Ref<ScrollViewInstance> }) {
   const { language } = useLanguage(); const rtl = language === 'ar'; const { colors } = useRemyTheme();
-  return <SafeAreaView style={{ flex:1, backgroundColor:colors.background }} edges={['top', 'bottom', 'left', 'right']}><Screen rtl={rtl} contentGap={gap}>
+  return <SafeAreaView style={{ flex:1, backgroundColor:colors.background }} edges={['top', 'bottom', 'left', 'right']}><Screen rtl={rtl} contentGap={gap} scrollRef={scrollRef}>
     <PageHeader compact title={title} back={
       <Pressable accessibilityRole="button" accessibilityLabel={rtl ? 'رجوع' : 'Back'}
         onPress={() => router.canGoBack() ? router.back() : router.replace('/contact')}

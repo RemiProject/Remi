@@ -1,8 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import { Platform, Switch, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Switch,
+  TextInput,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button, Card } from '@/components/ui/core';
 import { SelectField } from '@/components/ui/form-sheet';
 import { FormField } from '@/components/ui/form-field';
@@ -21,9 +30,31 @@ import { feedback } from '@/services/feedback';
 import { useKitchenIdentity } from './connected-ui';
 type Kind = 'support' | 'problem' | 'idea';
 export default function SupportFormScreen() {
-  return <SupportForm key={useKitchenIdentity()} />;
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS === 'android'} behavior="height">
+      <SupportForm key={useKitchenIdentity()} />
+    </KeyboardAvoidingView>
+  );
 }
 function SupportForm() {
+  const scroll = useRef<ScrollViewInstance>(null);
+  // Android edge-to-edge windows can leave the last multiline field behind the IME.
+  // React Native measures the input inside the safe area but the keyboard in screen coordinates.
+  const { top } = useSafeAreaInsets();
+  const revealInput = useCallback(() => {
+    if (Platform.OS !== 'android' || !Keyboard.isVisible()) return;
+    requestAnimationFrame(() => {
+      const input = TextInput.State.currentlyFocusedInput();
+      if (input && Keyboard.isVisible()) scroll.current?.scrollResponderScrollNativeHandleToKeyboard(input, top + spacing.xl, true);
+    });
+  }, [top]);
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android') return;
+      const subscription = Keyboard.addListener('keyboardDidShow', revealInput);
+      return () => subscription.remove();
+    }, [revealInput]),
+  );
   const raw = useLocalSearchParams<{ kind?: string }>().kind;
   const kind: Kind = raw === 'problem' || raw === 'idea' ? raw : 'support';
   const { language } = useLanguage();
@@ -132,7 +163,7 @@ function SupportForm() {
     }
   };
   return (
-    <HelpLayout title={copy.title}>
+    <HelpLayout title={copy.title} scrollRef={scroll}>
       {reference ? (
         <Card style={{ alignItems: 'center', gap: spacing.md }}>
           <View
@@ -184,6 +215,7 @@ function SupportForm() {
             onChange={setCategory}
           />
           <FormField
+            onFocus={revealInput}
             label={
               kind === 'problem'
                 ? t('Problem title', 'عنوان المشكلة')
@@ -204,6 +236,7 @@ function SupportForm() {
             editable={!busy}
           />
           <FormField
+            onFocus={revealInput}
             label={
               kind === 'idea'
                 ? t('Your idea', 'فكرتك')
@@ -226,6 +259,7 @@ function SupportForm() {
           />
           {kind === 'problem' && (
             <FormField
+              onFocus={revealInput}
               label={t('Steps to reproduce (optional)', 'خطوات التكرار (اختياري)')}
               placeholder={t('How can we reproduce it?', 'كيف يمكننا تكرار المشكلة؟')}
               value={steps}
