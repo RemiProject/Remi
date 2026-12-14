@@ -63,3 +63,41 @@ test('navigation insets, keyboard dismissal and Arabic direction remain explicit
   assert.match(source('components/auth-ui.tsx'), /SafeAreaView edges=\{\['top', 'bottom'/);
   assert.match(source('components/kitchen/kitchen-scene.tsx'), /insets\.bottom/);
 });
+
+test('Arabic inventory and expiry counts retain dual, few and many forms', () => {
+  const { ar, en } = require(src('i18n/kitchen-scene.ts')).kitchenSceneMessages;
+  assert.equal(ar.items(0), 'فارغ');
+  assert.equal(ar.items(2), 'عنصران');
+  assert.match(ar.items(10), / عناصر$/);
+  assert.match(ar.items(11), / عنصرًا$/);
+  assert.match(ar.items(100), / عنصر$/);
+  assert.equal(ar.days(2), 'يومان');
+  assert.equal(ar.batches(2), 'دفعتان');
+  assert.match(ar.days(3), / أيام$/);
+  assert.match(ar.days(21), / يومًا$/);
+  assert.equal(en.items(1), '1 item');
+  const receipt = require(src('i18n/receipt-review.ts')).receiptReviewCopy.ar;
+  for (const count of [1, 2, 10, 11, 100]) {
+    for (const key of ['added', 'addAll', 'needAmount', 'found', 'missing'])
+      assert.ok(receipt[key](count).includes(count.toLocaleString('ar')), key);
+  }
+  assert.ok(source('components/bloom/today-view.tsx').includes("'\\u2066' + row.value + '\\u2069'"));
+});
+
+test('support images require private ticket support and replies carry a retry ID', () => {
+  const form = source('screens/support-form-screen.tsx');
+  const inbox = source('screens/support-requests-screen.tsx');
+  const preflight = form.indexOf('query SupportAvailable');
+  assert.ok(preflight >= 0 && form.indexOf("uploadKitchenImage(attachment, 'SUPPORT')") > preflight);
+  assert.match(form, /key=\{useKitchenIdentity\(\)\}/);
+  assert.match(inbox, /key=\{useKitchenIdentity\(\)\}/);
+  assert.match(inbox, /messageId:\$messageId/);
+  assert.match(inbox, /messages \{ id body createdAt fromSupport \}/);
+});
+
+test('switching intake mode does not reuse dictation in a receipt or carry a photo across accounts', () => {
+  const receipt = source('screens/intake-receipt-screen.tsx');
+  const key = receipt.split('<ReceiptBody key={')[1].split(' />')[0];
+  assert.ok(key.includes('user?.id'));
+  assert.ok(key.includes("mode === 'purchase'"));
+});

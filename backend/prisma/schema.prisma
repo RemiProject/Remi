@@ -1330,6 +1330,7 @@ enum SafetyEventAction {
 }
 
 enum ImageType {
+  SUPPORT
   RECEIPT
   FOOD
   FRESHNESS

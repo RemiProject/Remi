@@ -264,8 +264,8 @@ export function KitchenRoom({ summary, useFirst, days, language, total, query, o
     {/* The hanging sign: what this room is, a greeting for the time of day, and how much food is here. */}
     <View style={{ position: 'absolute', top: insets.top + 18, left: M, right: M, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <PixelPanel colors={KITCHEN.wood} style={{ flex: 1, paddingHorizontal: 5 * PX, paddingVertical: 3 * PX }}>
-        <AppText variant="title" accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ fontSize: 24, lineHeight: 29, color: KITCHEN.ink }}>{t.title}</AppText>
-        <Label size={13} weight="600" color="#4A2A10">{`${greeting} · ${t.items(total)}`}</Label>
+        <AppText variant="title" accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ textAlign: rtl ? 'right' : 'left', fontSize: 24, lineHeight: 29, color: KITCHEN.ink }}>{t.title}</AppText>
+        <View style={{ direction: 'ltr', alignItems: rtl ? 'flex-end' : 'flex-start' }}><Label size={13} weight="600" color="#4A2A10">{`${greeting} · ${t.items(total)}`}</Label></View>
       </PixelPanel>
       <WallButton icon="list" label={t.switchToList} onPress={onList} />
       {total > 0 && <WallButton icon="add" label={t.add} onPress={onAdd} />}

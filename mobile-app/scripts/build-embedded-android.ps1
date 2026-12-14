@@ -33,7 +33,7 @@ try {
   $sig = & "$tools\apksigner.bat" verify --print-certs $apk
   if ($LASTEXITCODE -or !($sig -match 'SHA-1 digest: 5e8f16062ea3cd2c4a0d547876baa6f38cabf625$')) { throw 'Unexpected development certificate.' }
   $manifest = & "$tools\aapt.exe" dump badging $apk
-  if ($LASTEXITCODE -or !($manifest -match "^package: name='com\.remi\.cookbook\.v4'") -or !($manifest -match "android.permission.CAMERA")) { throw 'Unexpected package or missing camera permission.' }
+  if ($LASTEXITCODE -or !($manifest -match "^package: name='com\.remi\.cookbook\.v4'") -or !($manifest -match "android.permission.CAMERA") -or !($manifest -match "android.permission.RECORD_AUDIO")) { throw 'Unexpected package or missing camera or dictation permission.' }
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $zip = [System.IO.Compression.ZipFile]::OpenRead($apk)
   try {
@@ -44,7 +44,7 @@ try {
     $reader = [System.IO.StreamReader]::new($bundle.Open(), [System.Text.Encoding]::GetEncoding(28591))
     try { $js = $reader.ReadToEnd() } finally { $reader.Dispose() }
     foreach ($key in $values.Keys) { if (!$js.Contains($values[$key])) { throw "Bundle does not contain expected $key" } }
-    Write-Output "Embedded bundle verified ($($bundle.Length) bytes), API, OAuth client, ARM64, fonts, images, camera, package and development signature checked."
+    Write-Output "Embedded bundle verified ($($bundle.Length) bytes), API, OAuth client, ARM64, fonts, images, camera, microphone, package and development signature checked."
   } finally { $zip.Dispose() }
   $output = Join-Path $dest 'Remi-review-arm64.apk'
   Copy-Item -LiteralPath $apk -Destination $output

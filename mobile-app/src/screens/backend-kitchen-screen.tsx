@@ -140,7 +140,7 @@ export function BackendKitchenScreen({ initialView = 'scene' }: { initialView?: 
       onPick={item => router.push({ pathname: '/place/[place]', params: { place: placeOf(item), item: item.id } })}
       onList={switchView} onAdd={() => router.push('/add-ingredient')} />;
   }
-  return <Screen rtl={rtl} scrollRef={scrollRef}><PageHeader title={language === 'ar' ? 'مطبخي' : 'My kitchen'} subtitle={status === 'ready' ? `${inventoryNumberLabel(items.length.toLocaleString(language), language)} ${t.saved}` : undefined} subtitleDirection={rtl ? 'rtl' : undefined}
+  return <Screen rtl={rtl} scrollRef={scrollRef}><PageHeader title={language === 'ar' ? 'مطبخي' : 'My kitchen'} subtitle={status === 'ready' ? scene.items(items.length) : undefined} subtitleDirection={rtl ? 'rtl' : undefined}
     action={<Button label={t.add} icon="add" disabled={status !== 'ready'} onPress={() => router.push('/add-ingredient')} />} />
     {additionNotice != null && owner && <Card style={{ backgroundColor: colors.successSurface }}><AppText accessibilityLiveRegion="polite" style={{ color: colors.successText }}>{additionNoticeKind === 'updated' ? stockActionMessages[language].updated : backendAddFoodMessages[language].added}</AppText></Card>}
     <BackendKitchenState />

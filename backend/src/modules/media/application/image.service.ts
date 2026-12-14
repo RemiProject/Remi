@@ -6,7 +6,7 @@ import { TransactionRunner } from '@/platform/db/transaction-runner.js';
 import { OBJECT_STORAGE, type ObjectStorage } from '@/platform/storage/object-storage.port.js';
 import { IMAGE_SIGNATURE_BYTES, detectImageMime, imageKeyPrefix } from '@/modules/media/domain/image-signature.js';
 
-export type ImageKind = 'RECEIPT' | 'FOOD' | 'FRESHNESS' | 'OTHER';
+export type ImageKind = 'RECEIPT' | 'FOOD' | 'FRESHNESS' | 'OTHER' | 'SUPPORT';
 type ImageRow = { id: string; type: ImageKind; storageKey: string; mimeType: string; sizeBytes: bigint; createdAt: Date };
 
 @Injectable()
@@ -29,7 +29,7 @@ export class ImageService {
   /** Step 2: verify the object really exists and really is an image, then record it. Safe to call twice. */
   async confirmUpload(householdId: string, userId: string, storageKey: string, type: ImageKind) {
     if (!storageKey.startsWith(imageKeyPrefix(householdId))) throw new DomainError('IMAGE_NOT_FOUND', 'Image upload not found.', 404);
-    const existing = await this.findByKey(householdId, storageKey);
+    const existing = await this.findByKey(householdId, storageKey, userId);
     if (existing) return this.present(existing);
 
     const head = await this.storage.head(storageKey);
@@ -45,7 +45,9 @@ export class ImageService {
       INSERT INTO "Image" ("id", "householdId", "uploadedByUserId", "type", "storageKey", "mimeType", "sizeBytes")
       VALUES (${id}::uuid, ${householdId}::uuid, ${userId}::uuid, ${type}::"ImageType", ${storageKey}, ${mimeType}, ${head.contentLength})
       ON CONFLICT ("storageKey") DO NOTHING`, { householdId, userId });
-    return this.present((await this.findByKey(householdId, storageKey))!);
+    const saved = await this.findByKey(householdId, storageKey, userId);
+    if (!saved) throw new DomainError('IMAGE_NOT_FOUND', 'Image upload not found.', 404);
+    return this.present(saved);
   }
 
   async get(householdId: string, id: string) {
@@ -56,10 +58,10 @@ export class ImageService {
     return this.present(rows[0]);
   }
 
-  private findByKey(householdId: string, storageKey: string): Promise<ImageRow | undefined> {
+  private findByKey(householdId: string, storageKey: string, userId: string): Promise<ImageRow | undefined> {
     return this.transactions.run(async (tx) => (await tx.$queryRaw<ImageRow[]>`
       SELECT "id", "type", "storageKey", "mimeType", "sizeBytes", "createdAt" FROM "Image"
-      WHERE "storageKey" = ${storageKey} AND "householdId" = ${householdId}::uuid`)[0], { householdId });
+      WHERE "storageKey" = ${storageKey} AND "householdId" = ${householdId}::uuid`)[0], { householdId, userId });
   }
 
   private async present(row: ImageRow) {

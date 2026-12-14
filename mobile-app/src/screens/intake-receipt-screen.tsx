@@ -38,7 +38,7 @@ export default function IntakeReceiptScreen() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   if (!isBackendInventoryEnabled()) return <LocalReceiptScreen />;
   const title = mode === 'purchase' ? (language === 'ar' ? 'أضف مشترياتك' : 'Add purchases') : receiptReviewCopy[language].title;
-  return <IntakeShell title={title}><ReceiptBody key={user?.id} /></IntakeShell>;
+  return <IntakeShell title={title}><ReceiptBody key={`${user?.id}:${mode === 'purchase' ? 'purchase' : 'receipt'}`} /></IntakeShell>;
 }
 
 type Phase = { name: 'capture' } | { name: 'review'; parse: ReceiptParse } | { name: 'done'; added: number; replayed: boolean };

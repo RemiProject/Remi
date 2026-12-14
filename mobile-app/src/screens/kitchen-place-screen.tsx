@@ -123,8 +123,8 @@ export function KitchenPlaceScreen() {
           <PixelPanel colors={KITCHEN.fridge} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" size={20} color={KITCHEN.fridge.line} rtl={rtl} /></PixelPanel>
         </Pressable>
         <PixelPanel colors={KITCHEN.wood} style={{ flex: 1, paddingHorizontal: 5 * PX, paddingVertical: 3 * PX }}>
-          <AppText variant="title" accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ fontSize: 24, lineHeight: 29, color: KITCHEN.ink }}>{t.places[place]}</AppText>
-          {kitchen.status === 'ready' && <AppText maxFontSizeMultiplier={1.3} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: '#4A2A10' }}>{[t.items(count), expired ? t.expiredCount(expired) : null, soon ? t.soonCount(soon) : null].filter(Boolean).join(' · ')}</AppText>}
+          <AppText variant="title" accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ textAlign: rtl ? 'right' : 'left', fontSize: 24, lineHeight: 29, color: KITCHEN.ink }}>{t.places[place]}</AppText>
+          {kitchen.status === 'ready' && <AppText maxFontSizeMultiplier={1.3} style={{ textAlign: rtl ? 'right' : 'left', fontSize: 13, lineHeight: 17, fontWeight: '600', color: '#4A2A10' }}>{[t.items(count), expired ? t.expiredCount(expired) : null, soon ? t.soonCount(soon) : null].filter(Boolean).join(' · ')}</AppText>}
         </PixelPanel>
       </View>
       <BackendKitchenState />

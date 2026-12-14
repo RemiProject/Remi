@@ -17,7 +17,7 @@ export const logoutMessages: Record<HomeLanguage, {
     description: 'هل أنت متأكد أنك تريد تسجيل الخروج من حسابك؟',
     support: 'ستظل بيانات مطبخك محفوظة.',
     cancel: 'إلغاء',
-    confirm: 'تسجيل الخروج',
+    confirm: 'خروج',
     loading: 'جارٍ تسجيل الخروج…',
     error: 'تعذّر إكمال تسجيل الخروج. حاول مجددًا.',
   },

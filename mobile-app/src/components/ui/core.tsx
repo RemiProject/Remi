@@ -100,7 +100,7 @@ export function Badge({ label, tone = 'info' }: { label: string; tone?: 'info' |
   const { colors } = useRemyTheme();
   const backgrounds = { info: colors.surfaceMuted, warning: colors.warningSurface, success: colors.successSurface, unavailable: colors.unavailableSurface, error: colors.errorSurface };
   const foregrounds = { info: colors.textSecondary, warning: colors.warningText, success: colors.successText, unavailable: colors.unavailableText, error: colors.errorText };
-  return <View style={[styles.badge, { backgroundColor: backgrounds[tone] }]}><AppText variant="caption" style={{ color: foregrounds[tone] }}>{label}</AppText></View>;
+  return <View style={[styles.badge, { backgroundColor: backgrounds[tone] }]}><AppText variant="caption" style={{ color: foregrounds[tone], textAlign: 'center' }}>{label.replace(/ /g, '\u00a0')}</AppText></View>;
 }
 export function Chip({ label, selected, onPress, disabled = false }: { label: string; selected: boolean; onPress: () => void; disabled?: boolean }) {
   const { colors } = useRemyTheme();

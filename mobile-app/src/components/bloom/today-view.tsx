@@ -67,7 +67,7 @@ export function DailyBloomCard({ rings, closedCount, label, mealTarget, hideNumb
   return <View style={{ borderRadius: BLOOM_RADIUS.card, padding: 18, backgroundColor: palette.surface, gap: 16, boxShadow: palette.dark ? 'none' : '0 12px 30px rgba(23,35,63,0.08)' } as object}>
     <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
       <AppText variant="heading" style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: palette.text }}>{t('Daily Bloom', 'ازدهار اليوم')}</AppText>
-      <AppText variant="caption" muted>{t(`${number(closedCount)} of 3 rings closed`, `${number(closedCount)} من 3 حلقات مغلقة`)}</AppText>
+      <AppText variant="caption" muted>{t(`${number(closedCount)} of 3 rings closed`, `${number(closedCount)} من أصل ٣ حلقات مكتملة`)}</AppText>
     </View>
     <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 18 }}>
       <BloomRings rings={rings} size={148} stroke={13} label={label} />
@@ -78,7 +78,10 @@ export function DailyBloomCard({ rings, closedCount, label, mealTarget, hideNumb
             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: BLOOM_RING_COLOR[ring.key] }} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <AppText variant="caption" muted numberOfLines={1}>{row.title}</AppText>
-              <AppText numberOfLines={1} style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: palette.text, fontVariant: ['tabular-nums'] }}><AppText dir="ltr" style={{ fontWeight: '600', color: palette.text }}>{row.value}</AppText> <AppText variant="caption" muted>{row.unit}</AppText></AppText>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'baseline' }}>
+                <AppText dir="ltr" style={{ fontSize: 15, fontWeight: '600', color: palette.text, fontVariant: ['tabular-nums'] }}>{ar ? '\u2066' + row.value + '\u2069' : row.value}</AppText>
+                {row.unit ? <AppText variant="caption" muted>{row.unit}</AppText> : null}
+              </View>
             </View>
           </View>;
         })}

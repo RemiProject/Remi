@@ -423,6 +423,7 @@ enum ImageType {
   FRESHNESS
   OTHER
   RECEIPT
+  SUPPORT
 }
 
 type ImageUploadTicketType {
@@ -792,6 +793,7 @@ type Mutation {
   removeMember(input: RemoveMemberInput!): Boolean!
   removePlannedMeal(id: ID!): Boolean!
   removeShoppingItem(id: ID!): Boolean!
+  replyToSupportRequest(body: String!, messageId: ID, requestId: ID!): SupportMessage!
 
   """
   Re-sends the verification email to the logged-in user. No-op when already verified.
@@ -828,6 +830,7 @@ type Mutation {
   """Called by a Remi device to get a pairing code. Public."""
   startDevicePairing(deviceName: String! = "Remi"): DevicePairingType!
   submitCookbookFeedback(input: SubmitCookbookFeedbackInput!): CookbookFeedback!
+  submitSupportRequest(input: SubmitSupportRequestInput!): SupportRequest!
 
   """
   OWNER only. The current owner becomes a MEMBER; the target member becomes the OWNER.
@@ -1148,6 +1151,7 @@ type Query {
     first: Int! = 20
   ): RecipeConnectionType!
   mySafetyHistory(after: String, first: Int! = 20): SafetyHistoryConnectionType!
+  mySupportRequests(offset: Int! = 0): [SupportRequest!]!
   notificationBadge: NotificationBadgeType!
   notificationPreferences: [NotificationPreferenceType!]!
   notifications(after: String, first: Int! = 20): NotificationConnectionType!
@@ -1716,6 +1720,17 @@ input SubmitCookbookFeedbackInput {
   subject: String!
 }
 
+input SubmitSupportRequestInput {
+  attachmentImageId: ID
+  category: String
+  diagnostics: String
+  id: ID!
+  kind: String!
+  message: String!
+  reproductionSteps: String
+  subject: String!
+}
+
 type Subscription {
   notificationReceived: NotificationReceivedType!
 }
@@ -1733,6 +1748,26 @@ type SupplyRecommendationType {
   suggestedQty: Decimal!
   summary: String
   unit: String!
+}
+
+type SupportMessage {
+  body: String!
+  createdAt: DateTime!
+  fromSupport: Boolean!
+  id: ID!
+}
+
+type SupportRequest {
+  attachmentImageId: ID
+  category: String
+  createdAt: DateTime!
+  id: ID!
+  kind: String!
+  message: String!
+  messages: [SupportMessage!]!
+  reference: String!
+  status: String!
+  subject: String!
 }
 
 input TokenInput {

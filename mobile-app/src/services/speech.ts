@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule, type EventSubscription } from 'expo';
 
-/** The local RemiSpeech module (modules/remi-speech): on-device speech to text. iOS only for now. */
+/** The local RemiSpeech module (modules/remi-speech): on-device speech to text. iOS and Android 12+. */
 interface RemiSpeechModule {
   isSupported: boolean;
   requestPermission(): Promise<boolean>;
@@ -10,7 +10,7 @@ interface RemiSpeechModule {
   addListener(event: 'onTranscript', listener: (event: { text: string; isFinal: boolean }) => void): EventSubscription;
 }
 
-// Optional so Expo Go, Android and older builds simply hide voice instead of crashing.
+// Optional so Expo Go and older builds simply hide voice instead of crashing.
 export const speech = requireOptionalNativeModule<RemiSpeechModule>('RemiSpeech');
 
 /** Egyptian Arabic for the Arabic interface, US English otherwise. */

@@ -78,6 +78,9 @@ export function errorMessage(error: unknown, language: 'en' | 'ar' = 'en'): stri
   const ar = language === 'ar';
   if (codes.includes('GRAPHQL_VALIDATION_FAILED') || codes.includes('GRAPHQL_PARSE_FAILED'))
     return ar ? 'هذه الخدمة غير متاحة على الخادم الحالي. حاول لاحقًا.' : 'This service is unavailable on this server. Please try again later.';
+  if (codes.includes('SUPPORT_CLOSED')) return ar ? 'هذا الطلب مغلق. أرسل طلبًا جديدًا إذا احتجت إلى مساعدة.' : 'This request is closed. Submit a new request for further help.';
+  if (codes.includes('IMAGE_NOT_FOUND')) return ar ? 'تعذّر العثور على الصورة. اخترها مرة أخرى.' : 'Image unavailable. Choose it again.';
+  if (codes.includes('IDEMPOTENCY_KEY_REUSED')) return ar ? 'سبق إرسال بيانات مختلفة. راجع السجل قبل إعادة المحاولة.' : 'Different details were already submitted. Check your history before retrying.';
   if (codes.includes('EMAIL_NOT_VERIFIED')) return ar ? 'أكّد بريدك الإلكتروني أولًا.' : 'Verify your email first.';
   if (codes.includes('UNAUTHENTICATED') || codes.includes('NO_SESSION') || e?.status === 401)
     return ar ? 'انتهت الجلسة. سجّل الدخول مرة أخرى.' : 'Your session expired. Sign in again.';

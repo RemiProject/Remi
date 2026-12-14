@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ValidationPipe } from '@nestjs/common';
@@ -274,5 +274,79 @@ describe('hydration API against a migrated database and kitchen_runtime', () => 
     await fixtures.query('DROP TRIGGER hydration_test_fail ON "HydrationWriteKey"; DROP FUNCTION hydration_test_fail_key()');
     const recovered = await log(a.token, 500, at, key); expect(recovered.errors).toBeUndefined();
     expect((await fixtures.query('SELECT count(*)::int AS n FROM "HydrationRecord" WHERE "userId"=$1', [a.userId])).rows[0].n).toBe(1);
+  });
+});
+
+describe('support requests through the mobile GraphQL contract', () => {
+  const submit = 'mutation($input:SubmitSupportRequestInput!){submitSupportRequest(input:$input){id reference kind subject status attachmentImageId}}';
+  const list = '{mySupportRequests{id reference kind subject message status createdAt attachmentImageId messages{id body createdAt fromSupport}}}';
+  const reply = 'mutation($id:ID!,$body:String!,$messageId:ID){replyToSupportRequest(requestId:$id,body:$body,messageId:$messageId){id body fromSupport}}';
+  const home = async (token: string) => (await gql('mutation{createHousehold(input:{name:"Test", timezone:"Africa/Cairo"})}', {}, token)).data!.createHousehold;
+  const ticket = () => ({ id: randomUUID(), subject: '  مساعدة  ', message: 'تفاصيل الطلب', category: 'KITCHEN', kind: 'SUPPORT' });
+
+  it('keeps tickets and support images private even from a member of the same household', async () => {
+    const a = await account(), b = await account();
+    const h = await home(a.token), h2 = await home(a.token);
+    expect((await gql(list)).errors).toBeTruthy();
+    expect((await gql(list, {}, a.token)).errors).toBeTruthy();
+    expect((await gql(list, {}, b.token, h)).errors).toBeTruthy();
+    await fixtures.query('INSERT INTO "HouseholdMember" (id,"householdId","userId",role) VALUES ($1,$2,$3,$4)', [randomUUID(), h, b.userId, 'MEMBER']);
+    const image = randomUUID();
+    await fixtures.query(`INSERT INTO "Image" (id,"householdId","uploadedByUserId",type,"storageKey","mimeType","sizeBytes")
+      VALUES ($1,$2,$3,'SUPPORT',$4,'image/jpeg',24)`, [image, h, a.userId, randomUUID()]);
+    for (const member of [a,b]) {
+      expect((await gql('{cookbookImages{id}}', {}, member.token, h)).data?.cookbookImages).toEqual([]);
+      expect((await gql('query($id:ID!){image(id:$id){id}}', {id:image}, member.token, h)).errors).toBeTruthy();
+    }
+    const input = { ...ticket(), attachmentImageId: image, kind: 'PROBLEM', reproductionSteps: 'step', diagnostics: 'app=4; platform=android' };
+    expect(errorCode(await gql(submit, {input}, b.token, h))).toBe('IMAGE_NOT_FOUND');
+    expect(errorCode(await gql(submit, {input}, a.token, h2))).toBe('IMAGE_NOT_FOUND');
+    const [first, retry] = await Promise.all([1,2].map(() => gql(submit, {input}, a.token, h)));
+    expect(first.errors).toBeUndefined();
+    expect(first.data?.submitSupportRequest).toMatchObject({id: input.id, subject: 'مساعدة', status: 'SUBMITTED', attachmentImageId: image});
+    expect(retry.data).toEqual(first.data);
+    expect((await gql('{myCookbookFeedback{id}}', {}, a.token, h)).data?.myCookbookFeedback).toEqual([]);
+    expect(errorCode(await gql(submit, {input:{...input,message:'changed'}}, a.token,h))).toBe('IDEMPOTENCY_KEY_REUSED');
+    expect((await gql(list, {}, b.token, h)).data?.mySupportRequests).toEqual([]);
+    expect((await gql(list, {}, a.token, h2)).data?.mySupportRequests).toEqual([]);
+    expect(errorCode(await gql(reply, {id:input.id,body:'wrong owner'}, b.token,h))).toBe('NOT_FOUND');
+    expect(errorCode(await gql(reply, {id:input.id,body:'wrong home'}, a.token,h2))).toBe('NOT_FOUND');
+    expect((await gql(list, {}, a.token, h)).data?.mySupportRequests).toHaveLength(1);
+  });
+
+  it('orders messages, handles retries, transitions waiting tickets and blocks replies to closed tickets', async () => {
+    const a = await account(), h = await home(a.token);
+    const input = { ...ticket(), kind:'IDEA', category:undefined };
+    const item = await gql(submit,{input},a.token,h);
+    expect(item.errors).toBeUndefined();
+    expect(item.data?.submitSupportRequest.reference).toMatch(/^RM-[0-9A-F]{16}$/);
+    await fixtures.query('UPDATE "CookbookFeedback" SET status=$1 WHERE id=$2',['AWAITING_USER',input.id]);
+    await fixtures.query('INSERT INTO "SupportMessage" (id,"requestId",body,"fromSupport") VALUES ($1,$2,$3,true)', [randomUUID(),input.id,'Details?']);
+    const variables = {id:input.id,body:'رد جديد',messageId:randomUUID()};
+    const [a1,a2] = await Promise.all([1,2].map(()=>gql(reply,variables,a.token,h)));
+    expect(a1.errors).toBeUndefined();
+    expect(a1.data?.replyToSupportRequest.fromSupport).toBe(false);
+    expect(a1.data).toEqual(a2.data);
+    expect(errorCode(await gql(reply,{...variables,body:'other'},a.token,h))).toBe('IDEMPOTENCY_KEY_REUSED');
+    const result = await gql(list,{},a.token,h);
+    expect(result.data?.mySupportRequests[0]).toMatchObject({status:'IN_REVIEW', messages:[{body:'Details?',fromSupport:true},{body:'رد جديد',fromSupport:false}]});
+    expect((await gql('{mySupportRequests(offset:1){id}}',{},a.token,h)).data?.mySupportRequests).toEqual([]);
+    for(const status of ['CLOSED','RESOLVED']) {
+      await fixtures.query('UPDATE "CookbookFeedback" SET status=$1 WHERE id=$2',[status,input.id]);
+      expect(errorCode(await gql(reply,{id:input.id,body:'later'},a.token,h))).toBe('SUPPORT_CLOSED');
+    }
+  });
+
+  it('rejects malformed requests without creating placeholder tickets and preserves old feedback', async () => {
+    const a = await account(), h = await home(a.token);
+    for (const change of [{subject:' '},{message:' '},{kind:'ADMIN'},{category:null},{category:'bogus'},{diagnostics:'private'},{subject:'a'.repeat(121)}]) {
+      expect((await gql(submit,{input:{...ticket(),...change}},a.token,h)).errors).toBeTruthy();
+    }
+    const id = randomUUID();
+    const old = await gql('mutation($id:ID!){submitCookbookFeedback(input:{id:$id,subject:"Legacy",message:"Old"}){id}}',{id},a.token,h);
+    expect(old.data?.submitCookbookFeedback.id).toBe(id);
+    expect((await gql(list,{},a.token,h)).data?.mySupportRequests).toEqual([]);
+    expect(errorCode(await gql(reply,{id,body:'no'},a.token,h))).toBe('NOT_FOUND');
+    expect(errorCode(await gql(reply,{id,body:'  '},a.token,h))).toBe('BAD_REQUEST');
   });
 });

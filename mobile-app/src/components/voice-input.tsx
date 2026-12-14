@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { PermissionsAndroid, Platform, Pressable, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AppText } from '@/components/ui/core';
 import { useLanguage } from '@/providers/language-provider';
@@ -12,7 +13,7 @@ type State = 'idle' | 'listening' | 'finishing' | 'denied' | 'failed';
 
 /**
  * Tap to talk, tap again when done. Shows what Remi heard as you speak, then hands the final text to onResult.
- * Renders nothing where speech isn't available (Android, Expo Go), so callers keep their typing path.
+ * Renders nothing where speech isn't available (Expo Go and older builds), so callers keep their typing path.
  */
 export function VoiceInput({ prompt, example, disabled, onResult }: { prompt: string; example: string; disabled?: boolean; onResult: (text: string) => void }) {
   const { language } = useLanguage(); const ar = language === 'ar';
@@ -20,25 +21,42 @@ export function VoiceInput({ prompt, example, disabled, onResult }: { prompt: st
   const [state, setState] = useState<State>('idle');
   const [heard, setHeard] = useState('');
   const live = useRef(false);
-  useEffect(() => {
+  const result = useRef(onResult);
+  const focused = useRef(false);
+  useFocusEffect(useCallback(() => {
+    focused.current = true;
+    setState('idle');
     const module = speech;
     if (!module) return;
-    const subscription = module.addListener('onTranscript', event => { if (live.current) setHeard(event.text); });
+    const subscription = module.addListener('onTranscript', event => {
+      if (!live.current) return;
+      setHeard(event.text);
+      if (event.isFinal && Platform.OS === 'android') {
+        live.current = false;
+        setState(event.text.trim() ? 'idle' : 'failed');
+        if (event.text.trim()) result.current(event.text.trim());
+      } });
     // Leaving the screen mid-sentence must release the microphone.
-    return () => { subscription.remove(); if (live.current) void module.cancel(); live.current = false; };
-  }, []);
+    return () => { focused.current = false; subscription.remove(); if (live.current) void module.cancel(); live.current = false; };
+  }, []));
   const engine = speech;
-  if (!engine) return null;
+  if (!engine || (Platform.OS === 'android' && Number(Platform.Version) < 31)) return null;
 
   const start = async () => {
-    if (!(await engine.requestPermission())) { setState('denied'); return; }
+    result.current = onResult;
+    const allowed = Platform.OS === 'android'
+      ? await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO).catch(() => 'denied') === 'granted'
+      : await engine.requestPermission();
+    if (!focused.current) return;
+    if (!allowed) { setState('denied'); return; }
     setHeard(''); live.current = true; setState('listening'); feedback.select();
     try { await engine.start(speechLocale(language)); } catch { live.current = false; setState('failed'); }
   };
   const stop = async () => {
     setState('finishing'); feedback.select();
     const text = (await engine.stop().catch(() => heard)).trim();
-    live.current = false; setState('idle');
+    if (!live.current) return;
+    live.current = false; setState(text || Platform.OS !== 'android' ? 'idle' : 'failed');
     if (text) onResult(text); else setHeard('');
   };
   const listening = state === 'listening';

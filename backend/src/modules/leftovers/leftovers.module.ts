@@ -52,14 +52,14 @@ class LeftoversResolver {
   constructor(private readonly transactions: TransactionRunner, private readonly images: ImageService) {}
   @Query(() => [CookbookFeedback])
   myCookbookFeedback(@Ctx() ctx: RequestContext) {
-    return this.transactions.run(tx => tx.$queryRaw<CookbookFeedback[]>`SELECT "id", "subject", "message", "createdAt" FROM "CookbookFeedback" WHERE "userId" = ${ctx.userId}::uuid AND "householdId" = ${ctx.householdId}::uuid ORDER BY "createdAt" DESC LIMIT 20`, ctx);
+    return this.transactions.run(tx => tx.$queryRaw<CookbookFeedback[]>`SELECT "id", "subject", "message", "createdAt" FROM "CookbookFeedback" WHERE "userId" = ${ctx.userId}::uuid AND "householdId" = ${ctx.householdId}::uuid AND reference IS NULL ORDER BY "createdAt" DESC LIMIT 20`, ctx);
   }
   @Mutation(() => CookbookFeedback)
   submitCookbookFeedback(@Ctx() ctx: RequestContext, @Args('input') input: SubmitCookbookFeedbackInput) {
     if (!input.subject.trim() || !input.message.trim()) throw new DomainError('BAD_REQUEST', 'Enter a subject and message.');
     return this.transactions.run(async tx => {
       await tx.$executeRaw`INSERT INTO "CookbookFeedback" ("id", "householdId", "userId", "subject", "message") VALUES (${input.id}::uuid, ${ctx.householdId}::uuid, ${ctx.userId}::uuid, ${input.subject.trim()}, ${input.message.trim()}) ON CONFLICT ("id") DO NOTHING`;
-      const rows = await tx.$queryRaw<CookbookFeedback[]>`SELECT "id", "subject", "message", "createdAt" FROM "CookbookFeedback" WHERE "id" = ${input.id}::uuid AND "userId" = ${ctx.userId}::uuid AND "householdId" = ${ctx.householdId}::uuid`;
+      const rows = await tx.$queryRaw<CookbookFeedback[]>`SELECT "id", "subject", "message", "createdAt" FROM "CookbookFeedback" WHERE "id" = ${input.id}::uuid AND "userId" = ${ctx.userId}::uuid AND "householdId" = ${ctx.householdId}::uuid AND reference IS NULL`;
       if (!rows[0]) throw new DomainError('NOT_FOUND', 'Feedback not found.', 404);
       if (rows[0].subject !== input.subject.trim() || rows[0].message !== input.message.trim()) throw new DomainError('IDEMPOTENCY_KEY_REUSED', 'This feedback save key was already used.');
       return rows[0];
@@ -67,7 +67,7 @@ class LeftoversResolver {
   }
   @Query(() => [ImageObjectType])
   async cookbookImages(@Ctx() ctx: RequestContext) {
-    const rows = await this.transactions.run(tx => tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Image" WHERE "householdId" = ${ctx.householdId}::uuid ORDER BY "createdAt" DESC LIMIT 50`, ctx);
+    const rows = await this.transactions.run(tx => tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Image" WHERE "type"::text <> 'SUPPORT' AND "householdId" = ${ctx.householdId}::uuid ORDER BY "createdAt" DESC LIMIT 50`, ctx);
     return Promise.all(rows.map(row => this.images.get(ctx.householdId!, row.id)));
   }
   @Query(() => [CookbookLeftover])
