@@ -58,7 +58,7 @@ export default function ImageCreditsScreen() {
           <Card key={credit.sourceUrl} style={{ padding: spacing.lg }}>
             <View
               style={{
-                flexDirection: rtl ? 'row-reverse' : 'row',
+                direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row',
                 gap: spacing.md,
                 alignItems: 'center',
               }}

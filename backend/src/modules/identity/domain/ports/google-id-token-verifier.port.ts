@@ -2,6 +2,8 @@ export interface VerifiedGoogleIdentity {
   subject: string;
   email: string;
   name: string | null;
+  givenName?: string;
+  familyName?: string;
   expiresAt: Date;
   authoritativeEmail: boolean;
 }

@@ -50,20 +50,20 @@ function ScanBody() {
       setAmount(forLog ? String(label?.servingG ?? 100) : product.packageSize ?? '1');
       pendingLog.current = null; addKey.current = operationKey();
       setPhase({ name: 'found', product });
-    } catch (failure) { setError(intakeError(failure)); setPhase({ name: 'scanning' }); }
+    } catch (failure) { setError(intakeError(failure, language)); setPhase({ name: 'scanning' }); }
     finally { handling.current = false; }
   };
   const again = () => { setPhase({ name: 'scanning' }); setTyped(''); setError(''); setFood(null); setFound([]); setSearchText(''); };
   // When the product matches no catalogue food (or the wrong one), the person names it.
   const search = async () => {
     try { const [match] = await matchReceiptItems([searchText.trim()]); const list = [match?.food, ...(match?.alternatives ?? [])].filter((o): o is ReceiptFoodOption => !!o); setFound(list); if (list[0]) setFood(list[0]); else setError(c('No food by that name in the catalogue.', 'لا يوجد طعام بهذا الاسم في الكتالوج.')); }
-    catch (failure) { setError(intakeError(failure)); }
+    catch (failure) { setError(intakeError(failure, language)); }
   };
 
   const run = async (work: () => Promise<string>) => {
     if (busy) return; setBusy(true); setError('');
     try { const text = await work(); feedback.success(); setPhase({ name: 'done', text }); }
-    catch (failure) { setError(intakeError(failure)); }
+    catch (failure) { setError(intakeError(failure, language)); }
     finally { setBusy(false); }
   };
   const valid = /^\d+(?:\.\d{1,3})?$/.test(amount.trim()) && Number(amount) > 0;
@@ -101,7 +101,7 @@ function ScanBody() {
     const unit = forLog ? logUnit : kitchenUnit;
     return <>
       <Card style={{ gap: spacing.sm }}>
-        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ borderRadius: 16, backgroundColor: '#FFF3C7' }}><AddStudioArt kind="barcode" size={72} /></View>
           <View style={{ flex: 1, gap: 4 }}>
             <AppText variant="heading">{ar && product.nameAr ? product.nameAr : product.name}</AppText>

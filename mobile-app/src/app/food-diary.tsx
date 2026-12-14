@@ -3,16 +3,17 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { AppText, Button, Chip, useBottomNavigationInset } from '@/components/ui/core';
 import { FormField } from '@/components/ui/form-field';
+import { localizedUnit } from '@/i18n/catalog-labels';
 import { useLanguage } from '@/providers/language-provider';
 import { useRemyTheme } from '@/theme/provider';
 import { spacing } from '@/theme/tokens';
-import { kitchenRequest, shiftDay, todayKey } from '@/services/kitchen-api';
+import { kitchenRequest, shiftDay, todayKey, type Unit } from '@/services/kitchen-api';
 import { DataNotice, useAction, useKitchenData } from '@/screens/connected-ui';
 import { Icon } from '@/components/ui/icon';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BLOOM, useBloomPalette } from '@/components/bloom/bloom-theme';
+import { useBloomPalette } from '@/components/bloom/bloom-theme';
 
-type Item = { foodId: string; foodName: string; quantity: string; unit: string; calories: string | null; proteinG: string | null; carbsG: string | null; fatG: string | null };
+type Item = { foodId: string; foodName: string; quantity: string; unit: Unit; calories: string | null; proteinG: string | null; carbsG: string | null; fatG: string | null };
 type Meal = { id: string; mealType: MealType; origin: 'HOME' | 'AWAY' | 'UNKNOWN'; name: string | null; eatenAt: string; items: Item[] };
 type MealType = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'OTHER';
 
@@ -101,14 +102,14 @@ export default function FoodDiary() {
 
   return <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: bloom.background }}>
     <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: bottom + spacing.xl, gap: spacing.lg, direction: ar ? 'rtl' : 'ltr' }}>
-      <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+      <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('Back', 'رجوع')} onPress={() => router.back()} hitSlop={8} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: bloom.surface }}>
           <Icon name="back" size={20} color={bloom.text} rtl={ar} />
         </Pressable>
         <AppText accessibilityRole="header" style={{ fontSize: 22, lineHeight: 28, fontWeight: '600', color: bloom.text }}>{t('Food Diary', 'سجل الطعام')}</AppText>
         <View style={{ width: 44 }} />
       </View>
-      <View style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+      <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('Previous day', 'اليوم السابق')} onPress={() => setDate(shiftDay(date, -1))} hitSlop={6} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: bloom.surface }}>
           <Icon name="chevron" size={18} color={bloom.text} rtl={!ar} />
         </Pressable>
@@ -122,12 +123,12 @@ export default function FoodDiary() {
       {action.busy && <AppText accessibilityLiveRegion="polite" muted>{t('Saving…', 'جارٍ الحفظ…')}</AppText>}
 
       {state.data && groups.map(group => <View key={group.type.key} style={{ gap: spacing.sm }}>
-        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
           <AppText style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: bloom.text, flexShrink: 1 }}>{t(group.type.en, group.type.ar)}</AppText>
           <Pressable accessibilityRole="button" accessibilityLabel={t(`Add to ${group.type.en}`, `أضف إلى ${group.type.ar}`)} disabled={action.busy} onPress={() => router.push({ pathname: '/quick-log', params: { meal: group.type.key, date } })}
             style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: bloom.surfaceSoft }}>
-            <Icon name="add" size={14} color={BLOOM.cobalt} />
-            <AppText variant="label" style={{ color: BLOOM.cobalt, fontSize: 14 }}>{t('Add', 'إضافة')}</AppText>
+            <Icon name="add" size={14} color={bloom.cobalt} />
+            <AppText variant="label" style={{ color: bloom.cobalt, fontSize: 14 }}>{t('Add', 'إضافة')}</AppText>
           </Pressable>
         </View>
         {group.meals.length ? <View style={{ borderRadius: 24, backgroundColor: bloom.surface, overflow: 'hidden' }}>{group.meals.map(meal => {
@@ -139,18 +140,18 @@ export default function FoodDiary() {
               <AppText variant="label">{meal.name ?? meal.items.map(item => item.foodName).join(', ')}</AppText>
               <AppText variant="caption" muted>{originLabel(meal.origin)} · {timeOf(meal.eatenAt)}</AppText>
             </View>
-            {meal.items.map(item => <AppText key={item.foodId} variant="caption" muted>{number(Number(item.quantity), 3)} {item.unit.toLowerCase()} · {item.calories ?? '—'} kcal · {item.proteinG ?? '—'} g {t('protein', 'بروتين')}</AppText>)}
+            {meal.items.map(item => <AppText key={item.foodId} variant="caption" muted>{number(Number(item.quantity), 3)} {localizedUnit(item.unit, language) ?? item.unit} · {item.calories == null ? '—' : number(Number(item.calories), 1)} {t('kcal', 'سعرة')} · {item.proteinG == null ? '—' : number(Number(item.proteinG), 1)} {t('g protein', 'غ بروتين')}</AppText>)}
             <AppText variant="caption" accessibilityLabel={t(`Totals: ${kcal.none ? 'no energy data' : `${number(kcal.value)} kilocalories`}${kcal.partial ? ', partial' : ''}`, `الإجمالي: ${kcal.none ? 'لا توجد بيانات طاقة' : `${number(kcal.value)} سعرة`}`)}>
-              {kcal.none ? t('Energy not available', 'الطاقة غير متوفرة') : `${number(kcal.value)} kcal`}{kcal.partial && !kcal.none ? t(' (partial)', ' (جزئي)') : ''} · {protein.none ? t('Protein not available', 'البروتين غير متوفر') : `${number(protein.value, 1)} g ${t('protein', 'بروتين')}`}{protein.partial && !protein.none ? t(' (partial)', ' (جزئي)') : ''}
+              {kcal.none ? t('Energy not available', 'الطاقة غير متوفرة') : `${number(kcal.value)} ${t('kcal', 'سعرة')}`}{kcal.partial && !kcal.none ? t(' (partial)', ' (جزئي)') : ''} · {protein.none ? t('Protein not available', 'البروتين غير متوفر') : `${number(protein.value, 1)} ${t('g protein', 'غ بروتين')}`}{protein.partial && !protein.none ? t(' (partial)', ' (جزئي)') : ''}
             </AppText>
-            {editable ? <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+            {editable ? <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
               <Button variant="secondary" label={isEditing ? t('Editing', 'قيد التعديل') : t('Edit', 'تعديل')} disabled={action.busy || isEditing} onPress={() => openEdit(meal)} rtl={ar} />
               <Button variant="dangerText" label={t('Delete', 'حذف')} disabled={action.busy} onPress={() => confirmDelete(meal)} rtl={ar} />
             </View> : <AppText variant="caption" style={{ color: colors.textSecondary }}>{t('Kitchen meal: changing it would alter stock, so it stays locked here.', 'وجبة من المطبخ: تعديلها يغيّر المخزون، لذلك تبقى مقفلة هنا.')}</AppText>}
 
             {isEditing && draft && <View style={{ gap: spacing.md, paddingTop: spacing.sm }}>
               <AppText variant="label">{t('Meal category', 'فئة الوجبة')}</AppText>
-              <View style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: spacing.sm }}>{MEAL_TYPES.map(type => <Chip key={type.key} label={t(type.en, type.ar)} selected={draft.mealType === type.key} onPress={() => setDraft({ ...draft, mealType: type.key })} />)}</View>
+              <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>{MEAL_TYPES.map(type => <Chip key={type.key} label={t(type.en, type.ar)} selected={draft.mealType === type.key} onPress={() => setDraft({ ...draft, mealType: type.key })} />)}</View>
               <FormField label={t('Date (YYYY-MM-DD)', 'التاريخ (YYYY-MM-DD)')} value={draft.date} onChangeText={value => setDraft({ ...draft, date: value.trim() })} />
               <FormField label={t('Time (HH:MM)', 'الوقت (HH:MM)')} value={draft.time} onChangeText={value => setDraft({ ...draft, time: value.trim() })} />
               <AppText variant="label">{t('Servings', 'الكميات')}</AppText>

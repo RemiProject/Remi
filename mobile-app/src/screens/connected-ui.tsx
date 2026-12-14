@@ -8,7 +8,10 @@ import { radii } from '@/theme/tokens';
 import { useAuth } from '@/providers/auth-provider';
 import { useLanguage } from '@/providers/language-provider';
 import { getAuth } from '@/services/auth';
-import { getActiveHouseholdRevision, subscribeHouseholdSelection } from '@/services/active-household-service';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getBackend } from '@/services/backend';
+import { kitchenFailure } from '@/repositories/backend-kitchen-store';
+import { activeHouseholdKey, getActiveHouseholdRevision, subscribeHouseholdSelection } from '@/services/active-household-service';
 import { errorMessage } from '@/services/kitchen-api';
 import { connectivity } from '@/services/connectivity';
 import { offlineCache } from '@/services/offline-cache';
@@ -24,12 +27,19 @@ export function useCopy() { const { language } = useLanguage(); return (english:
 export function ConnectedScreen({ title, children, footer, back = true, headerAction }: PropsWithChildren<{ title: string; footer?: React.ReactNode; back?: boolean; headerAction?: React.ReactNode }>) {
   const { user, ready, busy } = useAuth(); const { language } = useLanguage(); const copy = useCopy();
   const leave = () => router.canGoBack() ? router.back() : router.replace('/more');
-  const backControl = back ? <Pressable accessibilityRole="button" accessibilityLabel={copy('Back', 'رجوع')} onPress={leave} hitSlop={6} style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.control, backgroundColor: pressed ? '#00000010' : 'transparent' })}><Icon name="back" size={22} rtl={language === 'ar'} /></Pressable> : undefined;
-  return <SafeAreaView edges={back ? ['top','bottom'] : []} style={{ flex: 1 }}><Screen footer={user ? footer : undefined} rtl={language === 'ar'}><PageHeader compact title={title} action={headerAction} back={backControl} />
+  const backControl = back ? <Pressable accessibilityRole="button" accessibilityLabel={copy('Back', 'رجوع')} onPress={leave} hitSlop={6} style={({ pressed }) => ({ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.control, backgroundColor: pressed ? '#00000010' : 'transparent' })}><Icon name="back" size={22} rtl={language === 'ar'} /></Pressable> : undefined;
+  return <SafeAreaView edges={back ? ['top','bottom','left','right'] : []} style={{ flex: 1 }}><Screen footer={user ? footer : undefined} rtl={language === 'ar'}><PageHeader compact title={title} action={headerAction} back={backControl} />
     {!ready || busy ? <AppText>{copy('Loading your account…', 'جارٍ تحميل حسابك…')}</AppText> : !user ? <EmptyState title={copy('Your kitchen, together', 'مطبخك في مكان واحد')} description={copy('Sign in to sync recipes, plans and shopping with your household.', 'سجّل الدخول لمزامنة الوصفات والخطط والمشتريات مع أسرتك.')} action={copy('Sign in', 'تسجيل الدخول')} onPress={() => router.push('/login')} /> : children}</Screen></SafeAreaView>;
 }
+async function householdCacheKey(userId: string, resource: string) {
+  const backend = getBackend().url;
+  const id = await AsyncStorage.getItem(activeHouseholdKey(backend, userId)).catch(() => null);
+  return id ? JSON.stringify([backend, id, resource]) : null;
+}
+
 /** `offlineKey` keeps the last result on the phone, shown when the server can't be reached. */
 export function useKitchenData<T>(loader: () => Promise<T>, offlineKey?: string) {
+  const { language } = useLanguage();
   const { user, ready, busy } = useAuth(); const revision = getAuth().getIdentityRevision();
   const [householdRevision, setHouseholdRevision] = useState(() => getActiveHouseholdRevision(getAuth()));
   useEffect(() => subscribeHouseholdSelection(() => setHouseholdRevision(getActiveHouseholdRevision(getAuth()))), []);
@@ -42,17 +52,20 @@ export function useKitchenData<T>(loader: () => Promise<T>, offlineKey?: string)
     setState(current => ({ owner, data: current.owner === owner ? current.data : null, error: null, loading: true }));
     try {
       const data = await loaderRef.current();
+      const key = offlineKey && user ? await householdCacheKey(user.id, offlineKey) : null;
       if (request === generation.current && revision === getAuth().getIdentityRevision()) {
         setState({ owner, data, error: null, loading: false });
-        if (offlineKey && user) offlineCache.write(user.id, offlineKey, data);
+        if (key && user) offlineCache.write(user.id, key, data);
       }
     } catch (error) {
-      const saved = offlineKey && user && connectivity.isOffline() ? await offlineCache.read<T>(user.id, offlineKey) : null;
+      const offline = connectivity.isOffline() && kitchenFailure(error) === 'network';
+      const key = offline && offlineKey && user ? await householdCacheKey(user.id, offlineKey) : null;
+      const saved = key && user ? await offlineCache.read<T>(user.id, key) : null;
       // Offline with a saved copy: show it; the offline banner says why it may be out of date.
-      if (request === generation.current) setState(current => saved && current.data === null ? { owner, data: saved, error: null, loading: false }
-        : { ...current, owner, error: current.data !== null && connectivity.isOffline() ? null : errorMessage(error), loading: false });
+      if (request === generation.current && revision === getAuth().getIdentityRevision()) setState(current => saved && current.data === null ? { owner, data: saved, error: null, loading: false }
+        : { owner, data: offline && current.owner === owner ? current.data : null, error: current.owner === owner && current.data !== null && offline ? null : errorMessage(error, language), loading: false });
     }
-  }, [owner, revision, offlineKey, user]);
+  }, [owner, revision, offlineKey, user, language]);
   useFocusEffect(useCallback(() => { void reload(); return () => { generation.current++; }; }, [reload]));
   return { data: owner && state.owner === owner ? state.data : null, error: owner && state.owner === owner ? state.error : null, loading: !!owner && (state.owner !== owner || state.loading), reload };
 }
@@ -61,6 +74,7 @@ export function DataNotice({ loading, error, reload }: { loading: boolean; error
   return error ? <Card><AppText accessibilityRole="alert">{error}</AppText><Button label={copy('Try again', 'حاول مجددًا')} onPress={() => { void reload(); }} /></Card> : loading ? <AppText accessibilityLiveRegion="polite" muted>{copy('Loading…', 'جارٍ التحميل…')}</AppText> : null;
 }
 export function useAction(reload?: () => Promise<void>) {
+  const { language } = useLanguage();
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState<string | null>(null); const lock = useRef(false);
   /**
    * `cue` is the haptic and sound on success; with none, a success message still gets the success cue.
@@ -74,7 +88,7 @@ export function useAction(reload?: () => Promise<void>) {
       if (cue) feedback[cue](); else if (text) feedback.success();
       await reload?.(); setMessage(text ?? null); return true;
     }
-    catch (error) { if (revision === getAuth().getIdentityRevision()) { feedback.error(); setMessage(errorMessage(error)); } return false; }
+    catch (error) { if (revision === getAuth().getIdentityRevision()) { feedback.error(); setMessage(errorMessage(error, language)); } return false; }
     finally { lock.current = false; setBusy(false); }
   };
   return { busy, message, run, clear: () => setMessage(null) };

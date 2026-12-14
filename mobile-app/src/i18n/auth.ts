@@ -1,7 +1,7 @@
 export const authMessages: Record<'en' | 'ar', Record<string, string>> = {
   en: {
     authEyebrow: 'YOUR KITCHEN, SIMPLIFIED', loginTitle: 'Welcome back.', signupTitle: 'Create your account.',
-    username: 'Username', identifier: 'Email address', phoneNumber: 'Mobile phone number', confirmPassword: 'Confirm password', firstName: 'First name', lastName: 'Last name',
+    username: 'Username', identifier: 'Email or username', phoneNumber: 'Mobile phone number', confirmPassword: 'Confirm password', firstName: 'First name', lastName: 'Last name',
     firstNamePlaceholder: 'First name', lastNamePlaceholder: 'Last name',
     namePlaceholder: 'Your full name', usernamePlaceholder: 'Choose a unique username', phoneNumberPlaceholder: '+20 10… or +966 5…', identifierPlaceholder: 'you@example.com',
     passwordPlaceholder: 'Create a strong password', loginPasswordPlaceholder: 'Enter your password', confirmPlaceholder: 'Enter your password again',
@@ -9,7 +9,7 @@ export const authMessages: Record<'en' | 'ar', Record<string, string>> = {
     rule_length: '8–128 characters', rule_uppercase: 'Uppercase', rule_number: 'Number', rule_special: 'Special character',
     usernameInvalid: 'Use 3–30 letters, numbers or underscores. Start with a letter.', usernameTaken: 'That username is taken. Try another one.',
     phoneInvalid: 'Enter a valid mobile number for the selected country.', passwordMismatch: 'Your passwords don’t match. Please try again.',
-    identifierInvalid: 'Enter a valid email address.', forgotPassword: 'Forgot password?',
+    identifierInvalid: 'Enter a valid email address or username.', forgotPassword: 'Forgot password?',
     orContinue: 'or continue with', socialUnavailable: 'Currently unavailable.', continueGoogle: 'Continue with Google', continueApple: 'Continue with Apple',
     haveAccount: 'Already part of Remi?', newHere: 'New to Remi?',
     resetTitle: 'A fresh start.', resetIntro: 'Choose a new password for your Remi account.', resetAction: 'Update password',
@@ -41,7 +41,7 @@ export const authMessages: Record<'en' | 'ar', Record<string, string>> = {
   },
   ar: {
     authEyebrow: 'مطبخك ببساطة', loginTitle: 'أهلًا بعودتك.', signupTitle: 'أنشئ حسابك.',
-    username: 'اسم المستخدم', identifier: 'البريد الإلكتروني', phoneNumber: 'رقم الهاتف المحمول', confirmPassword: 'تأكيد كلمة المرور', firstName: 'الاسم الأول', lastName: 'اسم العائلة',
+    username: 'اسم المستخدم', identifier: 'البريد الإلكتروني أو اسم المستخدم', phoneNumber: 'رقم الهاتف المحمول', confirmPassword: 'تأكيد كلمة المرور', firstName: 'الاسم الأول', lastName: 'اسم العائلة',
     firstNamePlaceholder: 'الاسم الأول', lastNamePlaceholder: 'اسم العائلة',
     namePlaceholder: 'اسمك الكامل', usernamePlaceholder: 'اختر اسم مستخدم فريدًا', phoneNumberPlaceholder: 'رقمك مثل +2010… أو +9665…', identifierPlaceholder: 'you@example.com',
     passwordPlaceholder: 'أنشئ كلمة مرور قوية', loginPasswordPlaceholder: 'أدخل كلمة المرور', confirmPlaceholder: 'أعد إدخال كلمة المرور',
@@ -49,7 +49,7 @@ export const authMessages: Record<'en' | 'ar', Record<string, string>> = {
     rule_length: 'من 8 إلى 128 حرفًا', rule_uppercase: 'حرف إنجليزي كبير', rule_number: 'رقم', rule_special: 'رمز خاص',
     usernameInvalid: 'استخدم من 3 إلى 30 حرفًا إنجليزيًا أو رقمًا أو شرطة سفلية وابدأ بحرف.', usernameTaken: 'اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.',
     phoneInvalid: 'أدخل رقم هاتف محمول صالحًا للدولة المختارة.', passwordMismatch: 'كلمتا المرور غير متطابقتين. أعد المحاولة.',
-    identifierInvalid: 'أدخل عنوان بريد إلكتروني صالحًا.', forgotPassword: 'نسيت كلمة المرور؟',
+    identifierInvalid: 'أدخل بريدًا إلكترونيًا أو اسم مستخدم صحيحًا.', forgotPassword: 'نسيت كلمة المرور؟',
     orContinue: 'أو تابع باستخدام', socialUnavailable: 'غير متاح حاليًا.', continueGoogle: 'المتابعة باستخدام Google', continueApple: 'المتابعة باستخدام Apple',
     haveAccount: 'لديك حساب في ريمي؟', newHere: 'جديد في ريمي؟',
     resetTitle: 'بداية جديدة.', resetIntro: 'اختر كلمة مرور جديدة لحسابك في ريمي.', resetAction: 'تحديث كلمة المرور',

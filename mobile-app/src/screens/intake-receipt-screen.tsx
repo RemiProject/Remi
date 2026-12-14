@@ -68,7 +68,7 @@ function ReceiptBody() {
   const run = async (state: Busy, work: () => Promise<void>) => {
     if (guard.current) return;
     guard.current = true; setBusy(state); setError(''); setNotice('');
-    try { await work(); } catch (failure) { setError(state === 'adding' ? t.saveFailed : state === 'saving' ? intakeError(failure) : t.matchFailed); }
+    try { await work(); } catch (failure) { setError(state === 'adding' ? t.saveFailed : state === 'saving' ? intakeError(failure, language) : t.matchFailed); }
     finally { guard.current = false; setBusy(''); }
   };
   const review = async (printed: string[]) => reviewParse(parseReceipt(printed), printed.join('\n'));
@@ -160,7 +160,7 @@ function ReceiptPhotoActions({ takePhoto, choosePhoto, busy, photoRef }: { takeP
   const { language } = useLanguage();
   const { colors } = useRemyTheme();
   const ar = language === 'ar';
-  return <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8 }}>
+  return <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', gap: 8 }}>
     {([
       ['camera', photoRef ? (ar ? 'أعد التصوير' : 'Retake photo') : (ar ? 'التقط صورة' : 'Take photo'), takePhoto],
       ['photo', ar ? 'المعرض' : 'Gallery', choosePhoto],
@@ -189,7 +189,7 @@ function ReviewView({ purchaseMode, parse, lines, setLines, busy, adding, error,
   const category = (code: string, name: string) => (language === 'ar' && t.categories[code]) || name;
 
   return <>
-    <View style={{ backgroundColor: '#197443', borderRadius: 24, padding: 16, flexDirection: language === 'ar' ? 'row-reverse' : 'row', alignItems: 'center', gap: 12 }}>
+    <View style={{ backgroundColor: '#197443', borderRadius: 24, padding: 16, direction: language === 'ar' ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1, gap: 4 }}>
         <AppText variant="heading" style={{ color: '#FFFFFF' }}>{purchaseMode ? (language === 'ar' ? 'راجع مشترياتك' : 'Review purchases') : (language === 'ar' ? 'راجع الإيصال' : 'Review receipt')}</AppText>
         <AppText style={{ color: '#FFFFFF' }} accessibilityLiveRegion="polite">{language === 'ar' ? 'جاهزة للإضافة' : 'Ready to add'} · {chosen.toLocaleString(language)}</AppText>
@@ -276,7 +276,7 @@ function ReviewRow({ line, language, disabled, purchaseDay, onChange }: { line: 
     {line.food && line.include && <AppText variant="caption" muted>{have.length ? t.inKitchen(have.map(stock => `${Number(stock.quantity).toLocaleString(language)} ${t.units[stock.unit as keyof typeof t.units] ?? stock.unit}`).join(' + ')) : t.newFood}</AppText>}
 
     {open && <>
-      <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: 8 }}>
+      <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
         <Button label="−" variant="secondary" disabled={disabled || !amountValid(line.amount)} onPress={() => adjust(-1)} />
         <View style={{ flex: 1 }}><FormField label={t.amount} value={line.amount} keyboardType="decimal-pad" editable={!disabled} onChangeText={value => onChange(current => ({ ...current, amount: value, check: false }))} /></View>
         <Button label="+" variant="secondary" disabled={disabled} onPress={() => adjust(1)} />

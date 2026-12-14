@@ -1,4 +1,6 @@
-import { I18nManager, View } from 'react-native';
+import { useLanguage } from '@/providers/language-provider';
+import { iconRoles } from '@/theme/tokens';
+import { View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useRemyTheme } from '@/theme/provider';
 
@@ -93,10 +95,11 @@ export type IconName = keyof typeof glyphs;
 /** Icons that point somewhere and therefore mirror under right-to-left layouts. */
 const directional = new Set<IconName>(['back', 'chevron']);
 
-export function Icon({ name, size = 22, color, rtl, strokeWidth = 1.8 }: { name: IconName; size?: number; color?: string; rtl?: boolean; strokeWidth?: number }) {
+export function Icon({ name, size = iconRoles.action, color, rtl, strokeWidth = iconRoles.stroke }: { name: IconName; size?: number; color?: string; rtl?: boolean; strokeWidth?: number }) {
   const { colors } = useRemyTheme();
   const tint = color ?? colors.primary;
-  const mirror = directional.has(name) && (rtl ?? I18nManager.isRTL);
+  const { language } = useLanguage();
+  const mirror = directional.has(name) && (rtl ?? language === 'ar');
   return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
     style={{ width: size, height: size, ...(mirror ? { transform: [{ scaleX: -1 }] } : {}) }}>
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">

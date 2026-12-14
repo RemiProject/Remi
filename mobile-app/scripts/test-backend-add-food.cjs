@@ -253,10 +253,11 @@ function uiHarness({ language = 'en', signedIn = true, ...options } = {}) {
       useRef: initial => { const index = cursor++; return slots[index] ??= { current: initial }; },
     };
     if (id === 'react/jsx-runtime') return jsx;
-    if (id === 'expo-router') return { router: { replace: path => events.push(path), push: path => events.push(path) } };
+    if (id === 'expo-router') return { useLocalSearchParams: () => ({}), router: { replace: path => events.push(path), push: path => events.push(path) } };
     if (id === 'react-native') return { View: 'View', Pressable: 'Pressable', TextInput: 'TextInput' };
     if (id === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView' };
     if (id === 'react-native-svg') return { __esModule: true, default: 'Svg', Circle: 'Circle', Path: 'Path', Rect: 'Rect' };
+    if (id === '@/theme/provider') return { useRemyTheme: () => ({ colors: { storageTiles: [] } }) };
     if (id === '@/components/bloom/bloom-theme') return { useBloomPalette: () => ({}) };
     if (id === '@/components/add-studio/add-studio-ui') return { StudioHeader: 'StudioHeader' };
     if (id === '@/components/add-studio/add-studio-art') return { AddStudioArt: 'AddStudioArt' };

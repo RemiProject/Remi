@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BackendKitchenStore, visibleBackendKitchen } from '@/repositories/backend-kitchen-store';
+import { BackendKitchenStore, kitchenFailure, visibleBackendKitchen } from '@/repositories/backend-kitchen-store';
 import { createGraphqlInventoryRepository, InventoryReadError } from '@/repositories/graphql-inventory-repository';
 import { inventoryExpiryDay } from '@/domain/backend-inventory-read-model';
-import { getActiveHouseholdRevision, resolveActiveHousehold, subscribeHouseholdSelection } from '@/services/active-household-service';
+import { activeHouseholdKey, getActiveHouseholdRevision, resolveActiveHousehold, subscribeHouseholdSelection } from '@/services/active-household-service';
+import { getBackend } from '@/services/backend';
 import { getAuth } from '@/services/auth';
 import { isBackendInventoryEnabled } from '@/services/inventory-feature';
 import { loadInventoryArabicNames } from '@/services/inventory-catalog-names';
@@ -43,15 +44,24 @@ function EnabledBackendKitchenProvider({ children }: PropsWithChildren) {
       },
       async list() {
         const userId = ownerRef.current;
+        const identity = auth.getIdentityRevision();
+        const backend = getBackend().url;
+        const cacheKey = (id: string) => 'kitchen:' + JSON.stringify([backend, id]);
         try {
           const { items, household } = await readWithNames(repository.list);
+          if (identity !== auth.getIdentityRevision() || userId !== ownerRef.current) {
+            throw new InventoryReadError('STALE_CONTEXT', 'Session changed.');
+          }
           timezone.current = household.timezone;
-          if (userId) offlineCache.write(userId, 'kitchen', { timezone: household.timezone, items });
+          if (userId) offlineCache.write(userId, cacheKey(household.id), { timezone: household.timezone, items });
           return { items, today: inventoryExpiryDay(new Date().toISOString(), household.timezone)! };
         } catch (error) {
           // Offline: the kitchen as last loaded. Changes still need the server, so they fail with a clear message.
-          const saved = userId && connectivity.isOffline() ? await offlineCache.read<{ timezone: string; items: InventoryReadItem[] }>(userId, 'kitchen') : null;
-          if (!saved) throw error;
+          if (!userId || !connectivity.isOffline() || kitchenFailure(error) !== 'network') throw error;
+          const householdId = await AsyncStorage.getItem(activeHouseholdKey(backend, userId));
+          if (!householdId) throw error;
+          const saved = await offlineCache.read<{ timezone: string; items: InventoryReadItem[] }>(userId, cacheKey(householdId));
+          if (!saved || identity !== auth.getIdentityRevision() || userId !== ownerRef.current) throw error;
           timezone.current = saved.timezone;
           return { items: saved.items, today: inventoryExpiryDay(new Date().toISOString(), saved.timezone)! };
         }
@@ -86,6 +96,7 @@ export function useBackendKitchen() {
   return {
     ...visibleBackendKitchen(snapshot, auth.user?.id ?? null, auth.busy || !auth.ready),
     ...(restoreFailed ? { status: 'error' as const } : {}),
+    refreshOnFocus: store.refreshOnFocus,
     retry: restoreFailed ? auth.restore : store.reload, loadDetail: store.loadDetail,
     showAdded: store.showAdded, dismissAdded: store.dismissAdded,
     refreshAfterMeal: store.refreshAfterMeal, refreshStock: store.refreshStock, showUpdated: store.showUpdated,

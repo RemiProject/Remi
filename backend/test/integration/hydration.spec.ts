@@ -79,6 +79,33 @@ async function account() {
 const log = (token: string, amountMl: number, drankAt: string, idempotencyKey: string) => gql('mutation($input:LogHydrationInputType!){logHydration(input:$input){id amountMl drankAt}}', { input: { amountMl, drankAt, idempotencyKey } }, token);
 const preference = (token: string, input: Record<string, unknown>) => gql('mutation($input:SetHydrationPreferenceInputType!){setHydrationPreference(input:$input){targetMl defaultAmountMl}}', { input }, token);
 
+it('requires password proof for matching Google email, then supports logout and returning login', async () => {
+  const { GoogleIdTokenVerifier } = await import('../../dist/modules/identity/infrastructure/google-id-token-verifier.js');
+  const { vi } = await import('vitest');
+  const existing = await account();
+  const { rows } = await fixtures.query('SELECT email FROM "User" WHERE id=$1', [existing.userId]);
+  const verify = vi.spyOn(GoogleIdTokenVerifier.prototype, 'verify').mockResolvedValue({
+    subject: randomBytes(12).toString('hex'), email: rows[0].email, name: 'Test Member',
+    authoritativeEmail: true, expiresAt: new Date(Date.now() + 300_000),
+  });
+  try {
+    const begin = async () => (await gql('mutation{beginGoogleLogin{challenge}}')).data!.beginGoogleLogin.challenge;
+    const challenge = await begin();
+    const preview = await gql('mutation($c:String!){verifiedGoogleProfile(idToken:"mock",challenge:$c){existing firstName lastName username}}', { c: challenge });
+    expect(preview.data?.verifiedGoogleProfile).toMatchObject({ existing: true, firstName: 'Test', lastName: 'Member' });
+    const link = (p: string, c = challenge) => gql('mutation($p:String!,$c:String!){linkAndLoginWithGoogle(password:$p,idToken:"mock",challenge:$c){accessToken refreshToken}}', { p, c });
+    expect(errorCode(await link(password, 'expired'))).toBe('INVALID_GOOGLE_CHALLENGE');
+    expect(errorCode(await link('wrong'))).toBe('INVALID_CREDENTIALS');
+    expect((await gql('{googleAccountLinked}', {}, existing.token)).data?.googleAccountLinked).toBe(false);
+    const session = (await link(password)).data!.linkAndLoginWithGoogle;
+    expect(errorCode(await link(password))).toBe('GOOGLE_CREDENTIAL_USED');
+    expect((await gql('mutation($r:String!){logout(input:{refreshToken:$r})}', { r: session.refreshToken }, session.accessToken)).data?.logout).toBe(true);
+    expect((await gql('{me{id}}', {}, session.accessToken)).errors).toBeTruthy();
+    const returning = await gql('mutation($c:String!){loginWithGoogle(idToken:"mock",challenge:$c){accessToken}}', { c: await begin() });
+    expect((await gql('{me{id}}', {}, returning.data!.loginWithGoogle.accessToken)).data?.me.id).toBe(existing.userId);
+  } finally { verify.mockRestore(); }
+});
+
 it('registers a passwordless Google account once and prevents email-only linking', async () => {
   const { GoogleIdTokenVerifier } = await import('../../dist/modules/identity/infrastructure/google-id-token-verifier.js');
   const { vi } = await import('vitest');
@@ -92,15 +119,33 @@ it('registers a passwordless Google account once and prevents email-only linking
     const mutation = 'mutation($challenge:String!,$username:String!){registerWithGoogle(challenge:$challenge,idToken:"mock-provider-token",name:"Test User",username:$username,phoneNumber:"+201012345678",languageCode:"en",consent:true){accessToken}}';
     const username = `google_${suffix}`;
     const challenge = await begin();
+    const preview = await gql('mutation($c:String!){verifiedGoogleProfile(idToken:"mock",challenge:$c){existing username}}', { c: challenge });
+    expect(preview.data?.verifiedGoogleProfile.existing).toBe(false);
+    expect(preview.data?.verifiedGoogleProfile.username).toMatch(/^[a-z][a-z0-9_]{2,29}$/);
     const simultaneous = await Promise.all([gql(mutation, { challenge, username }), gql(mutation, { challenge, username })]);
     expect(simultaneous.filter(result => result.data?.registerWithGoogle?.accessToken)).toHaveLength(1);
     const { rows } = await fixtures.query('SELECT id, "passwordHash" FROM "User" WHERE email = $1', [email]);
     expect(rows).toHaveLength(1);
     expect(rows[0].passwordHash).toBeNull();
+
+    // Same first-use contract as resolveActiveHousehold. Never inherit another user's kitchen.
+    const token = simultaneous.find(result => result.data?.registerWithGoogle)?.data?.registerWithGoogle.accessToken;
+    const memberships = '{myHouseholds{household{id}}}';
+    expect((await gql(memberships, {}, token)).data?.myHouseholds).toEqual([]);
+    const created = await gql('mutation($input:CreateHouseholdInput!){createHousehold(input:$input)}',
+      { input: { name: 'My Kitchen', timezone: 'Africa/Cairo' } }, token);
+    const kitchen = created.data?.createHousehold;
+    expect(kitchen).toBeTruthy();
+    const inventory = '{inventory(first:10){nodes{id}}}';
+    expect((await gql(inventory, {}, token, kitchen)).data?.inventory.nodes).toEqual([]);
+    const outsider = await account();
+    expect((await gql(inventory, {}, outsider.token, kitchen)).errors).toBeDefined();
     verify.mockResolvedValueOnce({ subject: 'foreign-subject', email, name: null, authoritativeEmail: true, expiresAt: new Date(Date.now() + 300_000) });
     expect(errorCode(await gql(mutation, { challenge: await begin(), username: `other_${suffix}` }))).toBe('GOOGLE_REGISTRATION_CONFLICT');
     const login = await gql('mutation($challenge:String!){loginWithGoogle(idToken:"mock-provider-token",challenge:$challenge){accessToken}}', { challenge: await begin() });
     expect(login.data?.loginWithGoogle?.accessToken).toBeTruthy();
+    expect((await gql(memberships, {}, login.data!.loginWithGoogle.accessToken)).data?.myHouseholds)
+      .toEqual([{ household: { id: kitchen } }]);
     const unlink = (token: string) => gql('mutation($password:String!){unlinkGoogleAccount(password:$password)}', { password }, token);
     expect(errorCode(await unlink(login.data!.loginWithGoogle.accessToken))).toBe('LAST_AUTH_METHOD');
     const owner = await account();

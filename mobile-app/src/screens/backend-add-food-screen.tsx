@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, TextInput, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,6 +20,7 @@ import { BackendAddFoodStore, catalogChoiceName } from '@/services/backend-add-f
 import { isSignedOutError } from '@/services/auth-validation';
 import { feedback } from '@/services/feedback';
 import { StudioHeader } from '@/components/add-studio/add-studio-ui';
+import { useRemyTheme } from '@/theme/provider';
 import { useBloomPalette } from '@/components/bloom/bloom-theme';
 import { shiftDay, todayKey } from '@/services/kitchen-api';
 import { AddStudioArt } from '@/components/add-studio/add-studio-art';
@@ -38,7 +39,13 @@ function BackendAddFoodForm() {
   const { language } = useLanguage();
   const t = backendAddFoodMessages[language], f = foodEntryMessages[language];
   const { retry, showAdded } = useBackendKitchen();
-  const [store] = useState(() => new BackendAddFoodStore(getAuth(), AsyncStorage));
+  const { storage } = useLocalSearchParams<{ storage?: string }>();
+  const [store] = useState(() => {
+    const form = new BackendAddFoodStore(getAuth(), AsyncStorage);
+    const location = storageOptions.find(option => option.id === storage);
+    if (location) form.change('storage', location.id);
+    return form;
+  });
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const { draft, errors } = state;
   const [finishing, setFinishing] = useState(false);
@@ -70,10 +77,11 @@ function BackendAddFoodForm() {
     store.change('quantity', String(Math.max(0, Number.isFinite(current) ? current + delta : delta)));
   };
   const palette = useBloomPalette();
+  const { colors } = useRemyTheme();
   const [unitsOpen, setUnitsOpen] = useState(false);
   const [dateField, setDateField] = useState<'purchaseDate' | 'expiryDay' | null>(null);
   const step = (delta: number, label: string, hint: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={hint} disabled={saving} onPress={() => changeQuantity(delta)} style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={hint} disabled={saving} onPress={() => changeQuantity(delta)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
       <AppText variant="heading" style={{ color: palette.cobalt }}>{label}</AppText>
     </Pressable>
   );
@@ -83,9 +91,9 @@ function BackendAddFoodForm() {
     </View>
   );
   return <SafeAreaView style={{ flex: 1, backgroundColor: palette.dark ? palette.background : '#F8F6EE' }}>
-    <Screen rtl={rtl} contentGap={14}>
+    <Screen rtl={rtl} contentGap={16}>
       <StudioHeader title={rtl ? 'أضف مكوّناً' : 'Add an ingredient'} action="back" actionLabel={f.back} onAction={() => router.canGoBack() ? router.back() : router.replace('/kitchen')} rtl={rtl} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 24, backgroundColor: palette.dark ? palette.surface : '#E4F1D8' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 24, backgroundColor: colors.marketIntro }}>
         <View style={{ flex: 1, gap: 4 }}>
           <AppText variant="heading">{rtl ? 'أضف إلى مطبخك' : 'Stock your kitchen'}</AppText>
           <AppText variant="caption" muted>{rtl ? 'اختر المكوّن والكمية ومكان التخزين.' : 'Find an ingredient, set the amount, and choose where to keep it.'}</AppText>
@@ -104,15 +112,15 @@ function BackendAddFoodForm() {
       {state.results.map(food => <ActionRow key={food.id} title={catalogChoiceName(food, language)} disabled={saving} rtl={rtl} onPress={() => store.select(food)} />)}
       {state.cursor && <Button label={t.more} variant="text" disabled={saving || state.searchStatus === 'loading'} onPress={() => { void store.search(true); }} />}
 
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
         <FieldGroup label={f.quantity}>
           <View style={{ flexDirection: 'row', backgroundColor: palette.surface, borderRadius: 16, alignItems: 'center' }}>
             {step(-1, '−', rtl ? 'إنقاص الكمية' : 'Decrease quantity')}
-            <TextInput accessibilityLabel={f.quantity} value={draft.quantity} editable={!saving} keyboardType="decimal-pad" onChangeText={value => store.change('quantity', value)} style={{ minWidth: 52, height: 48, textAlign: 'center', color: palette.text, fontWeight: '700' }} />
+            <TextInput accessibilityLabel={f.quantity} value={draft.quantity} editable={!saving} keyboardType="decimal-pad" onChangeText={value => store.change('quantity', value)} style={{ width: 64, minHeight: 48, direction: 'ltr', textAlign: 'center', color: palette.text, fontWeight: '700' }} />
             {step(1, '+', rtl ? 'زيادة الكمية' : 'Increase quantity')}
           </View>
         </FieldGroup>
-        <View style={{ flex: 1, gap: 4 }}>
+        <View style={{ flexGrow: 1, flexBasis: 128, gap: 8 }}>
           <AppText variant="label">{f.unit}</AppText>
           <Button label={draft.unit ? homeUnitLabels[language][draft.unit] : f.chooseUnit} variant="secondary" disabled={saving} onPress={() => setUnitsOpen(open => !open)} />
         </View>
@@ -128,9 +136,9 @@ function BackendAddFoodForm() {
           {storageOptions.map((storage, index) => {
             const selected = draft.storage === storage.id;
             return <Pressable key={storage.id} accessibilityRole="radio" accessibilityState={{ checked: selected, disabled: saving }} disabled={saving} onPress={() => store.change('storage', storage.id)}
-              style={{ flex: 1, minWidth: 62, minHeight: 88, alignItems: 'center', justifyContent: 'center', padding: 5, borderRadius: 16, borderWidth: 2, borderColor: selected ? '#218C50' : 'transparent', backgroundColor: ['#DDEEFF', '#E3F2FF', '#FFF0CB', '#FCE8DD'][index] }}>
+              style={{ flexGrow: 1, flexBasis: '42%', minWidth: 100, minHeight: 76, alignItems: 'center', justifyContent: 'center', padding: 5, borderRadius: 16, borderWidth: 2, borderColor: selected ? colors.successText : 'transparent', backgroundColor: colors.storageTiles[index] }}>
               <StorageArt index={index} />
-              <AppText variant="caption" style={{ textAlign: 'center', color: '#17233F', fontWeight: selected ? '700' : '500' }}>{inventoryMessages[language][storage.id]}</AppText>
+              <AppText variant="caption" style={{ textAlign: 'center', color: colors.marketInk, fontWeight: selected ? '700' : '500' }}>{inventoryMessages[language][storage.id]}</AppText>
             </Pressable>;
           })}
         </View>
@@ -158,8 +166,8 @@ function BackendAddFoodForm() {
       {errors.expiryDay && <AppText accessibilityRole="alert">{f.expiration} · {errors.expiryDay === 'dateOrder' ? t.dateOrder : t.date}</AppText>}
       {state.error !== null && <AppText accessibilityRole="alert">{message}</AppText>}
       {completionError && <AppText accessibilityRole="alert">{backendKitchenMessages[language].error}</AppText>}
-      <Pressable accessibilityRole="button" accessibilityState={{ disabled: saving, busy: saving }} disabled={saving} onPress={() => { void save(); }} style={{ minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: '#197443', opacity: saving ? 0.65 : 1 }}>
-        <AppText variant="label" style={{ color: '#FFFFFF' }}>{saving ? f.saving : f.save}</AppText>
+      <Pressable accessibilityRole="button" accessibilityState={{ disabled: saving, busy: saving }} disabled={saving} onPress={() => { void save(); }} style={{ minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: saving ? colors.disabledSurface : colors.marketAction }}>
+        <AppText variant="label" style={{ color: saving ? colors.disabledText : '#FFFFFF' }}>{saving ? f.saving : f.save}</AppText>
       </Pressable>
     </Screen>
   </SafeAreaView>;

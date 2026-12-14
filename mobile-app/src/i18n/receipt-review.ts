@@ -34,7 +34,11 @@ const en = {
   reasons: { header: 'Shop details', total: 'Total', tax: 'Tax', payment: 'Payment', footer: 'Footer', meta: 'Not an item', 'no-price': 'No price', fee: 'Bag or fee', 'non-food': 'Not food' } as Record<IgnoredReason, string>,
   units: { GRAM: 'g', KILOGRAM: 'kg', MILLILITER: 'ml', LITER: 'L', PIECE: 'pieces' } as Record<ReceiptUnit, string>,
   storages: { FRIDGE: 'Fridge', FREEZER: 'Freezer', PANTRY: 'Pantry', COUNTER: 'Counter' } as Record<Storage, string>,
-  categories: {} as Record<string, string>,
+  categories: {
+    VEGETABLES: 'Vegetables', GRAINS: 'Grains and baked goods', FRUITS: 'Fruit', DAIRY: 'Dairy', LEGUMES: 'Legumes', MEAT: 'Meat', FISH: 'Fish and seafood',
+    SWEETS: 'Sweets', BEVERAGES: 'Drinks', SPICES: 'Spices and herbs', CONDIMENTS: 'Condiments and baking supplies', POULTRY: 'Poultry', OILS: 'Oils and fats',
+    TREE_NUTS: 'Tree nuts', EGGS: 'Eggs', SEEDS: 'Seeds', PEANUTS: 'Peanuts', SOY: 'Soy', GLUTEN: 'Gluten', SESAME: 'Sesame',
+  } as Record<string, string>,
 };
 type Copy = typeof en;
 const ar: Copy = {

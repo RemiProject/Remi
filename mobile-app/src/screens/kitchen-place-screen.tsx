@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppText, Button, Chip, EmptyState, ScreenDirectionProvider, uiStyles } from '@/components/ui/core';
+import { AppText, Button, Chip, ScreenDirectionProvider, uiStyles } from '@/components/ui/core';
 import { BackendStockActions } from '@/components/backend-stock-actions';
 import { KITCHEN, PixelPanel, PixelSprite, PX, type PixelColors } from '@/components/kitchen/pixel';
 import { DUE_COLOR, PlaceInterior } from '@/components/kitchen/place-interior';
@@ -58,10 +58,10 @@ function QuickSheet({ item, place, t, language, onClose }: { item: InventoryRead
   const tagInk = state === 'expired' ? DUE_COLOR.expired : state === 'soon' ? KITCHEN.noteInk : KITCHEN.ink;
   return <ScreenDirectionProvider value={rtl}><Modal visible transparent animationType="slide" onRequestClose={onClose}>
     <Pressable accessibilityLabel={t.close} onPress={onClose} style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}>
-      <Pressable onPress={() => {}} accessible={false} style={{ maxWidth: layout.maxWidth, width: '100%', alignSelf: 'center' }}>
+      <Pressable onPress={() => {}} accessible={false} style={{ maxWidth: layout.maxWidth, maxHeight: '95%', width: '100%', alignSelf: 'center' }}>
         {/* An RPG dialog window: a bevelled pixel frame in the app's surface colour, with the food's name on a wooden nameplate over its top edge. */}
-        <SafeAreaView edges={['bottom']} accessibilityViewIsModal style={{ paddingHorizontal: 10, paddingTop: 22, paddingBottom: 6, direction: rtl ? 'rtl' : 'ltr' }}>
-          <PixelPanel colors={{ fill: colors.modalSurface, light: colors.modalSurface, shade: colors.divider, line: KITCHEN.fridge.line }} style={{ padding: 3 * PX }}>
+        <SafeAreaView edges={['bottom']} accessibilityViewIsModal style={{ flexShrink: 1, paddingHorizontal: 10, paddingTop: 22, paddingBottom: 6, direction: rtl ? 'rtl' : 'ltr' }}>
+          <PixelPanel colors={{ fill: colors.modalSurface, light: colors.modalSurface, shade: colors.divider, line: KITCHEN.fridge.line }} style={{ flexShrink: 1, padding: 3 * PX }}>
           <ScrollView bounces={false} contentContainerStyle={{ paddingHorizontal: spacing.md, paddingTop: spacing.xl, paddingBottom: spacing.md, gap: spacing.lg }}>
             {/* The food on its own little shelf, in its place's colours: 96 pt so every art pixel is exactly two points. */}
             <PixelPanel colors={FRAME[place]} style={{ padding: 4 * PX + 2 }}>
@@ -98,6 +98,7 @@ function QuickSheet({ item, place, t, language, onClose }: { item: InventoryRead
 }
 
 export function KitchenPlaceScreen() {
+  const { colors } = useRemyTheme();
   const params = useLocalSearchParams<{ place: string; item?: string }>();
   const kitchen = useBackendKitchen(); const { language } = useLanguage(); const rtl = language === 'ar';
   const t = kitchenSceneMessages[language]; const back = backendKitchenMessages[language].back;
@@ -111,24 +112,26 @@ export function KitchenPlaceScreen() {
   const item = kitchen.items.find(food => food.id === selected && placeOf(food) === place && Number(food.quantity) > 0);
   const goBack = () => router.canGoBack() ? router.back() : router.replace('/kitchen');
   const { width: W, height: H } = useWindowDimensions(); const insets = useSafeAreaInsets();
-  const soon = zones.reduce((n, zone) => n + zone.items.filter(food => ['soon', 'expired'].includes(freshness(days(food)))).length, 0);
+  const soon = zones.reduce((n, zone) => n + zone.items.filter(food => freshness(days(food)) === 'soon').length, 0);
+  const expired = zones.reduce((n, zone) => n + zone.items.filter(food => freshness(days(food)) === 'expired').length, 0);
   // The same room as the Kitchen tab, now with this place opened up and filling the screen.
-  return <View style={{ flex: 1, backgroundColor: KITCHEN.wall }}>
+  return <View style={{ flex: 1, overflow: 'hidden', backgroundColor: colors.kitchenWall }}>
     <WallAndFloor width={W} height={H} floorTop={H - insets.bottom - 40} night={false} />
-    <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 12, paddingBottom: insets.bottom + 40, gap: 14, direction: rtl ? 'rtl' : 'ltr' }}>
+    <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 12, paddingBottom: insets.bottom + 40, gap: 16, direction: rtl ? 'rtl' : 'ltr' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={back} onPress={goBack} hitSlop={8} style={({ pressed }) => ({ width: 44, height: 44, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+        <Pressable accessibilityRole="button" accessibilityLabel={back} onPress={goBack} hitSlop={8} style={({ pressed }) => ({ width: 48, height: 48, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
           <PixelPanel colors={KITCHEN.fridge} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" size={20} color={KITCHEN.fridge.line} rtl={rtl} /></PixelPanel>
         </Pressable>
         <PixelPanel colors={KITCHEN.wood} style={{ flex: 1, paddingHorizontal: 5 * PX, paddingVertical: 3 * PX }}>
           <AppText variant="title" accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ fontSize: 24, lineHeight: 29, color: KITCHEN.ink }}>{t.places[place]}</AppText>
-          {kitchen.status === 'ready' && <AppText maxFontSizeMultiplier={1.3} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: '#4A2A10' }}>{[t.items(count), soon ? t.soonCount(soon) : null].filter(Boolean).join(' · ')}</AppText>}
+          {kitchen.status === 'ready' && <AppText maxFontSizeMultiplier={1.3} style={{ fontSize: 13, lineHeight: 17, fontWeight: '600', color: '#4A2A10' }}>{[t.items(count), expired ? t.expiredCount(expired) : null, soon ? t.soonCount(soon) : null].filter(Boolean).join(' · ')}</AppText>}
         </PixelPanel>
       </View>
       <BackendKitchenState />
-      {kitchen.status === 'ready' && (count === 0
-        ? <PixelPanel colors={KITCHEN.inside} style={{ paddingHorizontal: 16 }}><EmptyState title={t.emptyPlace(t.places[place])} description={t.emptyPlaceBody} action={backendKitchenMessages[language].add} onPress={() => router.push('/food/manual')} /></PixelPanel>
-        : <PlaceInterior place={place} zones={zones} days={days} language={language} onSelect={setSelected} minHeight={H - insets.top - insets.bottom - 150} />)}
+      {kitchen.status === 'ready' && <>
+        <Button label={t.add} icon="add" onPress={() => router.push({ pathname: '/add-ingredient', params: { storage: place === 'fridge' ? 'refrigerator' : place } })} />
+        <PlaceInterior place={place} zones={zones} days={days} language={language} onSelect={setSelected} minHeight={Math.max(0, H - insets.top - insets.bottom - 224)} />
+      </>}
     </ScrollView>
     {item && <QuickSheet item={item} place={place} t={t} language={language} onClose={() => setSelected(null)} />}
   </View>;

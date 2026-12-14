@@ -32,9 +32,9 @@ function LeftoversBody() {
   const lockedDraft = useRef(false);
   useEffect(() => {
     let active = true;
-    intakeRequest<{ cookbookLeftovers: Leftover[] }>(`query HouseholdLeftovers { cookbookLeftovers { ${leftoverFields} } }`).then(data => { if (active) setItems(data.cookbookLeftovers); }).catch(failure => { if (active) setError(intakeError(failure)); }).finally(() => { if (active) setLoading(false); });
+    intakeRequest<{ cookbookLeftovers: Leftover[] }>(`query HouseholdLeftovers { cookbookLeftovers { ${leftoverFields} } }`).then(data => { if (active) setItems(data.cookbookLeftovers); }).catch(failure => { if (active) setError(intakeError(failure, language)); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [generation]);
+  }, [generation, language]);
   const reload = async () => {
     const data = await intakeRequest<{ cookbookLeftovers: Leftover[] }>(`query HouseholdLeftovers { cookbookLeftovers { ${leftoverFields} } }`);
     setItems(data.cookbookLeftovers);
@@ -42,7 +42,7 @@ function LeftoversBody() {
   const run = async (work: () => Promise<void>) => {
     if (guard.current) return;
     guard.current = true; setBusy(true); setError(''); setNotice('');
-    try { await work(); } catch (failure) { setError(intakeError(failure)); }
+    try { await work(); } catch (failure) { setError(intakeError(failure, language)); }
     finally { guard.current = false; setBusy(false); }
   };
   const save = () => run(async () => {
@@ -82,6 +82,6 @@ function LeftoversBody() {
       {item.status === 'STORED' ? <View style={uiStyles.wrap}><Button label={ar ? 'تم تناولها' : 'Mark eaten'} disabled={busy} onPress={() => { void update(item, 'EATEN'); }} /><Button label={ar ? 'تم التخلص منها' : 'Mark discarded'} variant="dangerText" disabled={busy} onPress={() => { void update(item, 'DISCARDED'); }} /></View> : <><AppText muted>{item.status === 'EATEN' ? (ar ? 'تم تناولها' : 'Eaten') : (ar ? 'تم التخلص منها' : 'Discarded')}</AppText><Button label={ar ? 'تراجع — ما زالت محفوظة' : 'Undo · still stored'} variant="text" disabled={busy} onPress={() => { void update(item, 'STORED'); }} /></>}
     </Card>)}
     <AppText variant="caption" muted>{ar ? 'هذا سجل مستقل للوجبات المطهية؛ لا يغيّر كميات المكونات أو سجل التغذية.' : 'This cooked-meal tracker is separate from ingredient stock and does not alter nutrition logs.'}</AppText>
-    <Button label={ar ? 'دليل تخزين الطعام من FoodSafety.gov' : 'FoodSafety.gov storage guidance'} variant="text" onPress={() => { void Linking.openURL('https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts').catch(failure => setError(intakeError(failure))); }} />
+    <Button label={ar ? 'دليل تخزين الطعام من FoodSafety.gov' : 'FoodSafety.gov storage guidance'} variant="text" onPress={() => { void Linking.openURL('https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts').catch(failure => setError(intakeError(failure, language))); }} />
   </>;
 }

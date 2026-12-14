@@ -27,21 +27,21 @@ function PhotosBody() {
     const data = await intakeRequest<{ cookbookImages: ArchivedImage[] }>('query KitchenPhotos { cookbookImages { id type url createdAt } }');
     setImages(data.cookbookImages);
   }, []);
-  useEffect(() => { let active = true; intakeRequest<{ cookbookImages: ArchivedImage[] }>('query KitchenPhotos { cookbookImages { id type url createdAt } }').then(data => { if (active) setImages(data.cookbookImages); }).catch(failure => { if (active) setError(intakeError(failure)); }); return () => { active = false; }; }, []);
+  useEffect(() => { let active = true; intakeRequest<{ cookbookImages: ArchivedImage[] }>('query KitchenPhotos { cookbookImages { id type url createdAt } }').then(data => { if (active) setImages(data.cookbookImages); }).catch(failure => { if (active) setError(intakeError(failure, language)); }); return () => { active = false; }; }, [language]);
   const upload = async () => {
     if (!ref || busy) return;
     setBusy(true); setError('');
     try { await uploadKitchenImage(ref, 'FOOD'); setSaved(true); await load(); }
-    catch (failure) { setError(intakeError(failure)); }
+    catch (failure) { setError(intakeError(failure, language)); }
     finally { setBusy(false); }
   };
   return <>
     <AppText muted>{ar ? 'التقط صورة أو اخترها لحفظها في أرشيف الأسرة. لا نتعرف تلقائياً على الطعام أو كميته من الصور.' : 'Take or choose a photo for your household archive. Photos do not automatically identify food or quantities.'}</AppText>
     <FoodPhotoField photoRef={ref} disabled={busy} onBusy={setPicking} onChange={value => { setRef(value); setSaved(false); }} />
     <Button label={saved ? (ar ? 'حُفظت الصورة' : 'Photo saved') : busy ? (ar ? 'جارٍ الرفع…' : 'Uploading…') : (ar ? 'حفظ صورة الطعام' : 'Save food photo')} disabled={!ref || busy || picking || saved} onPress={() => { void upload(); }} />
-    <View style={uiStyles.wrap}><Button label={ar ? 'إضافة طعام يدوياً' : 'Add food manually'} variant="secondary" onPress={() => router.push('/food/manual')} /><Button label={ar ? 'مراجعة إيصال' : 'Review a receipt'} variant="text" onPress={() => router.push('/receipt')} /></View>
+    <View style={uiStyles.wrap}><Button label={ar ? 'إضافة طعام يدوياً' : 'Add food manually'} variant="secondary" onPress={() => router.push('/add-ingredient')} /><Button label={ar ? 'مراجعة إيصال' : 'Review a receipt'} variant="text" onPress={() => router.push('/receipt')} /></View>
     {error !== '' && <AppText accessibilityRole="alert">{error}</AppText>}
-    <SectionHeader title={ar ? 'أرشيف الأسرة' : 'Household archive'} action={ar ? 'تحديث' : 'Refresh'} onPress={() => { void load().catch(failure => setError(intakeError(failure))); }} />
+    <SectionHeader title={ar ? 'أرشيف الأسرة' : 'Household archive'} action={ar ? 'تحديث' : 'Refresh'} onPress={() => { void load().catch(failure => setError(intakeError(failure, language))); }} />
     {!images.length && <AppText muted>{ar ? 'لا توجد صور محفوظة بعد.' : 'No saved photos yet.'}</AppText>}
     {images.map(image => <Card key={image.id}><Image source={{ uri: image.url }} style={{ width: "100%", height: 220, borderRadius: 12 }} contentFit="contain" accessibilityLabel={image.type === 'RECEIPT' ? (ar ? 'إيصال محفوظ' : 'Saved receipt') : (ar ? 'صورة طعام محفوظة' : 'Saved food photo')} /><AppText variant="caption" muted>{image.type === 'RECEIPT' ? (ar ? 'إيصال' : 'Receipt') : (ar ? 'صورة طعام' : 'Food photo')} · {new Date(image.createdAt).toLocaleDateString(language)}</AppText></Card>)}
   </>;

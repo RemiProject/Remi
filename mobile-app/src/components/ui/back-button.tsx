@@ -44,7 +44,7 @@ export function BackButton({ label, onPress, rtl, disabled = false, fallback = '
         backgroundColor: pressed && !disabled ? colors.pressedSurface : 'transparent',
         borderColor: focused ? colors.focusBorder : 'transparent',
         opacity: disabled ? 0.5 : 1,
-        flexDirection: rtl ? 'row-reverse' : 'row',
+        direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row',
       }]}>
       <Icon name="back" size={20} color={colors.primary} rtl={rtl} />
       <AppText variant="label" style={{ color: disabled ? colors.disabledText : colors.text }}>{label}</AppText>

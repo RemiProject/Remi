@@ -6,6 +6,7 @@ import { getActiveHouseholdRevision, resolveActiveHousehold } from './active-hou
 export type Unit = 'GRAM' | 'KILOGRAM' | 'MILLILITER' | 'LITER' | 'PIECE' | 'CUP' | 'TABLESPOON' | 'TEASPOON';
 export type MealPeriod = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'OTHER';
 export interface CatalogFood {
+  aliases?: { alias: string; languageCode: string; isPrimary: boolean }[];
   id: string;
   name: string;
   defaultUnit: Unit;
@@ -55,7 +56,7 @@ export async function loadRecipes(): Promise<RecipeSummary[]> {
   return result;
 }
 export async function loadRecipe(id: string): Promise<Recipe> { return (await kitchenRequest<{ recipe: Recipe }>(`query Recipe($id: ID!) { recipe(id: $id) { ${recipeDetailFields} } }`, { id })).recipe; }
-export async function searchFoods(search: string): Promise<CatalogFood[]> { return (await kitchenRequest<{ foods: { nodes: CatalogFood[] } }>('query FoodChoices($search: String!) { foods(first: 20, search: $search) { nodes { id name defaultUnit gramsPerPiece densityGPerMl nutrition { caloriesPer100g proteinG carbsG fatG } } } }', { search }, false)).foods.nodes; }
+export async function searchFoods(search: string): Promise<CatalogFood[]> { return (await kitchenRequest<{ foods: { nodes: CatalogFood[] } }>('query FoodChoices($search: String!) { foods(first: 20, search: $search) { nodes { id name defaultUnit aliases { alias languageCode isPrimary } gramsPerPiece densityGPerMl nutrition { caloriesPer100g proteinG carbsG fatG } } } }', { search }, false)).foods.nodes; }
 export function todayKey(date = new Date()): string { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
 export function shiftDay(date: string, amount: number): string { const value = new Date(`${date}T12:00:00`); value.setDate(value.getDate() + amount); return todayKey(value); }
 export function unitLabel(unit: Unit): string { return ({ GRAM: 'g', KILOGRAM: 'kg', MILLILITER: 'ml', LITER: 'l', PIECE: 'pcs', CUP: 'cups', TABLESPOON: 'tbsp', TEASPOON: 'tsp' })[unit]; }
@@ -70,6 +71,27 @@ export function scaleQuantity(quantity: string, servings: number, baseServings: 
   if (scaled <= 0n) throw new Error('This portion is too small. Increase the number of servings.');
   return `${scaled / 1000n}.${String(scaled % 1000n).padStart(3, '0')}`;
 }
-export function errorMessage(error: unknown): string { return error instanceof Error ? error.message : 'Could not complete this request. Please try again.'; }
+/** Show actionable copy instead of transport, validation or database diagnostics. */
+export function errorMessage(error: unknown, language: 'en' | 'ar' = 'en'): string {
+  const e = error as { code?: string; codes?: string[]; status?: number; name?: string } | null;
+  const codes = e?.codes ?? [e?.code];
+  const ar = language === 'ar';
+  if (codes.includes('GRAPHQL_VALIDATION_FAILED') || codes.includes('GRAPHQL_PARSE_FAILED'))
+    return ar ? 'هذه الخدمة غير متاحة على الخادم الحالي. حاول لاحقًا.' : 'This service is unavailable on this server. Please try again later.';
+  if (codes.includes('EMAIL_NOT_VERIFIED')) return ar ? 'أكّد بريدك الإلكتروني أولًا.' : 'Verify your email first.';
+  if (codes.includes('UNAUTHENTICATED') || codes.includes('NO_SESSION') || e?.status === 401)
+    return ar ? 'انتهت الجلسة. سجّل الدخول مرة أخرى.' : 'Your session expired. Sign in again.';
+  if (codes.includes('FORBIDDEN') || e?.status === 403)
+    return ar ? 'ليس لديك صلاحية لهذا الإجراء. راجع الحساب والمنزل المحدد.' : 'Check your account and household permissions.';
+  if (codes.includes('TOO_MANY_REQUESTS') || e?.status === 429)
+    return ar ? 'طلبات كثيرة. انتظر قليلًا ثم حاول مجددًا.' : 'Too many requests. Wait a moment and retry.';
+  if (codes.includes('STALE_CONTEXT') || codes.includes('VERSION_CONFLICT'))
+    return ar ? 'تغيّرت البيانات. حدّث الصفحة وحاول مرة أخرى.' : 'The data changed. Refresh and try again.';
+  if (codes.includes('BAD_REQUEST') || e?.status === 400)
+    return ar ? 'راجع البيانات المدخلة وحاول مجددًا.' : 'Check your entries and try again.';
+  if (e?.name === 'BackendError' && !e.status && !codes.length)
+    return ar ? 'تحقّق من اتصالك بالإنترنت ثم أعد المحاولة.' : 'Check your connection and retry.';
+  return ar ? 'تعذّر إكمال الطلب. حاول مرة أخرى.' : 'Could not complete this request. Please try again.';
+}
 export async function loadPlans(from: string, to: string) { return (await kitchenRequest<{ mealPlans: MealPlan[] }>('query Plans($from: String!, $to: String!) { mealPlans(from: $from, to: $to) { id name startDate endDate meals { id recipeId recipeName mealDate mealType servings } } }', { from, to })).mealPlans; }
 export async function loadShopping() { return (await kitchenRequest<{ shoppingLists: ShoppingList[] }>('{ shoppingLists { id name status items { id foodId foodName quantity unit status } } }')).shoppingLists; }

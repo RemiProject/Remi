@@ -32,7 +32,7 @@ export function BackendHomeRecipeIdeas({ kitchenStatus, title, header = true, li
         onPress={() => router.push({ pathname: '/feature', params: { feature: 'recipes' } })} />}
     </View>}
     {signedOut ? <><AppText muted dir={dir}>{t.homeSignIn}</AppText><Button label={t.signIn} onPress={() => router.push('/login')} /></>
-      : empty ? <><AppText muted dir={dir}>{t.homeEmpty}</AppText><Button label={t.add} onPress={() => router.push('/food-entry')} /></>
+      : empty ? <><AppText muted dir={dir}>{t.homeEmpty}</AppText><Button label={t.add} onPress={() => router.push('/add-ingredient')} /></>
       : state.status === 'error' || kitchenStatus === 'error' ? <><AppText muted dir={dir}>{t.error}</AppText><Button label={t.retry} variant="text" onPress={state.refresh} /></>
       : state.status !== 'ready' ? <AppText muted dir={dir} accessibilityLiveRegion="polite">{t.loading}</AppText>
       : <RecipeGrid>{state.nodes.slice(0, limit).map(node => {

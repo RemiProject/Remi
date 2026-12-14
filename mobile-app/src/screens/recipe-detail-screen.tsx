@@ -81,7 +81,7 @@ function RecipeDetail({ id }: { id: string }) {
     <View style={{ gap: spacing.md }}>
       {steps.map((step, index) => {
         const done = completed.has(index);
-        return <Card key={index} style={{ flexDirection: rtl ? 'row-reverse' : 'row', gap: spacing.md, alignItems: 'flex-start', opacity: done ? 0.72 : 1 }}>
+        return <Card key={index} style={{ direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start', opacity: done ? 0.72 : 1 }}>
           <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? colors.primary : colors.primarySoft }}>
             <AppText variant="label" style={{ color: done ? colors.onPrimary : colors.primary }}>{(index + 1).toLocaleString(language)}</AppText>
           </View>

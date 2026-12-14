@@ -752,6 +752,7 @@ type Mutation {
   """Returns the invitation id. Requires x-household-id and the OWNER role"""
   inviteMember(input: InviteMemberInput!): String!
   leaveHousehold: Boolean!
+  linkAndLoginWithGoogle(challenge: String!, idToken: String!, password: String!): AuthTokens!
   linkGoogleAccount(challenge: String!, idToken: String!, password: String!): Boolean!
   logFamilyMeal(input: LogFamilyMealInputType!): MealLogResult!
   logHydration(input: LogHydrationInputType!): HydrationRecordType!
@@ -841,6 +842,7 @@ type Mutation {
   updateProfile(input: UpdateProfileInputType!): UserProfileDataType!
   updateShoppingList(input: UpdateShoppingListInputType!): ShoppingListType!
   updateShoppingListItem(input: UpdateShoppingItemInputType!): ShoppingListItemType!
+  verifiedGoogleProfile(challenge: String!, idToken: String!): VerifiedGoogleProfile!
   verifyEmail(input: TokenInput!): Boolean!
 
   """
@@ -1883,6 +1885,14 @@ type UserProfileDataType {
   gender: Gender
   heightCm: Decimal
   weightKg: Decimal
+}
+
+type VerifiedGoogleProfile {
+  email: String!
+  existing: Boolean!
+  firstName: String!
+  lastName: String!
+  username: String!
 }
 
 input VerifyEmailCodeInput {

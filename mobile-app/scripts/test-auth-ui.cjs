@@ -49,7 +49,7 @@ function screenHarness({ signup = false, service = {}, language = 'en', snapshot
     '@/components/brand': { Brand: 'Brand' },
     '@/components/launch/launch-context': { useLaunch: () => ({ finish() {}, play() {} }) },
     '@/components/auth-ui': { AuthAction: 'Button', AuthCheckbox: 'AuthCheckbox', AuthLink: 'Button', AuthInput: 'FormField', AuthNotice: 'AppText', AuthShell: 'Screen', AuthSocial: 'Social', PasswordRule: 'PasswordRule' },
-    '@/services/google-sign-in': { googleSignInAvailable: () => false },
+    '@/services/google-sign-in': { googleSignInAvailable: () => !!service.beginGoogleLogin, requestGoogleIdToken: service.requestGoogleIdToken ?? (async () => null) },
     '@/services/auth': { getAuth: () => ({ registrationReferences: async () => refs, register: async () => ({ userId: user.id }), ...service }) },
     '@/services/account-service': { getAccountProfile: async () => user, updateAccountProfile: async value => value, changeAccountEmail: async () => {}, changeAccountPassword: async () => {}, exportPersonalData: async () => '{}', uploadAvatar: async () => user, removeAvatar: async () => {} },
     '@/services/auth-validation': { authErrorKey }, '@/i18n/auth': { authMessages },
@@ -76,6 +76,21 @@ function screenHarness({ signup = false, service = {}, language = 'en', snapshot
     press: key => find('Button', authMessages[language][key]).props.onPress(),
     fill: input => Object.entries(input).forEach(([k, v]) => k === 'consent' ? render().find(n => n.type === 'AuthCheckbox')?.props.onChange(v) : find('FormField', authMessages[language][k])?.props.onChangeText(v)),
   };
+}
+
+for (const language of ['en', 'ar']) {
+  test('Google cancellation clears loading and shows feedback in ' + language, async () => {
+    let finish;
+    const h = screenHarness({ language, service: { beginGoogleLogin: () => new Promise(resolve => { finish = resolve; }) } });
+    const social = () => h.render().find(n => n.type === 'Social').props;
+    social().onGoogle();
+    assert.equal(social().busy, true);
+    finish({ nonce: 'test', challenge: 'test' });
+    await tick();
+    assert.equal(social().busy, false);
+    assert.ok(h.render().some(n => n.type === 'AppText' && String(n.props.children).includes(language === 'ar' ? 'لم يكتمل اختيار' : 'Google account selection did not finish')));
+    assert.deepEqual(h.routes, []);
+  });
 }
 
 test('login validates, masks password, prevents duplicate requests, clears password and replaces with Home', async () => {
@@ -259,3 +274,25 @@ test('Profile does not make stale Kitchen-storage claims, in either language', (
     assert(!texts.includes(authMessages[language].backendKitchen));
   }
 });
+
+for (const language of ['en', 'ar']) {
+  test('unlinked verified Google identity completes registration and restores session in ' + language, async () => {
+    let registration, restores = 0;
+    const h = screenHarness({ language, service: {
+      beginGoogleLogin: async () => ({ nonce: 'test', challenge: 'challenge' }),
+      requestGoogleIdToken: async () => 'token',
+      loginWithGoogle: async () => { throw { codes: ['GOOGLE_ACCOUNT_NOT_LINKED'] }; },
+      verifiedGoogleProfile: async () => ({ ...valid, existing: false }),
+      registerWithGoogle: async input => { registration = input; },
+    } });
+    h.auth.restore = async () => { restores++; };
+    h.render().find(n => n.type === 'Social').props.onGoogle();
+    await tick();
+    h.fill({ phoneNumber: valid.phoneNumber, consent: true });
+    h.press('signup');
+    await tick();
+    assert.deepEqual(registration, { idToken: 'token', challenge: 'challenge', name: 'Test User',
+      username: valid.username, phoneNumber: valid.phoneNumber, languageCode: language, consent: true });
+    assert.equal(restores, 1);
+  });
+}

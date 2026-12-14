@@ -11,7 +11,7 @@ const CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 export type ArtName = keyof typeof PIXEL_SHELF_ART;
 export const PixelSprite = memo(function PixelSprite({ name, size = 48 }: { name: ArtName; size?: number }) {
   const { colors, rows } = PIXEL_SHELF_ART[name];
-  return <Svg width={size} height={size} viewBox="0 0 48 48" accessible={false}>
+  return <Svg style={{ position: 'relative' }} width={size} height={size} viewBox="0 0 48 48" accessible={false}>
     {Object.entries(pixelPaths(rows)).map(([ch, d]) => <Path key={ch} d={d} fill={colors[CHARS.indexOf(ch)]} />)}
   </Svg>;
 });
@@ -35,7 +35,7 @@ export function PixelPanel({ colors, children, style, bevel = true }: { colors: 
   const [size, setSize] = useState({ w: 0, h: 0 });
   const { w, h } = size, u = PX;
   return <View style={style} onLayout={e => setSize({ w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height) })}>
-    {w >= 5 * u && h >= 5 * u && <Svg width={w} height={h} style={{ position: 'absolute' }} pointerEvents="none" accessible={false}>
+    {w >= 5 * u && h >= 5 * u && <Svg width={w} height={h} style={{ position: 'absolute', top: 0, left: 0 }} pointerEvents="none" accessible={false}>
       <Polygon points={stepped(0, 0, w, h, u)} fill={colors.line} />
       <Polygon points={stepped(u, u, w - 2 * u, h - 2 * u, u)} fill={colors.fill} />
       {bevel && <>
@@ -70,7 +70,7 @@ export const KITCHEN = {
 export function KitchenWall({ width, height, floor = 14 }: { width: number; height: number; floor?: number }) {
   const t = 12, rects: ReactNode[] = [];
   for (let y = 0; y < height - floor; y += t) for (let x = (y / t) % 2 ? t : 0; x < width; x += 2 * t) rects.push(<Rect key={`${x}-${y}`} x={x} y={y} width={t} height={t} fill={KITCHEN.tile} />);
-  return <Svg width={width} height={height} style={{ position: 'absolute' }} pointerEvents="none" accessible={false}>
+  return <Svg width={width} height={height} style={{ position: 'absolute', top: 0, left: 0 }} pointerEvents="none" accessible={false}>
     <Rect width={width} height={height} fill={KITCHEN.wall} />{rects}
     <Rect y={height - floor} width={width} height={floor} fill={KITCHEN.floor} />
     <Rect y={height - floor} width={width} height={PX} fill={KITCHEN.floorLine} />

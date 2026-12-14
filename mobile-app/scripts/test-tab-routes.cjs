@@ -19,8 +19,6 @@ const tabRoutes = fs.readdirSync(TABS).filter(file => /\.tsx?$/.test(file) && !f
 const KNOWN_UNREACHABLE = {
   // /plan resolves to src/app/plan.tsx in the root stack; this tab copy is never used.
   'plan.tsx': 'shadowed by the root /plan route',
-  // The plus button opens /quick-add; nothing links to /add.
-  'add.tsx': 'unused; the plus button opens /quick-add',
 };
 
 function sourceFiles(dir) {

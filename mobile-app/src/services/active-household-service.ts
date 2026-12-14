@@ -18,6 +18,7 @@ interface Resolution { household: Household; identity: Identity }
 interface Coordinator {
   selections: Map<ActiveHouseholdStorage, SelectionStorage>;
   pending?: Promise<Resolution>;
+  pendingRevision?: number;
   activeContext?: string;
   revision: number;
 }
@@ -37,6 +38,10 @@ const coordinators = new WeakMap<Auth, Coordinator>();
 const selectionListeners = new Set<() => void>();
 export function subscribeHouseholdSelection(listener: () => void) { selectionListeners.add(listener); return () => { selectionListeners.delete(listener); }; }
 
+export function activeHouseholdKey(backendUrl: string, userId: string) {
+  return 'remi.cookbook.active-household.v1:' + JSON.stringify([backendUrl, userId]);
+}
+
 export async function setActiveHousehold(auth: Auth, storage: ActiveHouseholdStorage, householdId: string): Promise<void> {
   const identity = await auth.getIdentityContext();
   const memberships = await loadMyHouseholds(auth);
@@ -49,7 +54,7 @@ export async function setActiveHousehold(auth: Auth, storage: ActiveHouseholdSto
   if (!selection) { selection = { storage, queue: Promise.resolve() }; coordinator.selections.set(storage, selection); }
   await enqueue(selection, async () => {
     assertIdentity(auth, identity);
-    await storage.setItem(`remi.cookbook.active-household.v1:${JSON.stringify([identity.backendUrl, identity.userId])}`, householdId);
+    await storage.setItem(activeHouseholdKey(identity.backendUrl, identity.userId), householdId);
     assertIdentity(auth, identity);
   });
   coordinator.activeContext = undefined;
@@ -86,7 +91,7 @@ function assertIdentity(auth: Auth, identity: Identity) {
 async function select(auth: Auth, selection: SelectionStorage): Promise<Resolution> {
   const identity = await auth.getIdentityContext();
   assertIdentity(auth, identity);
-  const key = `remi.cookbook.active-household.v1:${JSON.stringify([identity.backendUrl, identity.userId])}`;
+  const key = activeHouseholdKey(identity.backendUrl, identity.userId);
   const savedId = await enqueue(selection, () => selection.storage.getItem(key));
   assertIdentity(auth, identity);
   const memberships = await loadMyHouseholds(auth);
@@ -120,15 +125,18 @@ export async function resolveActiveHousehold(auth: Auth, storage: ActiveHousehol
       selection = { storage, queue: Promise.resolve() };
       coordinator.selections.set(storage, selection);
     }
-    if (!coordinator.pending) {
+    const revision = auth.getIdentityRevision();
+    if (!coordinator.pending || coordinator.pendingRevision !== revision) {
       const pending = select(auth, selection);
       coordinator.pending = pending;
+      coordinator.pendingRevision = revision;
       // Clear both successful and rejected work, allowing explicit retries.
-      void pending.then(() => { coordinator.pending = undefined; }, () => { coordinator.pending = undefined; });
+      const clear = () => { if (coordinator.pending === pending) coordinator.pending = undefined; };
+      void pending.then(clear, clear);
     }
     const { household, identity } = await coordinator.pending;
     assertIdentity(auth, identity);
-    const key = `remi.cookbook.active-household.v1:${JSON.stringify([identity.backendUrl, identity.userId])}`;
+    const key = activeHouseholdKey(identity.backendUrl, identity.userId);
     await enqueue(selection, async () => {
       assertIdentity(auth, identity);
       await storage.setItem(key, household.id);

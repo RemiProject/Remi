@@ -81,6 +81,8 @@ export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
     setTab('for-you'); setCategory(null); setQuick([]); setSort('recommended'); setSheet(null);
   }), [navigation]);
   const foods = rankBySearch(kitchen.items, query, backendFoodSearchNames);
+  const stock = kitchen.items.filter(item => Number(item.quantity) > 0);
+  const expired = stock.filter(item => (backendExpiryDays(item, kitchen.today) ?? 0) < 0);
   const priority = kitchen.items.filter(item => { const days = backendExpiryDays(item, kitchen.today); return Number(item.quantity) > 0 && days !== null && days >= 0 && days <= 3; }).sort((a,b) => (backendExpiryDays(a,kitchen.today) ?? 99) - (backendExpiryDays(b,kitchen.today) ?? 99));
   const upcoming = data.data?.upcoming ?? []; const onList = data.data?.onList ?? [];
   if (user && (kitchen.status === 'loading' && !kitchen.items.length)) return <AppSkeleton navigation={false} />;
@@ -118,8 +120,24 @@ export default function HomeScreen(_props: { backend?: BackendHomeData } = {}) {
         <RecipeGrid>{recipes.slice(0, 10).map(card)}</RecipeGrid>
         {!catalogueData.loading && !recipes.length && <AppText muted>{c('No recipes match yet. Try another search.', 'لا توجد وصفات مطابقة. جرّب بحثًا آخر.')}</AppText>}
       </> : <>
+        {kitchen.status === 'ready' && (!priority.length || expired.length > 0) && (
+          <Pressable accessibilityRole="button" onPress={() => router.navigate('/kitchen')}
+            style={({ pressed }) => [uiStyles.row, { gap: spacing.md, minHeight: 56, backgroundColor: pressed ? colors.pressedSurface : colors.surface, padding: spacing.md, borderRadius: radii.card }]}>
+            <Icon name="kitchen" size={22} color={colors.primary} />
+            <View style={{ flex: 1, gap: spacing.xs }}>
+              <AppText variant="label">{c('Your kitchen', 'مطبخك')}</AppText>
+              <AppText variant="caption" muted>{stock.length
+                ? c('View storage and expiry dates', 'اعرض أماكن التخزين وتواريخ الصلاحية')
+                : c('Explore the fridge, freezer and pantry', 'استكشف الثلاجة والفريزر وخزانة الطعام')}</AppText>
+              {expired.length > 0 && <AppText variant="caption" style={{ color: colors.errorText }}>
+                {c('Past date · ', 'منتهي الصلاحية · ') + expired.length.toLocaleString(language)}
+              </AppText>}
+            </View>
+            <Icon name="chevron" size={18} rtl={rtl} />
+          </Pressable>
+        )}
         {/* Keep urgency visible without pushing the first recipe row off screen. */}
-        {priority.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel={`${c('Use first', 'استخدم أولاً')}. ${kitchen.items.length ? c('View your food', 'عرض طعامك') : c('Add your first ingredient', 'أضف أول مكوّن')}`} onPress={() => router.navigate(kitchen.items.length ? '/kitchen' : '/food/manual')}
+        {priority.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel={`${c('Use first', 'استخدم أولاً')}. ${kitchen.items.length ? c('View your food', 'عرض طعامك') : c('Add your first ingredient', 'أضف أول مكوّن')}`} onPress={() => router.navigate(kitchen.items.length ? '/kitchen' : '/add-ingredient')}
           style={({ pressed }) => ({ backgroundColor: colors.accentSoft, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, gap: 6, opacity: pressed ? 0.85 : 1 })}>
           <View style={[uiStyles.row, { gap: 10 }]}>
             {priority[0] && ingredientImage(priority[0].name) && <Image source={ingredientImage(priority[0].name)} contentFit="cover" style={{ width: 40, height: 40, borderRadius: radii.sm }} />}

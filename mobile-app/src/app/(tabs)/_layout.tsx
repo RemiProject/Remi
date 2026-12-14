@@ -6,7 +6,7 @@ import { Keyboard, Platform, Pressable, View, useWindowDimensions, type ViewStyl
 import { useEffect, useState, type ComponentRef, type Ref } from 'react';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 // The Kitchen is a room drawn edge to edge: the status bar strip takes its wall colour.
-import { KITCHEN } from '@/components/kitchen/pixel';
+import { BLOOM } from '@/components/bloom/bloom-theme';
 import { GlassView, isGlassEffectAPIAvailable } from 'expo-glass-effect';
 import { BlurView } from 'expo-blur';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -14,7 +14,7 @@ import { AppText, TabBarClearance } from '@/components/ui/core';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { useRemyTheme } from '@/theme/provider';
 import { useLanguage } from '@/providers/language-provider';
-import { layout } from '@/theme/tokens';
+import { iconRoles, layout } from '@/theme/tokens';
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
@@ -34,18 +34,18 @@ function TabButton({ children, isFocused, icon, ref, ...props }: TabTriggerSlotP
       backgroundColor: pressed && !isFocused ? colors.glassPressed : 'transparent', transform: [{ scale: pressed && !reduced ? 0.97 : 1 }] })}>
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 3, bottom: 3, left: 3, right: 3, borderRadius: 16, backgroundColor: colors.glassIndicator,
       borderWidth: 1, borderColor: colors.glassIndicatorBorder }, indicatorStyle]} />
-    <Animated.View style={[{ alignItems: 'center', justifyContent: 'center' }, contentStyle]}>
+    <Animated.View style={[{ width: '100%', alignItems: 'center', justifyContent: 'center' }, contentStyle]}>
       <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[{ alignItems: 'center', justifyContent: 'center', gap: 2 }, inactiveStyle]}>
         <View style={{ width: compact ? 34 : 38, height: 25, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={icon} size={compact ? 20 : 21} strokeWidth={1.8} color={colors.glassInactive} />
+          <Icon name={icon} size={compact ? 20 : iconRoles.navigation} strokeWidth={1.8} color={colors.glassInactive} />
         </View>
-        <AppText variant="caption" numberOfLines={1} style={{ fontSize: compact ? 9.5 : 10.5, lineHeight: 13, color: colors.glassInactive }}>{children}</AppText>
+        <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.2} style={{ fontSize: compact ? 10 : 11, lineHeight: 16, textAlign: 'center', color: colors.glassInactive }}>{children}</AppText>
       </Animated.View>
-      <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', gap: 2 }, activeStyle]}>
+      <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[{ position: 'absolute', top: 0, right: -2, bottom: 0, left: -2, alignItems: 'center', justifyContent: 'center', gap: 2 }, activeStyle]}>
         <View style={{ width: compact ? 34 : 38, height: 25, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={icon} size={compact ? 20 : 21} strokeWidth={2.15} color={colors.glassActive} />
+          <Icon name={icon} size={compact ? 20 : iconRoles.navigation} strokeWidth={iconRoles.activeStroke} color={colors.glassActive} />
         </View>
-        <AppText variant="label" numberOfLines={1} style={{ fontSize: compact ? 9.5 : 10.5, lineHeight: 13, color: colors.glassActive }}>{children}</AppText>
+        <AppText variant="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.2} style={{ fontSize: compact ? 10 : 11, lineHeight: 16, textAlign: 'center', color: colors.glassActive }}>{children}</AppText>
       </Animated.View>
     </Animated.View>
   </Pressable>;
@@ -53,11 +53,10 @@ function TabButton({ children, isFocused, icon, ref, ...props }: TabTriggerSlotP
 
 function QuickAddButton({ label }: { label: string }) {
   const { colors } = useRemyTheme();
-  const compact = useWindowDimensions().width < layout.compactBreakpoint;
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
-  const size = compact ? 44 : 48;
+  const size = layout.minTouchTarget;
   // A brand-pink circle with a soft pink glow beneath it; it sits inside the bar so it can't break the rhythm of the tabs.
   const glow = Platform.OS === 'web' ? { boxShadow: `0 4px 14px ${colors.glassAddHalo}` } as ViewStyle : { shadowColor: colors.accent, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 };
   return <View style={{ flex: 1, minWidth: 0, minHeight: 52, alignItems: 'center', justifyContent: 'center' }}>
@@ -74,7 +73,7 @@ function QuickAddButton({ label }: { label: string }) {
 
 const GLASS_RADIUS = 28;
 /** Gap between the bar and the bottom edge (above the safe area). */
-const BAR_BOTTOM = 10;
+const BAR_BOTTOM = 12;
 /** Bottom space keeps scrolling content clear of the floating overlay. */
 export const TAB_BAR_CLEARANCE = 84;
 
@@ -88,7 +87,7 @@ function barStyle(colors: ReturnType<typeof useRemyTheme>['colors'], side: numbe
   return {
     // Overlay the tab content so it remains visible through the frosted material while scrolling.
     position: 'absolute', left: side, right: side, bottom: BAR_BOTTOM, zIndex: 10,
-    paddingHorizontal: 6, paddingVertical: 6, borderRadius: GLASS_RADIUS, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center',
+    direction: 'ltr', paddingHorizontal: 4, paddingVertical: 4, borderRadius: GLASS_RADIUS, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center',
     // Transparent on every platform: a solid background here is painted under the blur and hides what it should sample.
     backgroundColor: 'transparent',
     opacity: hidden ? 0 : 1, transform: hidden ? [{ translateY: 24 }] : [],
@@ -113,7 +112,7 @@ function GlassMaterial({ colors, mode }: { colors: ReturnType<typeof useRemyThem
       blurMethod={Platform.OS === 'android' ? 'dimezisBlurViewSdk31Plus' : undefined}
       style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />}
     <Material pointerEvents="none" {...(nativeGlass ? { glassEffectStyle: 'regular' as const, tintColor: colors.glassTint, colorScheme: mode } : {})}
-      style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: nativeGlass ? 'transparent' : colors.glassTint }} />
+      style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: nativeGlass ? 'transparent' : colors.glassFill }} />
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 22, right: 22, height: 1, backgroundColor: colors.glassHighlight }} />
   </View>;
 }
@@ -142,9 +141,9 @@ export default function TabLayout() {
   const ar = language === 'ar';
   if (user && onboarding.status === 'ready' && !onboarding.record) return <Redirect href="/onboarding" />;
   const tablet = width >= layout.tabletBreakpoint;
-  const side = tablet ? Math.max(24, (width - 520) / 2) : 14;
+  const side = tablet ? Math.max(24, (width - 520) / 2) : 12;
   return <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={{ flex: 1, width: '100%', maxWidth: '100%', overflow: 'hidden', backgroundColor: colors.background }}>
-    <View pointerEvents="none" testID="tab-status-background" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: pathname === '/' ? colors.hero : pathname === '/kitchen' || pathname === '/nutrition' ? KITCHEN.wall : colors.background }} />
+    <View pointerEvents="none" testID="tab-status-background" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: pathname === '/' ? colors.hero : pathname === '/kitchen' ? colors.kitchenWall : pathname === '/nutrition' ? (mode === 'dark' ? BLOOM.darkBackground : BLOOM.cream) : colors.background }} />
     <TabBarClearance.Provider value={TAB_BAR_CLEARANCE}><Tabs style={{ flex: 1, width: '100%', minWidth: 0 }}><Animated.View style={[{ flex: 1, width: '100%', minWidth: 0 }, contentStyle]}><TabSlot style={{ flex: 1, width: '100%', minWidth: 0 }} /></Animated.View>
       <TabList pointerEvents={keyboardUp ? 'none' : 'auto'} style={barStyle(colors, side, ar, keyboardUp)}>
         <GlassMaterial colors={colors} mode={mode} />

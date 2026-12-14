@@ -17,9 +17,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ? ['expo-sharing', { ...plugin[1], ios: { ...plugin[1]?.ios, enabled: false } }]
       : plugin),
   } as ExpoConfig;
-  if (process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID) {
-    result.plugins = [...(result.plugins ?? []), 'react-native-nitro-google-signin'];
-  }
+  // Android Credential Manager autolinks. The optional config plugin requires Firebase or iOS setup.
+  result.plugins = [...(result.plugins ?? []), './plugins/with-embedded-android.js'];
   // Expo applies expo-notifications even when it is left out of the plugin list, so remove its entitlement instead.
   return noPush ? withEntitlementsPlist(result, mod => { delete mod.modResults['aps-environment']; return mod; }) : result;
 };

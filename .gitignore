@@ -9,6 +9,7 @@
 
 # Generated local audit evidence.
 /audit/
+/artifacts/
 
 # Also ignore linked dependency directories used for local verification.
 **/node_modules

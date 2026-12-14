@@ -51,7 +51,7 @@ export function BackendRecipesScreen({ onBrowseAll }: { onBrowseAll?: () => void
     {onBrowseAll && <Button label={language === 'ar' ? 'تصفح كل الوصفات' : 'Browse all recipes'} variant="secondary" onPress={onBrowseAll} />}
     <RecipeState status={state.status} retry={state.refresh} />
     {state.status === 'ready' && <Button label={t.refresh} variant="text" onPress={state.refresh} />}
-    {empty && <EmptyState title={t.empty} description={t.emptyBody} action={t.add} onPress={() => router.push('/food-entry')} />}
+    {empty && <EmptyState title={t.empty} description={t.emptyBody} action={t.add} onPress={() => router.push('/add-ingredient')} />}
     {state.status === 'ready' && !empty && <RecipeGrid>{state.nodes.map(node => {
       const recipe = node.recipe, dir = rtl ? 'rtl' : 'ltr';
       const time = recipe.prepTimeMin === null || recipe.cookTimeMin === null ? null : `${recipeNumber(recipe.prepTimeMin + recipe.cookTimeMin, language)} ${t.minutes}`;

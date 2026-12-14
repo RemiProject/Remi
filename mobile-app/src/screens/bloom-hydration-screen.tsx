@@ -23,7 +23,7 @@ const queryPreference = 'query{hydrationPreference{targetMl defaultAmountMl}}';
  */
 /** Loads and changes the day's water. The view below only lays this out, so it can be rendered with any data. */
 function useHydrationController() {
-  const { language } = useLanguage(); const ar = language === 'ar'; const palette = useBloomPalette(); const dir = ar ? 'row-reverse' as const : 'row' as const;
+  const { language } = useLanguage(); const ar = language === 'ar'; const palette = useBloomPalette(); const dir = 'row' as const;
   const t = (en: string, arabic: string) => ar ? arabic : en;
   const number = (value: number) => value.toLocaleString(language);
   const [day, setDay] = useState(todayKey()); const [amount, setAmount] = useState(''); const [target, setTarget] = useState(''); const [defaultInput, setDefaultInput] = useState('');
@@ -37,7 +37,7 @@ function useHydrationController() {
     if (busy || !isToday || !Number.isInteger(value) || value < 1 || value > 5000) return;
     setBusy(true); const attempt = pending.current?.amount === value ? pending.current : { key: operationKey(), amount: value, drankAt: new Date().toISOString() }; pending.current = attempt;
     try { const data = await kitchenRequest<{ logHydration: WaterRecord }>('mutation($input:LogHydrationInputType!){logHydration(input:$input){id amountMl drankAt}}', { input: { amountMl: value, drankAt: attempt.drankAt, idempotencyKey: attempt.key } }, false); setLast(data.logHydration.id); setAmount(''); pending.current = null; await records.reload(); }
-    catch (error) { Alert.alert(t('Could not add water', 'تعذر إضافة الماء'), errorMessage(error)); }
+    catch (error) { Alert.alert(t('Could not add water', 'تعذر إضافة الماء'), errorMessage(error, language)); }
     finally { setBusy(false); }
   };
   const saveEdit = async () => { if (!editing || !/^\d+$/.test(amount)) return; setBusy(true); try { await kitchenRequest('mutation($id:String!,$input:UpdateHydrationInputType!){updateHydration(id:$id,input:$input){id}}', { id: editing.id, input: { amountMl: Number(amount) } }, false); setEditing(null); setAmount(''); await records.reload(); } finally { setBusy(false); } };
@@ -106,7 +106,7 @@ export function HydrationView({ vm }: { vm: HydrationVm }) {
           {tiles.map(value => <Pressable key={value} accessibilityRole="button" accessibilityLabel={t(`Add ${number(value)} millilitres`, `أضف ${number(value)} مل`)} disabled={busy} onPress={() => void add(value)}
             style={({ pressed }) => ({ flex: 1, minHeight: 92, borderRadius: BLOOM_RADIUS.tile, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.hairline, opacity: busy ? 0.6 : pressed ? 0.85 : 1 })}>
             <WaterDrop size={value >= 500 ? 30 : value >= 250 ? 26 : 22} />
-            <AppText style={{ fontSize: 16, fontWeight: '600', color: palette.text }}>+{number(value)} ml</AppText>
+            <AppText style={{ fontSize: 16, fontWeight: '600', color: palette.text }}>+{number(value)} {ar ? 'مل' : 'ml'}</AppText>
           </Pressable>)}
         </View>
         <View style={{ flexDirection: dir, gap: 8, alignItems: 'center' }}>
@@ -131,7 +131,7 @@ export function HydrationView({ vm }: { vm: HydrationVm }) {
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={t(`${number(entry.amountMl)} ml at ${new Date(entry.drankAt).toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' })}${isToday ? ', edit' : ''}`, `${number(entry.amountMl)} مل`)}
             disabled={!isToday} onPress={() => { if (isToday) { setEditing(entry); setAmount(String(entry.amountMl)); } }} style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <AppText style={{ color: palette.text, fontWeight: '500' }}>{number(entry.amountMl)} ml</AppText>
+            <AppText style={{ color: palette.text, fontWeight: '500' }}>{number(entry.amountMl)} {ar ? 'مل' : 'ml'}</AppText>
             <AppText variant="caption" muted>{new Date(entry.drankAt).toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' })}{isToday ? ` · ${t('Tap to edit', 'اضغط للتعديل')}` : ''}</AppText>
           </Pressable>
           {isToday ? <View style={{ flexDirection: dir, gap: 4 }}>

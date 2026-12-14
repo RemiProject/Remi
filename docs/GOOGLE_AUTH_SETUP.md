@@ -1,5 +1,19 @@
 # Google Sign-In setup
 
+## Embedded Android development APK (Windows)
+
+From `mobile-app`, set the ignored local API URL and public Web OAuth client ID as described below. Use JDK and Android SDK paths configured for your workstation. For a fresh Windows checkout, use the hoisted install to keep native compiler paths short.
+
+```powershell
+pnpm.cmd install --frozen-lockfile --config.node-linker=hoisted
+pnpm.cmd exec expo prebuild --platform android --no-install
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-embedded-android.ps1
+```
+
+For an existing configured native project, run just the final command. The script forces a new embedded ARM64 bundle and checks the development certificate, package, camera permission, API URL, public OAuth client, JS, native runtime, fonts and images before copying the APK to `artifacts/Remi-review-arm64.apk` at repository root. A matching development signing configuration is required. Keep signing material and local configuration outside Git. Build inspection cannot prove launch or account selection. Test with Metro stopped on the registered Android device. This debug-only APK embeds the JS bundle and assets. Omit `-PremiEmbedded=true` for normal Metro development. Rebuild after changing public environment variables. Never use the development signing key for production.
+
+If Android returns immediately from account selection, check for `UNREGISTERED_ON_API_CONSOLE` in device logs. Verify the Android client package and signing certificate in the same project as the Web client. Credential Manager can report this failure as cancellation. Avoid logging challenges, credentials or account details.
+
 Use a Google Cloud project owned by the Remi team. In Google Auth Platform, configure Branding, Audience and Data Access. Add Remi's verified homepage, privacy policy and terms, choose External if this is a public app, and add team accounts as test users while the project is in testing. Request only `openid`, `email` and `profile`.
 
 Create a Web application OAuth client for each environment. Add the exact browser origins where Remi runs, including the scheme and port, such as `http://localhost:8083` for a local web build and `https://<production-web-host>` for production. In a GIS popup flow the credential is delivered to a JavaScript callback, so a redirect URI is unnecessary. For a redirect-mode flow, register the exact HTTPS callback route before enabling it.

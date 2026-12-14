@@ -144,7 +144,7 @@ test('the Your plan card is the eating-plan entry on the Nutrition tab; the Ener
   assert.equal(card.match(/onPress=\{open\}/g).length, 2);
   // Without a goal: a filled cobalt primary button. With one: Change, and the targets in a right-to-left aware row.
   assert.match(card, /if \(view\.kind === 'choose'\)[^]*?backgroundColor: palette\.cobalt[^]*?color: palette\.onCobalt[^]*?\{view\.action\}/);
-  assert.match(card, /flexDirection: ar \? 'row-reverse' : 'row', gap: 8 \}\}>\s*\{view\.targets\.map/);
+  assert.match(card, /direction: ar \? 'rtl' : 'ltr', flexDirection: 'row', gap: 8 \}\}>\s*\{view\.targets\.map/);
   assert.match(card, /\{target\.value \? <AppText[^]*?\{target\.value\}<\/AppText> : null\}/);
   assert.doesNotMatch(card, /copy\(|\? '[^']*[\u0600-\u06FF]/);
 

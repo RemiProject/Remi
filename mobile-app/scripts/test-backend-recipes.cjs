@@ -396,7 +396,7 @@ test('backend recipe list signed-out/loading/empty/error/retry states work in En
     h.set({ status: 'loading', owner: 'a' }); tree = h.render(); assert.equal(nodes(tree, 'ActivityIndicator').length, 1);
     h.set({ status: 'error' }); tree = h.render(); nodes(tree, 'Button').find(n => n.props.label === messages[language].retry).props.onPress();
     h.set({ status: 'ready', nodes: [] }); tree = h.render(); assert.equal(nodes(tree, 'EmptyState')[0].props.title, messages[language].empty);
-    nodes(tree, 'EmptyState')[0].props.onPress(); assert.equal(h.pushed.at(-1), '/food-entry');
+    nodes(tree, 'EmptyState')[0].props.onPress(); assert.equal(h.pushed.at(-1), '/add-ingredient');
   }
   assert.equal(h.counts().refresh, 2);
 });
@@ -579,7 +579,7 @@ test('Home recipe ideas signed-out, empty, quiet loading/error/retry states neve
     assert(JSON.stringify(tree).includes(t.homeSignIn)); nodes(tree, 'Button')[0].props.onPress(); assert.equal(h.pushed.at(-1), '/login');
     effects.at(-1)();
     h.set({ owner: 'a', status: 'ready', kitchenEmpty: true }); tree = expand(BackendHomeRecipeIdeas({ kitchenStatus: 'ready' }));
-    assert(JSON.stringify(tree).includes(t.homeEmpty)); nodes(tree, 'Button').find(n => n.props.label === t.add).props.onPress(); assert.equal(h.pushed.at(-1), '/food-entry');
+    assert(JSON.stringify(tree).includes(t.homeEmpty)); nodes(tree, 'Button').find(n => n.props.label === t.add).props.onPress(); assert.equal(h.pushed.at(-1), '/add-ingredient');
     effects.at(-1)();
     h.set({ kitchenEmpty: false, nodes: [], status: 'ready' }); assert(JSON.stringify(expand(BackendHomeRecipeIdeas({ kitchenStatus: 'ready' }))).includes(t.homeEmpty));
     for (const status of ['idle', 'loading', 'error']) {

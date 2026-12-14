@@ -19,7 +19,7 @@ assert.match(dialog, /borderRadius: 24, padding: 24/);
 assert.match(dialog, /width: 58, height: 58/);
 assert.match(dialog, /backgroundColor: colors\.destructiveSurface/);
 assert.match(dialog, /backgroundColor: colors\.destructive/);
-assert.match(dialog, /height: 48/);
+assert.match(dialog, /minHeight: 48/);
 assert.match(dialog, /gap: 12/);
 assert.match(dialog, /onRequestClose=\{dismiss\}/);
 assert.match(dialog, /if \(busy \|\| closing\) return/);

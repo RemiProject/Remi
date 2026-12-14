@@ -29,7 +29,7 @@ export function ConnectedShoppingScreen() { const identity = useKitchenIdentity(
 function ShoppingContent() {
   const { add } = useLocalSearchParams<{ add?: string }>();
   const { language } = useLanguage();
-  const copy = useCopy(); const { colors } = useRemyTheme(); const state = useKitchenData(loadShopping, 'shopping'); const action = useAction(state.reload); const [filter, setFilter] = useState<'NEEDED' | 'PURCHASED' | 'ALL'>('NEEDED'); const [query, setQuery] = useState(''); const [editing, setEditing] = useState(add === '1'); const [search, setSearch] = useState(''); const [foods, setFoods] = useState<CatalogFood[]>([]); const [food, setFood] = useState<CatalogFood | null>(null); const [quantity, setQuantity] = useState('1'); const [listName, setListName] = useState('Kitchen shopping'); const pending = useRef<{ signature: string; key: string } | null>(null); const listCreation = useRef<{ name: string; key: string } | null>(null);
+  const copy = useCopy(); const { colors } = useRemyTheme(); const state = useKitchenData(loadShopping, 'shopping'); const action = useAction(state.reload); const [filter, setFilter] = useState<'NEEDED' | 'PURCHASED' | 'ALL'>('NEEDED'); const [query, setQuery] = useState(''); const [editing, setEditing] = useState(add === '1'); const [search, setSearch] = useState(''); const [foods, setFoods] = useState<CatalogFood[]>([]); const [food, setFood] = useState<CatalogFood | null>(null); const [quantity, setQuantity] = useState('1'); const [listName, setListName] = useState(copy('Kitchen shopping', 'مشتريات المطبخ')); const pending = useRef<{ signature: string; key: string } | null>(null); const listCreation = useRef<{ name: string; key: string } | null>(null);
   const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null);
   const [searched, setSearched] = useState(false);
   const openQuantity = (item: ShoppingItem) => {
@@ -97,7 +97,7 @@ function ShoppingContent() {
     }
     if (!food) throw new Error(copy('Choose a food from the catalogue.', 'اختر طعامًا من القائمة.'));
     const amount = addFoodQuantity(quantity); let list = (await loadShopping()).find(entry => entry.status === 'ACTIVE');
-    const name = listName.trim() || 'Kitchen shopping';
+    const name = listName.trim() || copy('Kitchen shopping', 'مشتريات المطبخ');
     if (listCreation.current?.name !== name) listCreation.current = { name, key: operationKey() };
     if (!list) list = (await kitchenRequest<{ createShoppingList: { id: string; name: string; status: string; items: never[] } }>('mutation NewList($input: CreateShoppingListInputType!) { createShoppingList(input: $input) { id name status items { id } } }', { input: { name, idempotencyKey: listCreation.current.key } })).createShoppingList;
     const signature = JSON.stringify([list.id, food.id, amount, food.defaultUnit]);
@@ -119,8 +119,8 @@ function ShoppingContent() {
     <DataNotice {...state} /><Feedback message={action.message} /><Feedback message={weekNote} />
     {editing && <Modal transparent animationType="slide" onRequestClose={() => { if (!action.busy) closeEditor(); }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#17233F80' }}>
-        <SafeAreaView edges={['bottom', 'left', 'right']} style={{ maxHeight: '86%', backgroundColor: colors.background, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12, direction: language === 'ar' ? 'rtl' : 'ltr' }}>
+        <SafeAreaView edges={['bottom', 'left', 'right']} style={{ maxHeight: '90%', backgroundColor: colors.modalSurface, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, gap: 16, direction: language === 'ar' ? 'rtl' : 'ltr' }}>
             <View style={[uiStyles.row, { justifyContent: 'space-between' }]}>
               <AppText variant="heading" style={{ flex: 1 }}>{editingItem ? copy('Edit grocery item', 'عدّل عنصر التسوق') : copy('Add a grocery item', 'أضف عنصراً للتسوق')}</AppText>
               <Button label={copy('Close', 'إغلاق')} variant="text" disabled={action.busy} onPress={closeEditor} />
