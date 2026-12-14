@@ -2,7 +2,11 @@
 
 14 December 2026 · Expo Router · main 6b530086b437523e20bc02ea2b85d6d154a725bb
 
-This is a review build. No row has final Android sign-off. The inventory comes from mobile-app/src/app and the runtime feature dispatcher. The route table includes the two layouts, native intent handler, shadowed planner and all 16 explicit feature values. Source links point to the route or implementation. The evidence names are PNG stems in the [verification matrix](UI_VERIFICATION.md). A capture shows a rendered state. It cannot establish that every button or data mutation works.
+See [native results and per-screen evidence](UI_VERIFICATION.md#galaxy-s26-ultra). The earlier web matrix is retained separately. Physical observations cover the installed review builds, with registration and password confirmation handled by the tester.
+
+This is a review build. No row has final Android sign-off. The inventory comes from mobile-app/src/app and the runtime feature dispatcher. The route table includes the two layouts, native intent handler, single stack planner and all 16 explicit feature values. Source links point to the route or implementation. The evidence names are PNG stems in the [verification matrix](UI_VERIFICATION.md). A capture shows a rendered state. It cannot establish that every button or data mutation works.
+
+The [form audit](FORM_SYSTEM_AUDIT.md) lists shared controls and their consumers. The [planner report](MEAL_PLAN_CRASH_REPORT.md) explains the removed duplicate route, current evidence and unresolved acceptance checks.
 
 ## Why the Kitchen disappeared
 
@@ -43,12 +47,11 @@ Implementation status identifies a direct edit to a route or its imported screen
 |[(tabs)/kitchen](../mobile-app/src/app/%28tabs%29/kitchen.tsx)|Room|Displays household items, switches views and searches or filters by place and expiry|Empty ready state hid art and switch. Restored room, scoped preferences and actionable failures|Direct edits|kitchen, empty-list, kitchen-stock, search-stock, stock-list, switched-list|
 |[(tabs)/more](../mobile-app/src/app/%28tabs%29/more.tsx)|Tab|Opens profile, preferences, tools, help and destructive logout|Mirrored rows and destructive contrast. Retain red logout and confirmation|Direct edits|more, logout|
 |[(tabs)/nutrition](../mobile-app/src/app/%28tabs%29/nutrition.tsx)|Bloom|Shows Today, daily rings, meal and water links and date selection|RTL segmented highlight and long metric labels|Direct edits|nutrition|
-|[(tabs)/plan](../mobile-app/src/app/%28tabs%29/plan.tsx)|Shell|Old embedded planner entry without a tab trigger|Shadowed by root planner. No separate reachability claimed|Source only|-|
 |[about](../mobile-app/src/app/about.tsx)|Help|Version, privacy, help, credits and team links|Logo proportions and chevron direction|Direct edits|about|
 |[account-security](../mobile-app/src/app/account-security.tsx)|Account|Opens email, password and linked-login controls|Long security titles and keyboard on nested edits|Shared controls|account-security|
 |[add](../mobile-app/src/app/add.tsx)|Market|Direct Add Studio URL|Unregistered tab previously landed on Home. Moved alias to stack|Direct edits|add|
 |[add-ingredient](../mobile-app/src/app/add-ingredient.tsx)|Market|Matches catalogue, chooses quantity, unit, storage, dates and saves inventory|Location handoff, date entry and light-only storage selections|Direct edits|add-ingredient, select-unit, add-from-freezer, catalog-search|
-|[connected-accounts](../mobile-app/src/app/connected-accounts.tsx)|Account|Lists Google connection, links or disconnects with last-method protection|Preserve logo and confirmation. Native account chooser pending|Shared controls|connected-accounts|
+|[connected-accounts](../mobile-app/src/app/connected-accounts.tsx)|Account|Lists Google connection, links or disconnects with last-method protection|Preserve logo and confirmation. Linked state observed on the Galaxy|Shared controls|connected-accounts|
 |[contact](../mobile-app/src/app/contact.tsx)|Help|Searches help and opens requests, reports or suggestions|Tight Arabic lines, mail and icon ordering|Direct edits|contact|
 |[cooked-it](../mobile-app/src/app/cooked-it.tsx)|Cook|Reviews servings, meal, amounts and ingredients before consumption|Long units and missing ingredient statuses need wrapping|Shared controls|cooked-it|
 |[eating-plan](../mobile-app/src/app/eating-plan.tsx)|Bloom|Chooses plan and targets with guided, preview and manual paths|Dense selection, health warning and editable numeric values|Shared controls|eating-plan|
@@ -72,7 +75,7 @@ Implementation status identifies a direct edit to a route or its imported screen
 |[login](../mobile-app/src/app/login.tsx)|Auth|Email or username sign-in, Google exchange and recovery|Header clipping and unlinked Google flow. Add verified completion or password proof|Direct edits|login|
 |[onboarding](../mobile-app/src/app/onboarding.tsx)|Auth|Collects household size, diets, goals and recipes, or skips|Persistent CTA and multistep selections on compact screens|Shared controls|onboarding, onboarding-people|
 |[place/[place]](../mobile-app/src/app/place/%5Bplace%5D.tsx)|Room|Opens fridge, freezer, pantry, counter or other, selects food, uses, discards or moves stock|Empty shelves were suppressed. Restore interior, controls and live quick sheet|Direct edits|fridge, place-freezer, place-pantry, place-counter, place-other, fridge-stock, stock-sheet|
-|[plan](../mobile-app/src/app/plan.tsx)|Stack|Navigates days and meal slots, selects, edits or removes a plan|Date arrows and add-slot alignment|Direct edits|plan|
+|[plan](../mobile-app/src/app/plan.tsx)|Stack|Navigates days and meal slots, selects, edits or removes a plan|[Week navigation, editor and redirect investigation](MEAL_PLAN_CRASH_REPORT.md)|Native QA and isolated writes|plan|
 |[privacy-account](../mobile-app/src/app/privacy-account.tsx)|Account|Privacy policy, data export, body data and deletion confirmation|Destructive hierarchy and long confirmation text|Shared controls|privacy-account, delete-dialog|
 |[progress](../mobile-app/src/app/progress.tsx)|Bloom|Selects periods and shows history, charts and goal progress|Sparse data labels and RTL legends|Direct edits|progress|
 |[quick-add](../mobile-app/src/app/quick-add.tsx)|Market|Opens kitchen, shopping and meal tools including typed or spoken purchases|Tab order, icon tap areas and disabled methods|Direct edits|quick-add|
@@ -83,8 +86,8 @@ Implementation status identifies a direct edit to a route or its imported screen
 |[reset-password](../mobile-app/src/app/reset-password.tsx)|Auth|Validates recovery token and password confirmation|Password reveal, error and keyboard overflow|Shared controls|reset-password|
 |[scan](../mobile-app/src/app/scan.tsx)|Market|Camera permission, barcode lookup, product review and manual fallback|Camera overlay, close target and fallback contrast|Direct edits|scan|
 |[signup](../mobile-app/src/app/signup.tsx)|Auth|Registers with consent, password or Google, then verifies identity|Long form, unavailable provider and inline validation|Direct edits|signup|
-|[support-form](../mobile-app/src/app/support-form.tsx)|Help|General request, problem report or idea, with optional attachment and category|Category modal and error copy. Submission unavailable in schema|API blocked|support-form, support-form-problem, support-form-idea, support-category|
-|[support-requests](../mobile-app/src/app/support-requests.tsx)|Help|Filters tickets, opens messages and replies|Schema mismatch. Show localized retry instead of server internals|API blocked|support-requests|
+|[support-form](../mobile-app/src/app/support-form.tsx)|Help|General request, problem report or idea, with optional attachment and category|Category, private attachment check and retry-safe submission|Tested on isolated API, deployment pending|support-form, support-form-problem, support-form-idea, support-category|
+|[support-requests](../mobile-app/src/app/support-requests.tsx)|Help|Filters tickets, opens messages and replies|Scoped inbox, pagination, sender labels, retry-safe messages and translated errors|Tested on isolated API, deployment pending|support-requests|
 |[team](../mobile-app/src/app/team.tsx)|Help|Lists six members, roles and configured links|Bilingual names and disabled link contrast|Direct edits|team|
 |[verify-email-code](../mobile-app/src/app/verify-email-code.tsx)|Auth|Accepts email verification digits and resends code|LTR code entry, Arabic digits, timers and scrolling|Shared controls|verify-email-code|
 |[/feature?feature=chat](../mobile-app/src/screens/assistant-screen.tsx)|Stack|Kitchen assistant reads inventory and suggestions for prompts|Long replies, input and offline outcomes|Direct edits|feature-chat|
@@ -108,7 +111,7 @@ Implementation status identifies a direct edit to a route or its imported screen
 ## Additional navigation and inline states
 
 - Startup covers preference hydration, auth restoration, onboarding, signed-out redirects, post-login launch, offline banner, error boundary, not-found recovery, hardware back and reduced-motion transitions. The share intent and native lifecycle remain untested.
-- Auth covers login, signup, provider cancellation, unlinked-account preview, verified profile completion, password proof for linking, conflict, expired challenge, reset, verify, resend and cooldown. Native Google remains a device check.
+- Auth covers login, signup, provider cancellation, unlinked-account preview, verified profile completion, password proof for linking, conflict, expired challenge, reset, verify, resend and cooldown. The tester confirmed both Google registration and password proof on the Galaxy. No credential entry was automated.
 - Onboarding covers introduction, household size, diet, goals, recipe selection, completion, skip and retry. Home covers search results, cuisine, sort, filters, recommendations, urgency and shopping results. Kitchen refreshes ready stock on focus so other household members’ changes are visible. Kitchen covers scene, list, loading, error, offline, empty, expiring, expired, storage filters, sorting, search, detail, movement and refresh.
 - Add Studio has Kitchen, Shopping and Recipes selections, typed or spoken purchase review, manual food, barcode permission and product review, receipt camera/gallery, matching, skipped lines and quantity correction. Photo archive and quick list use their own paths. Native permission dialogs and OS pickers are outside the JSX inventory.
 - Shopping includes list and aisle views, status tabs, editor, quantity, removal and completion. Planning includes date, slot, recipe and meal actions. Recipes include browse, personal collection, import preview, details, servings, cooking method and ingredients, completion, stock removal and leftovers.
@@ -125,14 +128,15 @@ Direct JSX mount sites and native Alert calls, including shared implementations 
 |[app/food-diary.tsx](../mobile-app/src/app/food-diary.tsx)|Meal deletion confirmation|Alert.alert L91|
 |[app/quick-log.tsx](../mobile-app/src/app/quick-log.tsx)|Meal type and log options|Modal L27|
 |[app/_layout.tsx](../mobile-app/src/app/_layout.tsx)|Launch handoff|LaunchOverlay L100|
-|[components/backend-stock-actions.tsx](../mobile-app/src/components/backend-stock-actions.tsx)|Used, discard, fix count and mistaken batch confirmation|Modal L54|
+|[components/backend-stock-actions.tsx](../mobile-app/src/components/backend-stock-actions.tsx)|Used, discard, fix count and mistaken batch confirmation|FormSheet L121|
 |[components/recipe-browse.tsx](../mobile-app/src/components/recipe-browse.tsx)|Recipe sort and filter|Modal L103|
-|[screens/bloom-hydration-screen.tsx](../mobile-app/src/screens/bloom-hydration-screen.tsx)|Water failure and delete confirmation|Alert.alert L40, Alert.alert L44|
+|[screens/account-security-screen.tsx](../mobile-app/src/screens/account-security-screen.tsx)|Email and password editor|FormSheet L116|
+|[screens/bloom-hydration-screen.tsx](../mobile-app/src/screens/bloom-hydration-screen.tsx)|Water failure and delete confirmation|Alert.alert L41, Alert.alert L44, Alert.alert L45, Alert.alert L45, Alert.alert L46, Alert.alert L47|
 |[screens/bloom-nutrition-screen.tsx](../mobile-app/src/screens/bloom-nutrition-screen.tsx)|Quick hydration error|Alert.alert L122|
 |[screens/connected-household-screen.tsx](../mobile-app/src/screens/connected-household-screen.tsx)|Leave, member removal or transfer confirmation|Alert.alert L27|
-|[screens/connected-planner-screen.tsx](../mobile-app/src/screens/connected-planner-screen.tsx)|Meal actions|Alert.alert L42|
+|[screens/connected-planner-screen.tsx](../mobile-app/src/screens/connected-planner-screen.tsx)|Add, edit or replace meal and confirm removal|Alert.alert L128, FormSheet L373|
 |[screens/connected-recipes-screen.tsx](../mobile-app/src/screens/connected-recipes-screen.tsx)|Household recipe removal|Alert.alert L103|
-|[screens/connected-shopping-screen.tsx](../mobile-app/src/screens/connected-shopping-screen.tsx)|Item options, editor and finish-list confirmation|Alert.alert L86, Modal L120, Alert.alert L170|
+|[screens/connected-shopping-screen.tsx](../mobile-app/src/screens/connected-shopping-screen.tsx)|Shopping item sheet, quantity and list actions|Alert.alert L247, FormSheet L435, Alert.alert L701|
 |[screens/food-detail-screen.tsx](../mobile-app/src/screens/food-detail-screen.tsx)|Device food confirmation|ConfirmDialog L78|
 |[screens/home-screen.tsx](../mobile-app/src/screens/home-screen.tsx)|Sort or filter selector|BrowseSheet L154|
 |[screens/kitchen-place-screen.tsx](../mobile-app/src/screens/kitchen-place-screen.tsx)|Live shelf item card and move actions|Modal L59, QuickSheet L136|
@@ -140,16 +144,17 @@ Direct JSX mount sites and native Alert calls, including shared implementations 
 |[screens/more-screen.tsx](../mobile-app/src/screens/more-screen.tsx)|Logout, busy and retry|ActionConfirmDialog L131|
 |[screens/nutrition-screen.tsx](../mobile-app/src/screens/nutrition-screen.tsx)|Legacy achievement toast|AchievementToast L174|
 |[screens/planner-screen.tsx](../mobile-app/src/screens/planner-screen.tsx)|Legacy planner selector|Modal L112|
-|[screens/privacy-account-screen.tsx](../mobile-app/src/screens/privacy-account-screen.tsx)|Account deletion dialog and password|DeleteAccountDialog L47, Modal L64|
-|[screens/profile-screen.tsx](../mobile-app/src/screens/profile-screen.tsx)|Profile edit, validation and failure alerts|EditSheet L51, Alert.alert L58, Alert.alert L58, Modal L64|
+|[screens/privacy-account-screen.tsx](../mobile-app/src/screens/privacy-account-screen.tsx)|Delete with password confirmation|DeleteAccountDialog L93, FormSheet L126|
+|[screens/profile-screen.tsx](../mobile-app/src/screens/profile-screen.tsx)|Profile edit, validation and failure alerts|EditSheet L221, Alert.alert L391, Alert.alert L397, FormSheet L515|
 |[screens/shopping-screen.tsx](../mobile-app/src/screens/shopping-screen.tsx)|Legacy shopping editor|Modal L77|
-|[screens/support-form-screen.tsx](../mobile-app/src/screens/support-form-screen.tsx)|Support category picker|Modal L4|
 |[components/ui/action-confirm-dialog.tsx](../mobile-app/src/components/ui/action-confirm-dialog.tsx)|Shared destructive confirmation|Modal L42|
 |[components/ui/confirm-dialog.tsx](../mobile-app/src/components/ui/confirm-dialog.tsx)|Shared confirmation|Modal L16|
+|[components/ui/form-field.tsx](../mobile-app/src/components/ui/form-field.tsx)|Expandable calendar and time controls|TemporalPicker L160|
+|[components/ui/form-sheet.tsx](../mobile-app/src/components/ui/form-sheet.tsx)|Shared modal and category radio selector|Modal L27, FormSheet L232|
 
 ## GraphQL operation inventory
 
-The TypeScript syntax scan parsed string literals and non-interpolated templates against backend/schema.graphql. Two onboarding placeholders were excluded. Of 102 operation occurrences, 99 validated and three support operations failed. This is a static contract check. Composed queries, runtime authorization and persistence need separate integration coverage. No changes to the original database schema were made.
+The TypeScript syntax scan parsed string literals and non-interpolated templates against backend/schema.graphql. Two onboarding placeholders were excluded. All 104 operation occurrences validated against the rebuilt schema, including the support capability query and the three formerly missing operations. This is a static contract check. Composed queries, runtime authorization and persistence need separate integration coverage. No changes to the original database schema were made.
 
 |Client source|Operations|
 |---|---|
@@ -170,8 +175,8 @@ The TypeScript syntax scan parsed string literals and non-interpolated templates
 |screens/kitchen-place-screen.tsx|MoveFood|
 |screens/nutrition-screen.tsx|Nutrition|
 |screens/onboarding-screen.tsx|myProfile, Prefs|
-|screens/support-form-screen.tsx|submitSupportRequest **missing**|
-|screens/support-requests-screen.tsx|mySupportRequests **missing**, replyToSupportRequest **missing**|
+|screens/support-form-screen.tsx|SupportAvailable, submitSupportRequest|
+|screens/support-requests-screen.tsx|SupportHistory, replyToSupportRequest|
 |services/active-household-service.ts|CreateHousehold|
 |services/auth-service.ts|Register, RegistrationReferences, RequestPasswordReset, ResetPassword, Login, Me, RefreshAccessToken, Logout, DeleteAccount, beginGoogleLogin, GoogleRegister, GoogleProfile, GoogleLinkLogin, GoogleLogin|
 |services/backend-add-food.ts|AddFoodCatalog, AddKitchenFood|
@@ -190,3 +195,19 @@ The TypeScript syntax scan parsed string literals and non-interpolated templates
 |services/push-registration.ts|RegisterDevice|
 |services/receipt-api.ts|ReceiveReceipt|
 |services/recipe-import-api.ts|ArchiveRecipe|
+|components/account/password-access.tsx|PasswordAccess|
+
+### Account JSON contracts
+
+The mobile contract file lives outside the literal scan. These results use the candidate schema. Avatar and export actions still require backend implementation.
+
+|Contract|Status|
+|---|---|
+|profile|Schema match|
+|update|Schema match|
+|changeEmail|Schema match|
+|changePassword|Schema match|
+|exportData|Missing on API|
+|requestAvatar|Missing on API|
+|confirmAvatar|Missing on API|
+|removeAvatar|Missing on API|

@@ -78,6 +78,8 @@ export function errorMessage(error: unknown, language: 'en' | 'ar' = 'en'): stri
   const ar = language === 'ar';
   if (codes.includes('GRAPHQL_VALIDATION_FAILED') || codes.includes('GRAPHQL_PARSE_FAILED'))
     return ar ? 'هذه الخدمة غير متاحة على الخادم الحالي. حاول لاحقًا.' : 'This service is unavailable on this server. Please try again later.';
+  if (codes.includes('DUPLICATE_MEAL')) return ar ? 'هذه الوصفة موجودة في الوجبة. عدّل عدد الحصص من الوجبة الحالية.' : 'This recipe is already in this slot. Edit the existing meal to change servings.';
+  if (codes.includes('PLANNED_MEAL_NOT_FOUND')) return ar ? 'لم تعد هذه الوجبة متاحة. حدّث الخطة.' : 'This meal is no longer available. Refresh the plan.';
   if (codes.includes('SUPPORT_CLOSED')) return ar ? 'هذا الطلب مغلق. أرسل طلبًا جديدًا إذا احتجت إلى مساعدة.' : 'This request is closed. Submit a new request for further help.';
   if (codes.includes('IMAGE_NOT_FOUND')) return ar ? 'تعذّر العثور على الصورة. اخترها مرة أخرى.' : 'Image unavailable. Choose it again.';
   if (codes.includes('IDEMPOTENCY_KEY_REUSED')) return ar ? 'سبق إرسال بيانات مختلفة. راجع السجل قبل إعادة المحاولة.' : 'Different details were already submitted. Check your history before retrying.';

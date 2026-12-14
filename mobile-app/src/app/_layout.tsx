@@ -86,8 +86,8 @@ function Navigation() {
           <Stack.Screen name="signup" />
           <Stack.Screen name="forgot-password" />
           <Stack.Screen name="reset-password" />
-          <Stack.Screen name="verify-email-code" />
         </Stack.Protected>
+        <Stack.Screen name="verify-email-code" />
         <Stack.Screen name="legal" />
       </Stack>
       <OfflineBanner />

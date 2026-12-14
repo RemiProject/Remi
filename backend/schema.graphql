@@ -76,6 +76,16 @@ type CatalogFoodCategory {
   name: String!
 }
 
+input ChangeEmailInputType {
+  email: String!
+  password: String!
+}
+
+input ChangePasswordInputType {
+  currentPassword: String!
+  newPassword: String!
+}
+
 enum ConditionStatus {
   ACTIVE
   CONTROLLED
@@ -720,6 +730,8 @@ type Mutation {
   archiveRecipe(id: ID!): Boolean!
   beginGoogleLink: GoogleLoginChallenge!
   beginGoogleLogin: GoogleLoginChallenge!
+  changeEmail(input: ChangeEmailInputType!): Boolean!
+  changePassword(input: ChangePasswordInputType!): Boolean!
 
   """Polled by the device until the code is entered in the app. Public."""
   claimDevicePairing(pairingId: String!, secret: String!): DevicePairingClaimType!
@@ -838,6 +850,7 @@ type Mutation {
   transferOwnership(input: TransferOwnershipInput!): Boolean!
   transitionPurchaseOrder(input: TransitionPurchaseOrderInputType!): PurchaseOrderType!
   unlinkGoogleAccount(password: String!): Boolean!
+  updateAccountProfile(input: UpdateAccountProfileInputType!): Me!
   updateDiaryMeal(id: ID!, input: UpdateDiaryMealInputType!): MealTypeObject!
   updateHydration(id: String!, input: UpdateHydrationInputType!): HydrationRecordType!
   updateInventoryMetadata(input: InventoryMetadataInput!): InventoryItemType!
@@ -979,6 +992,7 @@ input PlanMealInputType {
   mealDate: LocalDate!
   mealPlanId: ID!
   mealType: MealType!
+  plannedMealId: ID
   recipeId: ID!
   servings: Decimal!
 }
@@ -1118,6 +1132,7 @@ type Query {
   foodCategories: [FoodCategory!]!
   foods(after: String, first: Int! = 20, search: String): FoodConnection!
   googleAccountLinked: Boolean!
+  hasAccountPassword: Boolean!
   healthConditions: [HealthConditionCatalogType!]!
   householdInvitations: [Invitation!]!
 
@@ -1792,6 +1807,12 @@ enum Unit {
   PIECE
   TABLESPOON
   TEASPOON
+}
+
+input UpdateAccountProfileInputType {
+  firstName: String!
+  lastName: String!
+  phoneNumber: String
 }
 
 input UpdateDiaryMealInputType {

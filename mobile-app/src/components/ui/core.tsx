@@ -52,12 +52,13 @@ export function PageHeader({ title, subtitle, subtitleDirection, action, back, c
     <AppText variant="title" accessibilityRole="header" style={uiStyles.grow}>{title}</AppText>{action}
   </View>{subtitle && <AppText muted dir={subtitleDirection}>{subtitle}</AppText>}</View>;
 }
-export function Screen({ children, rtl, scrollRef, footer, refreshControl, contentGap = spacing.xl, topColor }: PropsWithChildren<{ rtl?: boolean; scrollRef?: Ref<ScrollViewInstance>; footer?: React.ReactNode; refreshControl?: ReactElement<RefreshControlProps>; contentGap?: number; topColor?: string }>) {
+export function Screen({ children, rtl, scrollRef, footer, refreshControl, contentGap = spacing.xl, reserveTabBar = false, topColor }: PropsWithChildren<{ rtl?: boolean; scrollRef?: Ref<ScrollViewInstance>; footer?: React.ReactNode; refreshControl?: ReactElement<RefreshControlProps>; contentGap?: number; reserveTabBar?: boolean; topColor?: string }>) {
   const { colors } = useRemyTheme();
   const { width } = useWindowDimensions();
   const gutter = screenGutterForWidth(width);
-  const clearance = useContext(TabBarClearance);
-  return <ScreenDirectionProvider value={rtl}><ScreenGutter.Provider value={gutter}><View style={{ flex: 1, backgroundColor: colors.background }}>{topColor && <View pointerEvents="none" testID="screen-top-bounce" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '50%', backgroundColor: topColor }} />}<ScrollView ref={scrollRef} refreshControl={refreshControl} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+  const tabSpace = useContext(TabBarClearance);
+  const clearance = reserveTabBar ? 0 : tabSpace;
+  return <ScreenDirectionProvider value={rtl}><ScreenGutter.Provider value={gutter}><View style={{ flex: 1, marginBottom: reserveTabBar ? tabSpace : 0, overflow: 'hidden', backgroundColor: colors.background }}>{topColor && <View pointerEvents="none" testID="screen-top-bounce" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '50%', backgroundColor: topColor }} />}<ScrollView ref={scrollRef} automaticallyAdjustContentInsets={false} contentInsetAdjustmentBehavior="never" refreshControl={refreshControl} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
     contentContainerStyle={[styles.screen, { gap: contentGap, paddingHorizontal: gutter, paddingBottom: Math.max(spacing.xxl, clearance ? clearance + spacing.lg : 0), ...(topColor && { backgroundColor: colors.background }) }, rtl !== undefined && { direction: rtl ? 'rtl' : 'ltr' }]}>{children}</ScrollView>{footer && <View style={{ width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center', paddingHorizontal: gutter, paddingVertical: spacing.md, backgroundColor: colors.background, borderTopWidth: 1, borderColor: colors.divider }}>{footer}</View>}</View></ScreenGutter.Provider></ScreenDirectionProvider>;
 }
 export function Card({ style, ...props }: ViewProps) {
@@ -68,8 +69,8 @@ export function SectionHeader({ title, action, onPress }: { title: string; actio
   return <View style={[uiStyles.row, { flexWrap: 'wrap' }]}><AppText variant="heading" accessibilityRole="header" style={uiStyles.grow}>{title}</AppText>
     {action && onPress && <Button label={action} onPress={onPress} variant="text" />}</View>;
 }
-export function Button({ label, onPress, variant = 'primary', icon, disabled = false, rtl }: {
-  label: string; onPress?: () => void; variant?: 'primary' | 'secondary' | 'neutral' | 'text' | 'destructive' | 'dangerText'; icon?: IconName; disabled?: boolean; rtl?: boolean;
+export function Button({ label, accessibilityLabel, onPress, variant = 'primary', icon, disabled = false, rtl }: {
+  label: string; accessibilityLabel?: string; onPress?: () => void; variant?: 'primary' | 'secondary' | 'neutral' | 'text' | 'destructive' | 'dangerText'; icon?: IconName; disabled?: boolean; rtl?: boolean;
 }) {
   const { colors } = useRemyTheme();
   const [focused, setFocused] = useState(false);
@@ -84,7 +85,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled = f
   if (icon === 'back' && variant === 'text') return <BackButton label={label} rtl={rtl} disabled={disabled} onPress={onPress} />;
   // Text buttons keep a 48pt touch area through hitSlop instead of reserving it visually, so a heading's "See all"
   // or a card's last link doesn't push the layout apart.
-  return <AnimatedPressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} onPressIn={() => feedback(true)} onPressOut={() => feedback(false)}
+  return <AnimatedPressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} onPressIn={() => feedback(true)} onPressOut={() => feedback(false)}
     hitSlop={textual ? { top: 8, bottom: 8, left: 4, right: 4 } : undefined} pressRetentionOffset={16}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     style={[styles.button, pressStyle, textual && { minHeight: layout.minTouchTarget, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm }, icon === 'back' && { alignSelf: 'flex-start' }, !textual && { borderRadius: radii.control }, {
@@ -122,7 +123,7 @@ export function SearchField({ onFocus, onBlur, style, ...props }: TextInputProps
   const fonts = useRemyFonts();
   const { language } = useLanguage();
   const [focused, setFocused] = useState(false);
-  return <View style={[styles.search, { backgroundColor: colors.inputSurface, borderColor: focused ? colors.focusBorder : colors.inputBorder, borderWidth: focused ? 2 : 1 }]}>
+  return <View style={[styles.search, { direction: language === 'ar' ? 'rtl' : 'ltr', backgroundColor: props.editable === false ? colors.disabledSurface : colors.inputSurface, borderColor: focused ? colors.focusBorder : colors.inputBorder, borderWidth: focused ? 2 : 1 }]}>
     <Icon name="search" color={colors.textSubtle} size={20} />
     <TextInput {...props} accessibilityLabel={props.accessibilityLabel ?? props.placeholder ?? (language === 'ar' ? 'بحث' : 'Search')} placeholderTextColor={colors.placeholder}
       onFocus={(event) => { setFocused(true); onFocus?.(event); }} onBlur={(event) => { setFocused(false); onBlur?.(event); }}
@@ -185,7 +186,7 @@ export function Segmented({ options, value, onChange, disabled = false, label }:
     {options.map(option => { const selected = option.key === value;
       return <Pressable key={option.key} accessibilityRole="radio" accessibilityState={{ selected, disabled }} disabled={disabled} hitSlop={4}
         onPress={() => { if (!selected) { feedback.select(); onChange(option.key); } }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <AppText variant="label" numberOfLines={1} style={{ fontSize: 14, color: selected ? mode === 'dark' ? colors.onPrimary : colors.text : colors.textSecondary }}>{option.label}</AppText>
+        <AppText variant="label" style={{ flexShrink: 1, textAlign: 'center', fontSize: 14, color: selected ? mode === 'dark' ? colors.onPrimary : colors.text : colors.textSecondary }}>{option.label}</AppText>
       </Pressable>; })}
   </View>;
 }
@@ -247,9 +248,9 @@ const styles = StyleSheet.create({
   card: { padding: spacing.lg, borderRadius: radii.card, borderWidth: 1, gap: spacing.md },
   group: { borderRadius: radii.card, borderWidth: 1, overflow: "hidden", paddingVertical: spacing.sm },
   button: { minHeight: layout.minTouchTarget, maxWidth: '100%', flexShrink: 1, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg, borderRadius: radii.control, borderWidth: 2, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
-  badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radii.pill, alignSelf: 'center' },
+  badge: { flexShrink: 0, maxWidth: '100%', minHeight: 28, justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: radii.pill, alignSelf: 'center' },
   chip: { maxWidth: '100%', minHeight: layout.minTouchTarget, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg, borderWidth: 1.5, borderRadius: radii.pill, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  search: { paddingHorizontal: spacing.md, minHeight: layout.fieldHeight, borderWidth: 1, borderRadius: radii.md, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  search: { paddingHorizontal: spacing.md, minHeight: layout.fieldHeight, borderWidth: 1, borderRadius: radii.control, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });
 
 /**

@@ -322,7 +322,7 @@ export function KitchenRoom({ summary, useFirst, days, language, total, query, o
         <Sign t={t} place="pantry" count={summary.pantry.count} />
         <PixelPanel colors={KITCHEN.inside} bevel={false} style={{ flex: 1, paddingHorizontal: 4, justifyContent: 'space-evenly' }}>
           {pantryRows.map((row, i) => <View key={i}>
-            <View style={{ paddingHorizontal: 4 }}>{i === 0 && !summary.pantry.count ? <View style={{ height: SPRITE, justifyContent: 'flex-end' }}><Label size={12} weight="400" color="#4A5285">{t.empty}</Label></View> : <Row items={row} width={shelfW} t={t} />}</View>
+            <View style={{ paddingHorizontal: 4 }}>{i === 0 && !summary.pantry.count ? <View style={{ minHeight: SPRITE, paddingBottom: 10, justifyContent: 'center' }}><Label size={12} weight="400" color="#4A5285">{t.empty}</Label></View> : <Row items={row} width={shelfW} t={t} />}</View>
             <PixelPanel colors={KITCHEN.wood} style={{ height: 4 * PX + 2 }} />
           </View>)}
         </PixelPanel>

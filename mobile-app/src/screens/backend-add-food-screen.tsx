@@ -114,9 +114,9 @@ function BackendAddFoodForm() {
 
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
         <FieldGroup label={f.quantity}>
-          <View style={{ flexDirection: 'row', backgroundColor: palette.surface, borderRadius: 16, alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', backgroundColor: colors.inputSurface, borderRadius: 14, borderWidth: 1, borderColor: errors.quantity ? colors.errorText : colors.inputBorder, alignItems: 'center' }}>
             {step(-1, '−', rtl ? 'إنقاص الكمية' : 'Decrease quantity')}
-            <TextInput accessibilityLabel={f.quantity} value={draft.quantity} editable={!saving} keyboardType="decimal-pad" onChangeText={value => store.change('quantity', value)} style={{ width: 64, minHeight: 48, direction: 'ltr', textAlign: 'center', color: palette.text, fontWeight: '700' }} />
+            <TextInput accessibilityLabel={f.quantity} value={draft.quantity} editable={!saving} keyboardType="decimal-pad" onChangeText={value => store.change('quantity', value)} style={{ minWidth: 64, maxWidth: 132, minHeight: 48, includeFontPadding: true, direction: 'ltr', textAlign: 'center', color: palette.text, fontWeight: '700' }} />
             {step(1, '+', rtl ? 'زيادة الكمية' : 'Increase quantity')}
           </View>
         </FieldGroup>

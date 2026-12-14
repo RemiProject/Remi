@@ -350,3 +350,91 @@ describe('support requests through the mobile GraphQL contract', () => {
     expect(errorCode(await gql(reply,{id,body:'  '},a.token,h))).toBe('BAD_REQUEST');
   });
 });
+
+it('keeps account settings scoped, checks password proof and never verifies a changed address implicitly', async () => {
+  const a = await account();
+  const profile = '{hasAccountPassword accountProfile {name email emailVerifiedAt}}';
+  const update = 'mutation($input:UpdateAccountProfileInputType!){updateAccountProfile(input:$input){id name}}';
+  const email = 'mutation($input:ChangeEmailInputType!){changeEmail(input:$input)}';
+  const change = 'mutation($input:ChangePasswordInputType!){changePassword(input:$input)}';
+  expect((await gql(profile)).errors).toBeTruthy();
+  expect((await gql(profile,{},a.token)).data?.hasAccountPassword).toBe(true);
+  const edited=await gql(update,{input:{firstName:'Arabic',lastName:'Test',phoneNumber:null}},a.token);
+  expect(edited.data?.updateAccountProfile).toMatchObject({id:a.userId,name:'Arabic Test'});
+  const address=randomUUID()+'@example.invalid';
+  expect((await gql(email,{input:{password:'wrong',email:address}},a.token)).errors).toBeTruthy();
+  expect((await gql(email,{input:{password,email:address}},a.token)).data?.changeEmail).toBe(true);
+  expect((await gql(profile,{},a.token)).data?.accountProfile).toMatchObject({name:'Arabic Test',email:address,emailVerifiedAt:null});
+  for(const input of [{currentPassword:password,newPassword:'weak'},{currentPassword:'wrong',newPassword:password}]){
+    expect((await gql(change,{input},a.token)).errors).toBeTruthy();
+  }
+  const newPassword=password+'B1!';
+  expect((await gql(change,{input:{currentPassword:password,newPassword}},a.token)).data?.changePassword).toBe(true);
+  const login='mutation($input:LoginInput!){login(input:$input){accessToken}}';
+  expect((await gql(login,{input:{identifier:address,password}})).errors).toBeTruthy();
+  expect((await gql(login,{input:{identifier:address,password:newPassword}})).data?.login.accessToken).toBeTruthy();
+});
+
+it('plans a household recipe, survives a new login, and isolates meal changes', async () => {
+  const a=await account(), b=await account();
+  const h=(await gql('mutation{createHousehold(input:{name:"Plan",timezone:"Africa/Cairo"})}',{},a.token)).data!.createHousehold;
+  const week='{mealPlans(from:"2027-01-01",to:"2027-01-07"){id meals{id recipeName mealDate servings mealType}}}';
+  expect((await gql(week,{},a.token,h)).data?.mealPlans).toEqual([]);
+  const {rows}=await fixtures.query(`INSERT INTO "Food" (id, "categoryId", name, "defaultUnit")
+    SELECT gen_random_uuid(), id, 'Test food', 'GRAM'::"Unit" FROM "FoodCategory" LIMIT 1 RETURNING id`);
+  const recipe=await gql('mutation($input:CreateRecipeInputType!){createRecipe(input:$input){id}}',{input:{
+    name:'Household recipe',servings:2,difficulty:'EASY',ingredients:[{foodId:rows[0].id,quantity:'100',unit:'GRAM'}],steps:[{instruction:'Prepare food'}],
+  }},a.token,h);
+  expect(recipe.errors).toBeUndefined();
+  const plan=await gql('mutation($input:CreateMealPlanInputType!){createMealPlan(input:$input){id}}',{input:{
+    name:'January',startDate:'2027-01-01',endDate:'2027-01-07'}},a.token,h);
+  expect(plan.errors).toBeUndefined();
+  const add='mutation($input:PlanMealInputType!){planMeal(input:$input){id}}';
+  const input={mealPlanId:plan.data!.createMealPlan.id,recipeId:recipe.data!.createRecipe.id,mealDate:'2027-01-02',mealType:'LUNCH',servings:'1.5'};
+  const saved=await gql(add,{input},a.token,h);
+  expect(saved.errors).toBeUndefined();
+  expect((await gql(add,{input},a.token,h)).data).toEqual(saved.data);
+  expect((await gql(add,{input:{...input,servings:'4'}},a.token,h)).errors).toBeTruthy();
+  expect((await gql(add,{input:{...input,mealDate:'2027-02-01'}},a.token,h)).errors).toBeTruthy();
+  expect((await gql(week,{},b.token,h)).errors).toBeTruthy();
+  const identifier=(await gql('{me{email}}',{},a.token)).data!.me.email;
+  const login=await gql('mutation($input:LoginInput!){login(input:$input){accessToken}}',{input:{identifier,password}});
+  const token=login.data!.login.accessToken;
+  const meals=(await gql(week,{},token,h)).data!.mealPlans[0].meals;
+  expect(meals).toHaveLength(1);
+  expect(meals[0]).toMatchObject({mealDate:input.mealDate,mealType:'LUNCH',recipeName:'Household recipe'});
+  expect(Number(meals[0].servings)).toBe(1.5);
+  const remove='mutation($id:ID!){removePlannedMeal(id:$id)}';
+  expect((await gql(remove,{id:meals[0].id},b.token,h)).errors).toBeTruthy();
+  expect((await gql(remove,{id:meals[0].id},token,h)).data?.removePlannedMeal).toBe(true);
+  expect((await gql(week,{},token,h)).data!.mealPlans[0].meals).toEqual([]);
+
+  const alternative = await gql('mutation($input:CreateRecipeInputType!){createRecipe(input:$input){id}}', { input: {
+    name:'Second recipe', servings:1, difficulty:'EASY',
+    ingredients:[{foodId:rows[0].id,quantity:'60',unit:'GRAM'}], steps:[{instruction:'Prepare food'}],
+  }},token,h);
+  expect(alternative.errors).toBeUndefined();
+  for (let day=1;day<=7;day++) {
+    for (const [index,mealType] of ['BREAKFAST','LUNCH','DINNER','SNACK'].entries()) {
+      const mealDate = '2027-01-0'+day;
+      const servings = String(1+((index+day)%4)/2);
+      expect((await gql(add,{input:{...input,mealType,mealDate,servings}},token,h)).errors).toBeUndefined();
+    }
+  }
+  const fullWeek = (await gql(week,{},token,h)).data!.mealPlans[0].meals;
+  expect(fullWeek).toHaveLength(28);
+  const first = fullWeek[0];
+  const editMeal = { ...input, plannedMealId:first.id, mealDate:first.mealDate, mealType:first.mealType, servings:'3.25' };
+  expect((await gql(add,{input:editMeal},b.token,h)).errors).toBeTruthy();
+  expect((await gql(add,{input:editMeal},token,h)).data?.planMeal.id).toBe(first.id);
+  expect((await gql(add,{input:{...editMeal,servings:'1000'}},token,h)).errors).toBeTruthy();
+  expect((await gql(week,{},token,h)).data!.mealPlans[0].meals[0].servings).toBe('3.25');
+  const replacement = {...editMeal,recipeId:alternative.data!.createRecipe.id};
+  expect((await gql(add,{input:replacement},token,h)).data?.planMeal.id).toBe(first.id);
+  const fresh = (await gql('mutation($input:LoginInput!){login(input:$input){accessToken}}',{input:{identifier,password}})).data!.login.accessToken;
+  const restored = (await gql(week,{},fresh,h)).data!.mealPlans[0].meals;
+  expect(restored).toHaveLength(28);
+  expect(restored[0]).toMatchObject({id:first.id,recipeName:'Second recipe',servings:'3.25'});
+  expect((await gql(remove,{id:first.id},fresh,h)).data?.removePlannedMeal).toBe(true);
+  expect((await gql(week,{},fresh,h)).data!.mealPlans[0].meals).toHaveLength(27);
+});

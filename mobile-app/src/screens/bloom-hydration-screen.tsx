@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { FormField } from '@/components/ui/form-field';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui/core';
@@ -40,24 +41,23 @@ function useHydrationController() {
     catch (error) { Alert.alert(t('Could not add water', 'تعذر إضافة الماء'), errorMessage(error, language)); }
     finally { setBusy(false); }
   };
-  const saveEdit = async () => { if (!editing || !/^\d+$/.test(amount)) return; setBusy(true); try { await kitchenRequest('mutation($id:String!,$input:UpdateHydrationInputType!){updateHydration(id:$id,input:$input){id}}', { id: editing.id, input: { amountMl: Number(amount) } }, false); setEditing(null); setAmount(''); await records.reload(); } finally { setBusy(false); } };
-  const remove = (entry: WaterRecord) => Alert.alert(t('Delete water entry?', 'حذف سجل الماء؟'), t('This removes only this hydration record.', 'سيتم حذف سجل الترطيب هذا فقط.'), [{ text: t('Cancel', 'إلغاء'), style: 'cancel' }, { text: t('Delete', 'حذف'), style: 'destructive', onPress: () => { void (async () => { setBusy(true); try { await kitchenRequest('mutation($id:String!){removeHydration(id:$id)}', { id: entry.id }); if (last === entry.id) setLast(null); await records.reload(); } finally { setBusy(false); } })(); } }]);
-  const undo = async () => { if (!last) return; setBusy(true); try { await kitchenRequest('mutation($id:String!){removeHydration(id:$id)}', { id: last }, false); setLast(null); await records.reload(); } finally { setBusy(false); } };
-  const savePreference = async () => { const value = target.trim() === '' ? null : Number(target); const serving = defaultInput.trim() === '' ? undefined : Number(defaultInput); if (value !== null && (!Number.isInteger(value) || value < 100 || value > 10000)) return; if (serving !== undefined && (!Number.isInteger(serving) || serving < 1 || serving > 5000)) return; setBusy(true); try { await kitchenRequest('mutation($input:SetHydrationPreferenceInputType!){setHydrationPreference(input:$input){targetMl defaultAmountMl}}', { input: { targetMl: value, ...(serving === undefined ? {} : { defaultAmountMl: serving }) } }, false); setTarget(''); setDefaultInput(''); await preferences.reload(); } finally { setBusy(false); } };
+  const saveEdit = async () => { if (!editing || !/^\d+$/.test(amount)) return; setBusy(true); try { await kitchenRequest('mutation($id:String!,$input:UpdateHydrationInputType!){updateHydration(id:$id,input:$input){id}}', { id: editing.id, input: { amountMl: Number(amount) } }, false); setEditing(null); setAmount(''); await records.reload(); } catch(error){Alert.alert(t('Could not save', 'تعذّر الحفظ'),errorMessage(error,language));} finally { setBusy(false); } };
+  const remove = (entry: WaterRecord) => Alert.alert(t('Delete water entry?', 'حذف سجل الماء؟'), t('This removes only this hydration record.', 'سيتم حذف سجل الترطيب هذا فقط.'), [{ text: t('Cancel', 'إلغاء'), style: 'cancel' }, { text: t('Delete', 'حذف'), style: 'destructive', onPress: () => { void (async () => { setBusy(true); try { await kitchenRequest('mutation($id:String!){removeHydration(id:$id)}', { id: entry.id }); if (last === entry.id) setLast(null); await records.reload(); } catch(error){Alert.alert(t('Could not save', 'تعذّر الحفظ'),errorMessage(error,language));} finally { setBusy(false); } })(); } }]);
+  const undo = async () => { if (!last) return; setBusy(true); try { await kitchenRequest('mutation($id:String!){removeHydration(id:$id)}', { id: last }, false); setLast(null); await records.reload(); } catch(error){Alert.alert(t('Could not save', 'تعذّر الحفظ'),errorMessage(error,language));} finally { setBusy(false); } };
+  const savePreference = async () => { const value = target.trim() === '' ? null : Number(target); const serving = defaultInput.trim() === '' ? undefined : Number(defaultInput); if (value !== null && (!Number.isInteger(value) || value < 100 || value > 10000)) return; if (serving !== undefined && (!Number.isInteger(serving) || serving < 1 || serving > 5000)) return; setBusy(true); try { await kitchenRequest('mutation($input:SetHydrationPreferenceInputType!){setHydrationPreference(input:$input){targetMl defaultAmountMl}}', { input: { targetMl: value, ...(serving === undefined ? {} : { defaultAmountMl: serving }) } }, false); setTarget(''); setDefaultInput(''); await preferences.reload(); } catch(error){Alert.alert(t('Could not save', 'تعذّر الحفظ'),errorMessage(error,language));} finally { setBusy(false); } };
   const goal = preferences.data?.hydrationPreference.targetMl ?? null;
   const fraction = goal ? Math.min(1, total / goal) : null;
   const tiles = [150, defaultAmount, 500].filter((value, index, values) => values.indexOf(value) === index);
   const entries = records.data?.hydrationRecords ?? [];
-  const fieldStyle = { minHeight: 48, borderWidth: 1, borderColor: palette.hairline, borderRadius: BLOOM_RADIUS.control, paddingHorizontal: 14, color: palette.text, backgroundColor: palette.surface, fontSize: 16 } as const;
   const dayLabel = new Date(`${day}T12:00`).toLocaleDateString(language, { weekday: 'long', day: 'numeric', month: 'short' });
 
-  return { ar, palette, dir, t, number, language, day, setDay, isToday, total, goal, fraction, defaultAmount, busy, amount, setAmount, editing, setEditing, last, entries, records, target, setTarget, defaultInput, setDefaultInput, settingsOpen, setSettingsOpen, tiles, fieldStyle, dayLabel, add, undo, saveEdit, remove, savePreference };
+  return { ar, palette, dir, t, number, language, day, setDay, isToday, total, goal, fraction, defaultAmount, busy, amount, setAmount, editing, setEditing, last, entries, records, target, setTarget, defaultInput, setDefaultInput, settingsOpen, setSettingsOpen, tiles, dayLabel, add, undo, saveEdit, remove, savePreference };
 }
 
 export type HydrationVm = ReturnType<typeof useHydrationController>;
 
 export function HydrationView({ vm }: { vm: HydrationVm }) {
-  const { ar, palette, dir, t, number, language, day, setDay, isToday, total, goal, fraction, defaultAmount, busy, amount, setAmount, editing, setEditing, last, entries, records, target, setTarget, defaultInput, setDefaultInput, settingsOpen, setSettingsOpen, tiles, fieldStyle, dayLabel, add, undo, saveEdit, remove, savePreference } = vm;
+  const { ar, palette, dir, t, number, language, day, setDay, isToday, total, goal, fraction, defaultAmount, busy, amount, setAmount, editing, setEditing, last, entries, records, target, setTarget, defaultInput, setDefaultInput, settingsOpen, setSettingsOpen, tiles, dayLabel, add, undo, saveEdit, remove, savePreference } = vm;
   return <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: palette.background }}>
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16, direction: ar ? 'rtl' : 'ltr' }}>
       <View style={{ flexDirection: dir, alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -110,8 +110,8 @@ export function HydrationView({ vm }: { vm: HydrationVm }) {
           </Pressable>)}
         </View>
         <View style={{ flexDirection: dir, gap: 8, alignItems: 'center' }}>
-          <TextInput value={amount} onChangeText={setAmount} placeholder={t('Custom ml', 'كمية مخصصة')} placeholderTextColor={palette.subtle} keyboardType="number-pad" accessibilityLabel={t('Custom amount in millilitres', 'كمية مخصصة بالمليلتر')} style={[fieldStyle, { flex: 1, textAlign: ar ? 'right' : 'left' }]} />
-          <Pressable accessibilityRole="button" disabled={busy || !/^\d+$/.test(amount)} onPress={() => void (editing ? saveEdit() : add(Number(amount)))}
+          <View style={{flex:1}}><FormField label={t('Water (ml)', 'الماء (مل)')} value={amount} editable={!busy} onChangeText={setAmount} placeholder={t('Custom amount', 'كمية مخصصة')} keyboardType="number-pad" error={amount && !(Number(amount)>=1&&Number(amount)<=5000)?t('Enter 1–5,000 ml','أدخل من ١ إلى ٥٠٠٠ مل'):undefined}/></View>
+          <Pressable accessibilityRole="button" disabled={busy || !/^\d+$/.test(amount)||Number(amount)<1||Number(amount)>5000} onPress={() => void (editing ? saveEdit() : add(Number(amount)))}
             style={{ minHeight: 48, paddingHorizontal: 16, borderRadius: BLOOM_RADIUS.control, alignItems: 'center', justifyContent: 'center', backgroundColor: !/^\d+$/.test(amount) ? palette.hairline : palette.cobalt }}>
             <AppText variant="label" style={{ color: !/^\d+$/.test(amount) ? palette.subtle : palette.onCobalt }}>{editing ? t('Save entry', 'حفظ السجل') : t('Add', 'إضافة')}</AppText>
           </Pressable>
@@ -152,10 +152,9 @@ export function HydrationView({ vm }: { vm: HydrationVm }) {
         {settingsOpen && <View style={{ gap: 12, paddingTop: 4 }}>
         <AppText variant="heading" style={{ color: palette.text }}>{t('Daily target', 'الهدف اليومي')}</AppText>
         <AppText variant="caption" muted>{t('Optional. Leave the target blank to clear it.', 'الهدف اختياري. اتركه فارغاً لمسحه.')}</AppText>
-        <TextInput value={target} onChangeText={setTarget} placeholder={goal ? String(goal) : t('No target', 'بدون هدف')} placeholderTextColor={palette.subtle} keyboardType="number-pad" accessibilityLabel={t('Daily target in millilitres', 'الهدف اليومي بالمليلتر')} style={fieldStyle} />
-        <AppText variant="caption" muted>{t('Default quick add (ml)', 'الكمية الافتراضية السريعة (مل)')}</AppText>
-        <TextInput value={defaultInput} onChangeText={setDefaultInput} placeholder={String(defaultAmount)} placeholderTextColor={palette.subtle} keyboardType="number-pad" accessibilityLabel={t('Default quick add in millilitres', 'الكمية الافتراضية السريعة بالمليلتر')} style={fieldStyle} />
-        <Pressable accessibilityRole="button" disabled={busy} onPress={() => void savePreference()} style={{ minHeight: 48, borderRadius: BLOOM_RADIUS.control, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surfaceSoft }}>
+        <FormField label={t('Daily target (ml)', 'الهدف اليومي (مل)')} value={target} onChangeText={setTarget} editable={!busy} placeholder={goal ? String(goal) : t('No target', 'بدون هدف')} keyboardType="number-pad" error={target&&!(Number(target)>=100&&Number(target)<=10000)?t('Enter 100–10,000 ml','أدخل من ١٠٠ إلى ١٠٠٠٠ مل'):undefined}/>
+        <FormField label={t('Default quick add (ml)', 'الكمية الافتراضية السريعة (مل)')} value={defaultInput} editable={!busy} onChangeText={setDefaultInput} placeholder={String(defaultAmount)} keyboardType="number-pad" error={defaultInput&&!(Number(defaultInput)>=1&&Number(defaultInput)<=5000)?t('Enter 1–5,000 ml','أدخل من ١ إلى ٥٠٠٠ مل'):undefined}/>
+        <Pressable accessibilityRole="button" disabled={busy||!!target&&!(Number(target)>=100&&Number(target)<=10000)||!!defaultInput&&!(Number(defaultInput)>=1&&Number(defaultInput)<=5000)} onPress={() => void savePreference()} style={{ minHeight: 48, borderRadius: BLOOM_RADIUS.control, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surfaceSoft }}>
           <AppText variant="label" style={{ color: palette.text }}>{t('Save hydration preferences', 'حفظ تفضيلات الترطيب')}</AppText>
         </Pressable></View>}
       </View> : null}

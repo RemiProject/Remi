@@ -113,10 +113,10 @@ export default function MoreScreen() {
     try { await auth.logout(); }
     catch { setLogoutError(logoutCopy.error); setLogoutBusy(false); }
   };
-  return <><Screen rtl={rtl} contentGap={spacing.xl}>
-    <View style={{ direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40 }}>
+  return <><Screen rtl={rtl} contentGap={spacing.xl} reserveTabBar>
+    <View style={{ direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingVertical: 4 }}>
       <AppText accessibilityRole="header" style={{ fontSize: 28, lineHeight: 34, fontWeight: '800' }}>{rtl ? 'المزيد' : 'More'}</AppText>
-      <View style={{ maxWidth: 92, overflow: 'hidden' }}><Brand kind="wordmark" height={22} color={colors.logo} /></View>
+      <View style={{ maxWidth: 92, paddingVertical: 4 }}><Brand kind="wordmark" height={22} color={colors.logo} /></View>
     </View>
     <AccountCard rtl={rtl} /><AssistantCard rtl={rtl} />
     <Section title={rtl ? 'أدواتك' : 'Yours'} items={yours} rtl={rtl} />

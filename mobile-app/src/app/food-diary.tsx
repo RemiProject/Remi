@@ -152,8 +152,8 @@ export default function FoodDiary() {
             {isEditing && draft && <View style={{ gap: spacing.md, paddingTop: spacing.sm }}>
               <AppText variant="label">{t('Meal category', 'فئة الوجبة')}</AppText>
               <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>{MEAL_TYPES.map(type => <Chip key={type.key} label={t(type.en, type.ar)} selected={draft.mealType === type.key} onPress={() => setDraft({ ...draft, mealType: type.key })} />)}</View>
-              <FormField label={t('Date (YYYY-MM-DD)', 'التاريخ (YYYY-MM-DD)')} value={draft.date} onChangeText={value => setDraft({ ...draft, date: value.trim() })} />
-              <FormField label={t('Time (HH:MM)', 'الوقت (HH:MM)')} value={draft.time} onChangeText={value => setDraft({ ...draft, time: value.trim() })} />
+              <FormField picker="date" label={t('Date (YYYY-MM-DD)', 'التاريخ (YYYY-MM-DD)')} value={draft.date} onChangeText={value => setDraft({ ...draft, date: value.trim() })} />
+              <FormField picker="time" label={t('Time (HH:MM)', 'الوقت (HH:MM)')} value={draft.time} onChangeText={value => setDraft({ ...draft, time: value.trim() })} />
               <AppText variant="label">{t('Servings', 'الكميات')}</AppText>
               {draft.items.map(item => <FormField key={item.foodId} label={`${item.foodName} (${item.unit.toLowerCase()})`} value={draft.quantities[item.foodId] ?? ''} keyboardType="decimal-pad" onChangeText={value => setDraft({ ...draft, quantities: { ...draft.quantities, [item.foodId]: value } })} />)}
               {draftError && <AppText accessibilityRole="alert" style={{ color: colors.warningText }}>{draftError}</AppText>}

@@ -86,9 +86,9 @@ function Shelf({ items, width, look, kind, days, t, language, onSelect }: { item
   for (let i = 0; i < piles.length; i += perRow) rows.push(piles.slice(i, i + perRow));
   if (!rows.length) rows.push([]);
   const content = <View style={{ gap: 10 }}>{rows.map((row, r) => <View key={r}>
-    <View style={{ flexDirection: 'row', gap: GAP, paddingHorizontal: 2, height: SPRITE + 4, alignItems: 'flex-end' }}>
+    <View style={{ flexDirection: 'row', gap: GAP, paddingHorizontal: 2, minHeight: row.length ? SPRITE + 4 : 52, alignItems: 'flex-end' }}>
       {row.length ? row.map((pile, i) => <Food key={pile.item.id} order={r * perRow + i} pile={pile} days={days(pile.item)} t={t} language={language} onPress={() => onSelect(pile.item.id)} />)
-        : <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 8 }}><AppText maxFontSizeMultiplier={1.3} style={{ fontSize: 13, lineHeight: 17, color: '#424B73' }}>{t.emptyZone}</AppText></View>}
+        : <View style={{ flex: 1, justifyContent: 'center', paddingTop: 4, paddingBottom: kind === 'shelf' ? 10 : 22 }}><AppText maxFontSizeMultiplier={1.3} style={{ textAlign: language === 'ar' ? 'right' : 'left', fontSize: 13, lineHeight: 20, color: '#424B73' }}>{t.emptyZone}</AppText></View>}
       {/* Door bins are clear rails: a white lip across the bottom of the bottles, never a coloured cover. */}
       {kind === 'door' && <View pointerEvents="none" style={{ position: 'absolute', left: -4, right: -4, bottom: 0, height: 12, backgroundColor: 'rgba(255, 255, 255, 0.5)', borderTopWidth: PX, borderTopColor: '#FFFFFF', borderBottomWidth: PX, borderBottomColor: look.drawer.line }} />}
       {/* A wicker basket front: low, so the fruit stays in view. */}
@@ -115,7 +115,7 @@ function Shelf({ items, width, look, kind, days, t, language, onSelect }: { item
 function ZoneBlock({ place, zone, width, look, days, t, language, onSelect }: { place: Place; zone: Zone & { items: InventoryReadItem[] }; width: number; look: Look; days: Days; t: T; language: Language; onSelect: (id: string) => void }) {
   const label = t.zones[place][zone.key];
   return <View accessibilityRole="summary" accessibilityLabel={`${label}, ${t.items(zone.items.length)}`} style={{ gap: 6 }}>
-    <AppText maxFontSizeMultiplier={1.3} style={{ fontSize: 12, lineHeight: 16, fontWeight: '700', color: '#424B73' }}>{label}</AppText>
+    <AppText maxFontSizeMultiplier={1.3} style={{ textAlign: language === 'ar' ? 'right' : 'left', fontSize: 13, lineHeight: 20, fontWeight: '700', color: '#424B73' }}>{label}</AppText>
     <Shelf items={zone.items} width={width} look={look} kind={zone.kind} days={days} t={t} language={language} onSelect={onSelect} />
   </View>;
 }
@@ -123,7 +123,7 @@ function ZoneBlock({ place, zone, width, look, days, t, language, onSelect }: { 
 /** The back wall of the inside: lamp glow at the top, frost in the freezer, planks in the pantry, darker side walls for depth. */
 function Inside({ look, children, onWidth, style }: { look: Look; children: ReactNode; onWidth: (w: number) => void; style?: object }) {
   const reduced = useReducedMotion();
-  return <View onLayout={e => onWidth(Math.round(e.nativeEvent.layout.width) - 28)} style={[{ backgroundColor: look.back, paddingHorizontal: 14, paddingTop: look.lamp ? 26 : 16, paddingBottom: 16, gap: 18, justifyContent: 'space-between', overflow: 'hidden' }, style]}>
+  return <View onLayout={e => onWidth(Math.round(e.nativeEvent.layout.width) - 28)} style={[{ backgroundColor: look.back, paddingHorizontal: 14, paddingTop: look.lamp ? 26 : 16, paddingBottom: 16, gap: 20, justifyContent: 'flex-start', overflow: 'hidden' }, style]}>
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 6, backgroundColor: look.side }} />
     <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 6, backgroundColor: look.side }} />
     {look.planks && Array.from({ length: 8 }, (_, i) => <View key={i} pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: `${(i + 1) * 12}%`, width: PX / 2 + 0.5, backgroundColor: look.planks }} />)}
@@ -149,7 +149,8 @@ export function PlaceInterior({ place, zones, days, language, onSelect, minHeigh
   const t = kitchenSceneMessages[language]; const look = LOOKS[place];
   const [inner, setInner] = useState(260), [doorW, setDoorW] = useState(100);
   const main = zones.filter(zone => !(look.door && zone.kind === 'door')), doorZones = look.door ? zones.filter(zone => zone.kind === 'door') : [];
-  // It stands down to the floor however little is inside, so the open place fills the screen.
+  // Keep empty single-shelf interiors compact and let populated shelves grow naturally.
+  minHeight = Math.min(minHeight, 116 * main.length + 80);
   const body = <PixelPanel colors={look.frame} style={{ flex: 1, padding: 5 * PX, minHeight }}>
     <View style={{ flex: 1, direction: language === 'ar' ? 'rtl' : 'ltr', flexDirection: 'row', gap: 6 }}>
       <Inside look={look} onWidth={setInner} style={{ flex: 1 }}>

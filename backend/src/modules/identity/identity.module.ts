@@ -60,6 +60,8 @@ import { PrismaHouseholdRepository } from './infrastructure/repositories/prisma-
 import { PrismaSessionRepository } from './infrastructure/repositories/prisma-session.repository.js';
 import { PrismaTokenRepository } from './infrastructure/repositories/prisma-token.repository.js';
 import { PrismaUserRepository } from './infrastructure/repositories/prisma-user.repository.js';
+import { AccountSettingsService } from './application/services/account-settings.service.js';
+import { AccountSettingsResolver } from './presentation/resolvers/account-settings.resolver.js';
 import { AuthResolver } from './presentation/resolvers/auth.resolver.js';
 import { GoogleSessionExchange } from './application/services/google-session-exchange.js';
 import { GOOGLE_ID_TOKEN_VERIFIER } from './domain/ports/google-id-token-verifier.port.js';
@@ -133,7 +135,7 @@ const OutboxHandlers = [
     { provide: HOUSEHOLD_INVITATION_REPOSITORY, useClass: PrismaHouseholdInvitationRepository },
     { provide: PASSWORD_HASHER, useClass: Argon2PasswordHasher },
     { provide: TOKEN_SIGNER, useClass: JwtTokenSigner },
-    AuthResolver,
+    AuthResolver, AccountSettingsResolver, AccountSettingsService,
     HouseholdResolver,
     InvitationResolver,
   ],

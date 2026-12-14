@@ -2,7 +2,13 @@
 
 14 December 2026 · Review build on feat/remi-complete-ui-refinement · No merge approval
 
-## Scope
+## Galaxy S26 Ultra
+
+Physical evidence and exceptions are recorded in [the device matrix](ANDROID_DEVICE_QA.md). These are native captures from the installed APK. The baseline section below describes the separate, earlier browser run at 3410503.
+
+The [form inventory](FORM_SYSTEM_AUDIT.md) and [Meal Plan investigation](MEAL_PLAN_CRASH_REPORT.md) document this pass. The local native archive is artifacts/Remi-native-screenshots.zip. Device captures use separate folders for the registered build and the isolated QA installation.
+
+## Earlier browser baseline
 
 - Read [the screen audit](UI_SCREEN_AUDIT.md), [design system](UI_DESIGN_SYSTEM.md) and [Arabic audit](ARABIC_LOCALIZATION_AUDIT.md) together with this matrix. Evidence uses the app's own Expo web render in Chrome. No device was listed by ADB and there was no installed AVD. No Android screenshot or physical-device sign-off is represented here.
 - An isolated PostgreSQL test server and separate API supplied all test writes, reference catalogue, test identities and stock. No resets, migrations, imports or account edits targeted the original database or its Docker volume. The dev API on port 3001 was restarted from the built backend after checking its schema. The prior process exposed 130 root operations and lacked verifiedGoogleProfile and linkAndLoginWithGoogle. Health and the expanded schema of 132 operations were checked after restart. Other deployments need the same backend changes for the new flow.
@@ -11,7 +17,7 @@
 - A delayed network refresh retained the previously loaded room. The ready result reflected five externally added batches on focus. With routes already loaded, disconnecting the browser preserved those five batches and showed the offline banner. A first visit to an uncached split web route while fully offline triggered the bilingual fallback because the web chunk could not be downloaded. The APK embeds its JS. Native offline startup is still pending.
 - The additional 320 × 640 and 768 × 1024 captures sample small and tablet widths. The main set is 390 × 844. Large-text simulation enlarges login text in the browser using CSS. It cannot substitute for OS font scaling, TalkBack or testing Arabic input on Samsung.
 
-## Regression results
+## Regression results at 3410503
 
 |Check|Result|
 |---|---|
@@ -28,20 +34,20 @@
 
 Earlier harness failures were corrected before these results. Tests used normal auth throttling, reference and safety data on disposable databases, and an isolated CORS allowlist including localhost port 8081. Tests of removed navigation assumptions and fixed button heights were updated for the working Add alias and scalable minimum heights. Timed-out capture attempts were retried and mismatched route results excluded.
 
-## Android review artifact
+## Earlier Android review artifact
 
 See [the Windows build procedure](GOOGLE_AUTH_SETUP.md). The local output is `artifacts/Remi-review-arm64.apk`. It uses com.remi.cookbook.v4 and the registered development certificate. Signing, native ARM64 runtime, camera permission, API and Web client settings, embedded fonts and images, and the embedded BuildConfig guard were checked. Gradle copied 1,268 asset files. The packaged JS was byte-for-byte equal to the generated 6,424,540-byte bundle. Source map checks included core controls, Home, the backend Kitchen and its store.
 
 APK SHA-256 is `3942560B88FC70E86175719AC67DA537BE379DEBB631A00B6E9AD1E8D6104B02`.
 
-## Remaining release checks
+## Initial checklist at 3410503 (superseded by the device matrix)
 
 1. Install on the registered Samsung. Stop Metro and cold-launch. Verify device connectivity to the configured development API, real Google selection, new-user registration and return, password proof, expiry and logout across accounts.
 2. Repeat all screens in both languages and themes, including status and navigation bars, cutout, keyboard, OS text scaling, rotation, scrolling, long Arabic labels, gestures, voice, photos, barcode, OCR, notifications, external intents and device pairing.
 3. Confirm destructive and write workflows in an approved test environment, across restarts and multiple memberships. The three support operations have no matching schema fields. No ticket service or storage migration was introduced. The More menu's existing availability gates remain in place. Direct access to a route does not demonstrate a paired device or an external service.
 4. Review remaining custom controls and inline copy, unknown units and uncommon catalogue entries. The Other storage interior and existing move action remain available. Manual stock entry only offers its existing supported locations. Screen coverage is broader than transaction coverage.
 
-## Evidence matrix
+## Browser evidence matrix at 3410503
 
 The local archive `artifacts/Remi-UI-screenshots.zip` includes an index.html viewer. Files are organized by before or after, starting language, starting appearance and viewport width. Selected main-screen PNGs are also linked below. Test identities use reserved .invalid addresses. Captures come from successive builds of this review, with updated list and Home images after the final layout changes. The old /add URL resolved to Home. The refresh-pending image shows a background refresh with retained data. The switch images use the starting locale in the folder name. A dash means no evidence for that combination. These are observations, not blanket passes.
 

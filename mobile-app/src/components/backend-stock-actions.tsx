@@ -1,9 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { router } from 'expo-router';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
+import { FormSheet } from '@/components/ui/form-sheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppText, Button, Card, Chip, ScreenDirectionProvider, uiStyles } from '@/components/ui/core';
+import { AppText, Button, Chip, uiStyles } from '@/components/ui/core';
 import { FieldGroup, FormField } from '@/components/ui/form-field';
 import type { InventoryReadItem } from '@/domain/backend-inventory-read-model';
 import { toMobileUnit } from '@/domain/inventory-enum-adapters';
@@ -22,53 +22,177 @@ import { spacing } from '@/theme/tokens';
 import { feedback } from '@/services/feedback';
 
 /** `compact` shows only Used and Thrown out side by side, for the kitchen shelves; `onDone` replaces the default return to Kitchen when food runs out. */
-export function BackendStockActions({ item, compact = false, onDone }: { item: InventoryReadItem; compact?: boolean; onDone?: (zero: boolean) => void }) {
+export function BackendStockActions({
+  item,
+  compact = false,
+  onDone,
+}: {
+  item: InventoryReadItem;
+  compact?: boolean;
+  onDone?: (zero: boolean) => void;
+}) {
   const { language } = useLanguage();
   const t = stockActionMessages[language];
   const { colors } = useRemyTheme();
   const { refreshStock, showUpdated } = useBackendKitchen();
-  const [store] = useState(() => new BackendStockActionsStore(getAuth(), AsyncStorage, item,
-    () => refreshStock(item.id), zero => { feedback.success(); showUpdated(); if (onDone) onDone(zero); else if (zero) router.replace('/kitchen'); }));
+  const [store] = useState(
+    () =>
+      new BackendStockActionsStore(
+        getAuth(),
+        AsyncStorage,
+        item,
+        () => refreshStock(item.id),
+        (zero) => {
+          feedback.success();
+          showUpdated();
+          if (onDone) onDone(zero);
+          else if (zero) router.replace('/kitchen');
+        },
+      ),
+  );
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
-  useEffect(() => { store.activate(); return () => store.dispose(); }, [store]);
-  const busy = state.saving, locked = busy || state.refreshPending;
+  useEffect(() => {
+    store.activate();
+    return () => store.dispose();
+  }, [store]);
+  const busy = state.saving,
+    locked = busy || state.refreshPending;
   const error = state.error as { code?: string; codes?: string[]; cause?: unknown } | null;
   const cause = (error?.cause ?? error) as typeof error;
   const codes = cause?.codes ?? [];
-  const message = isSignedOutError(cause) ? t.signedOut : error?.code === 'STALE_CONTEXT' ? t.stale
-    : error?.code === 'READ_ONLY' ? backendKitchenMessages[language].readOnly
-      : codes.some(code => ['UNIT_NOT_CONVERTIBLE', 'UNIT_CONVERSION_UNAVAILABLE'].includes(code)) ? t.unitMismatch
-        : codes.includes('INVALID_QUANTITY') ? t.conversionQuantity : codes.includes('FORBIDDEN') ? t.forbidden
-          : codes.includes('EMAIL_NOT_VERIFIED') ? t.verify : state.refreshPending ? t.refreshError : t.error;
+  const message = isSignedOutError(cause)
+    ? t.signedOut
+    : error?.code === 'STALE_CONTEXT'
+      ? t.stale
+      : error?.code === 'READ_ONLY'
+        ? backendKitchenMessages[language].readOnly
+        : codes.some((code) => ['UNIT_NOT_CONVERTIBLE', 'UNIT_CONVERSION_UNAVAILABLE'].includes(code))
+          ? t.unitMismatch
+          : codes.includes('INVALID_QUANTITY')
+            ? t.conversionQuantity
+            : codes.includes('FORBIDDEN')
+              ? t.forbidden
+              : codes.includes('EMAIL_NOT_VERIFIED')
+                ? t.verify
+                : state.refreshPending
+                  ? t.refreshError
+                  : t.error;
   const available = state.insufficient;
   const availableUnit = available ? toMobileUnit(available.unit) : null;
-  const unitLabel = available && availableUnit
-    ? availableUnit.supported ? homeUnitLabels[language][availableUnit.value] : backendUnitLabel({ ...item, unitId: null, backendUnit: available.unit }, language) : '';
-  return <>
-    {compact ? <View style={[uiStyles.row, { gap: spacing.sm }]}>{(['used', 'discard'] as const).map(action => <View key={action} style={uiStyles.grow}>
-      <Button label={t[action]} variant={action === 'used' ? 'primary' : 'secondary'} disabled={item.readOnly || locked} onPress={() => store.open(action, item)} /></View>)}</View>
-    : (['used', 'discard', 'fix', 'mistake'] as const).map(action => <View key={action} style={{ gap: spacing.xs }}>
-      <Button label={t[action]} variant={action === 'mistake' ? 'dangerText' : 'secondary'} disabled={item.readOnly || locked} onPress={() => store.open(action, item)} />
-      {(action === 'used' || action === 'discard') && <AppText variant="caption" muted>{t.fefo}</AppText>}
-    </View>)}
-    <ScreenDirectionProvider value={language === 'ar'}><Modal visible={state.action !== null} transparent animationType="fade" onRequestClose={store.cancel}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.overlay }}><Pressable disabled={locked} onPress={store.cancel} style={{ flex: 1 }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.lg }}>
-        <Pressable onPress={() => {}}><Card accessibilityViewIsModal style={{ maxWidth: 480, width: '100%', alignSelf: 'center', backgroundColor: colors.modalSurface, direction: language === 'ar' ? 'rtl' : 'ltr' }}>
-          <AppText variant="heading" accessibilityRole="header">{state.action === 'mistake' ? t.confirmTitle : state.action ? t[state.action] : ''}</AppText>
-          {state.action === 'mistake' ? <AppText>{t.confirmBody}</AppText> : <>
-            <FormField label={state.action === 'fix' ? t.total : t.amount} value={state.input} inputDirection="ltr" editable={!locked} keyboardType="decimal-pad" onChangeText={value => store.change('input', value)} error={state.validation ? state.action === 'fix' ? t.balance : t.quantity : undefined} />
-            {state.action === 'fix' ? <AppText>{backendUnitLabel(item, language)}</AppText> : <FieldGroup label={t.unit}><View style={uiStyles.wrap}>
-              {unitOptions.filter(unit => unit.id !== 'packs').map(unit => <Chip key={unit.id} label={homeUnitLabels[language][unit.id]} selected={state.unit === unit.id} disabled={locked} onPress={() => store.change('unit', unit.id)} />)}
-            </View></FieldGroup>}
-          </>}
-          {(state.action === 'used' || state.action === 'discard') && <AppText variant="caption" muted>{t.fefo}</AppText>}
-          {available && <AppText accessibilityRole="alert" dir={language === 'ar' ? 'rtl' : undefined} style={{ color: colors.errorText }}>{t.insufficient(language === 'ar' ? `${inventoryNumberLabel(displayInventoryQuantity(available.available), language)} ${unitLabel}` : `\u2066${displayInventoryQuantity(available.available)} ${unitLabel}\u2069`)}</AppText>}
-          {state.error !== null && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{message}</AppText>}
+  const unitLabel =
+    available && availableUnit
+      ? availableUnit.supported
+        ? homeUnitLabels[language][availableUnit.value]
+        : backendUnitLabel({ ...item, unitId: null, backendUnit: available.unit }, language)
+      : '';
+  return (
+    <>
+      {compact ? (
+        <View style={[uiStyles.row, { gap: spacing.sm }]}>
+          {(['used', 'discard'] as const).map((action) => (
+            <View key={action} style={uiStyles.grow}>
+              <Button
+                label={t[action]}
+                variant={action === 'used' ? 'primary' : 'secondary'}
+                disabled={item.readOnly || locked}
+                onPress={() => store.open(action, item)}
+              />
+            </View>
+          ))}
+        </View>
+      ) : (
+        (['used', 'discard', 'fix', 'mistake'] as const).map((action) => (
+          <View key={action} style={{ gap: spacing.xs }}>
+            <Button
+              label={t[action]}
+              variant={action === 'mistake' ? 'dangerText' : 'secondary'}
+              disabled={item.readOnly || locked}
+              onPress={() => store.open(action, item)}
+            />
+            {(action === 'used' || action === 'discard') && (
+              <AppText variant="caption" muted>
+                {t.fefo}
+              </AppText>
+            )}
+          </View>
+        ))
+      )}
+      {state.action && (
+        <FormSheet
+          title={state.action === 'mistake' ? t.confirmTitle : t[state.action]}
+          busy={locked}
+          onClose={store.cancel}
+          footer={
+            <Button
+              label={busy ? t.saving : state.refreshPending ? t.retry : state.action === 'mistake' ? t.confirm : t.save}
+              variant={state.action === 'mistake' && !state.refreshPending ? 'destructive' : 'primary'}
+              disabled={busy || item.readOnly}
+              onPress={() => {
+                void store.submit(state.action === 'mistake');
+              }}
+            />
+          }
+        >
+          {state.action === 'mistake' ? (
+            <AppText>{t.confirmBody}</AppText>
+          ) : (
+            <>
+              <FormField
+                label={state.action === 'fix' ? t.total : t.amount}
+                value={state.input}
+                inputDirection="ltr"
+                editable={!locked}
+                keyboardType="decimal-pad"
+                onChangeText={(value) => store.change('input', value)}
+                error={state.validation ? (state.action === 'fix' ? t.balance : t.quantity) : undefined}
+              />
+              {state.action === 'fix' ? (
+                <AppText>{backendUnitLabel(item, language)}</AppText>
+              ) : (
+                <FieldGroup label={t.unit}>
+                  <View style={uiStyles.wrap}>
+                    {unitOptions
+                      .filter((unit) => unit.id !== 'packs')
+                      .map((unit) => (
+                        <Chip
+                          key={unit.id}
+                          label={homeUnitLabels[language][unit.id]}
+                          selected={state.unit === unit.id}
+                          disabled={locked}
+                          onPress={() => store.change('unit', unit.id)}
+                        />
+                      ))}
+                  </View>
+                </FieldGroup>
+              )}
+            </>
+          )}
+          {(state.action === 'used' || state.action === 'discard') && (
+            <AppText variant="caption" muted>
+              {t.fefo}
+            </AppText>
+          )}
+          {available && (
+            <AppText
+              accessibilityRole="alert"
+              dir={language === 'ar' ? 'rtl' : undefined}
+              style={{ color: colors.errorText }}
+            >
+              {t.insufficient(
+                language === 'ar'
+                  ? `${inventoryNumberLabel(displayInventoryQuantity(available.available), language)} ${unitLabel}`
+                  : `\u2066${displayInventoryQuantity(available.available)} ${unitLabel}\u2069`,
+              )}
+            </AppText>
+          )}
+          {state.error !== null && (
+            <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>
+              {message}
+            </AppText>
+          )}
           {state.unchanged && <AppText accessibilityLiveRegion="polite">{t.unchanged}</AppText>}
-          <Button label={busy ? t.saving : state.refreshPending ? t.retry : state.action === 'mistake' ? t.confirm : t.save} variant={state.action === 'mistake' && !state.refreshPending ? 'destructive' : 'primary'} disabled={busy || item.readOnly} onPress={() => { void store.submit(state.action === 'mistake'); }} />
-          <Button label={t.cancel} variant="text" disabled={locked} onPress={store.cancel} />
-        </Card></Pressable>
-      </ScrollView></Pressable></SafeAreaView>
-    </Modal></ScreenDirectionProvider>
-  </>;
+        </FormSheet>
+      )}
+    </>
+  );
 }

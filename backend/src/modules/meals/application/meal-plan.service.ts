@@ -4,7 +4,7 @@ import { newId } from '@/shared/ids.js';
 import { TransactionRunner } from '@/platform/db/transaction-runner.js';
 
 export interface CreateMealPlanInput { name: string; startDate: string; endDate: string }
-export interface PlanMealInput { mealPlanId: string; recipeId: string; mealDate: string; mealType: string; servings: string }
+export interface PlanMealInput { plannedMealId?: string; mealPlanId: string; recipeId: string; mealDate: string; mealType: string; servings: string }
 
 @Injectable()
 export class MealPlanService {
@@ -21,7 +21,7 @@ export class MealPlanService {
 
   async planMeal(householdId: string, input: PlanMealInput) {
     validateDateRange(input.mealDate, input.mealDate);
-    if (!/^\d+(?:\.\d{1,3})?$/.test(input.servings) || Number(input.servings) <= 0) throw new DomainError('INVALID_SHARES', 'Servings must be positive.');
+    if (!/^\d+(?:\.\d{1,3})?$/.test(input.servings) || Number(input.servings) <= 0 || Number(input.servings) > 999.99) throw new DomainError('INVALID_SHARES', 'Servings must be between 0.01 and 999.99.');
     const id = newId();
     const savedId = await this.transactions.run(async (tx) => {
       const plan = await tx.$queryRaw<Array<{ id: string; startDate: string; endDate: string }>>`SELECT "id", "startDate"::text AS "startDate", "endDate"::text AS "endDate" FROM "MealPlan" WHERE "id" = ${input.mealPlanId}::uuid AND "householdId" = ${householdId}::uuid`;
@@ -29,10 +29,28 @@ export class MealPlanService {
       if (input.mealDate < plan[0].startDate || input.mealDate > plan[0].endDate) throw new DomainError('INVALID_DATE_RANGE', 'The meal must fall inside the selected plan.');
       const recipe = await tx.$queryRaw<Array<{ id: string }>>`SELECT "id" FROM "Recipe" WHERE "id" = ${input.recipeId}::uuid AND "archivedAt" IS NULL AND ("householdId" IS NULL OR "householdId" = ${householdId}::uuid)`;
       if (!recipe.length) throw new DomainError('RECIPE_NOT_FOUND', 'The selected recipe does not exist in this household.', 404);
-      const fingerprint = JSON.stringify([input.mealPlanId, input.recipeId, input.mealDate, input.mealType, input.servings]);
+      const fingerprint = JSON.stringify([input.mealPlanId, input.recipeId, input.mealDate, input.mealType]);
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${householdId}), hashtext(${fingerprint}))`;
-      const prior = await tx.$queryRaw<Array<{ id: string }>>`SELECT "id" FROM "PlannedMeal" WHERE "householdId" = ${householdId}::uuid AND "mealPlanId" = ${input.mealPlanId}::uuid AND "recipeId" = ${input.recipeId}::uuid AND "mealDate" = ${input.mealDate}::date AND "mealType" = ${input.mealType}::"MealType" AND "servings" = ${input.servings}::numeric LIMIT 1`;
-      if (prior.length) return prior[0].id;
+      const prior = await tx.$queryRaw<Array<{ id: string; servings: string }>>`SELECT "id", "servings"::text AS "servings" FROM "PlannedMeal" WHERE "householdId" = ${householdId}::uuid AND "mealPlanId" = ${input.mealPlanId}::uuid AND "recipeId" = ${input.recipeId}::uuid AND "mealDate" = ${input.mealDate}::date AND "mealType" = ${input.mealType}::"MealType" LIMIT 1`;
+      if (input.plannedMealId) {
+        if (prior.length && prior[0].id !== input.plannedMealId) {
+          throw new DomainError('DUPLICATE_MEAL', 'This meal is already planned.');
+        }
+        // Replace in place so a failed edit never removes the original assignment.
+        const rows = await tx.$executeRaw`UPDATE "PlannedMeal"
+          SET "recipeId" = ${input.recipeId}::uuid, "mealType" = ${input.mealType}::"MealType",
+              "servings" = ${input.servings}::numeric, "mealDate" = ${input.mealDate}::date
+          WHERE "id" = ${input.plannedMealId}::uuid AND "householdId" = ${householdId}::uuid
+            AND "mealPlanId" = ${input.mealPlanId}::uuid`;
+        if (!rows) throw new DomainError('PLANNED_MEAL_NOT_FOUND', 'The planned meal does not exist.', 404);
+        return input.plannedMealId;
+      }
+      if (prior.length) {
+        if (Number(prior[0].servings) !== Number(input.servings)) {
+          throw new DomainError('DUPLICATE_MEAL', 'Edit the existing meal to change its servings.');
+        }
+        return prior[0].id;
+      }
       await tx.$executeRaw`INSERT INTO "PlannedMeal" ("id", "mealPlanId", "householdId", "recipeId", "mealDate", "mealType", "servings") VALUES (${id}::uuid, ${input.mealPlanId}::uuid, ${householdId}::uuid, ${input.recipeId}::uuid, ${input.mealDate}::date, ${input.mealType}::"MealType", ${input.servings}::numeric)`;
     }, { householdId });
     return this.getPlannedMeal(householdId, savedId ?? id);
@@ -40,8 +58,7 @@ export class MealPlanService {
 
   async removePlannedMeal(householdId: string, id: string) {
     return this.transactions.run(async (tx) => {
-      await tx.$executeRaw`DELETE FROM "PlannedMeal" WHERE "id" = ${id}::uuid AND "householdId" = ${householdId}::uuid`;
-      return true;
+      return (await tx.$executeRaw`DELETE FROM "PlannedMeal" WHERE "id" = ${id}::uuid AND "householdId" = ${householdId}::uuid`) === 1;
     }, { householdId });
   }
 

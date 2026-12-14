@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Modal, Platform, Pressable, Switch, View } from 'react-native';
+import { Platform, Switch, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AppText, Button, Card } from '@/components/ui/core';
+import { SelectField } from '@/components/ui/form-sheet';
 import { FormField } from '@/components/ui/form-field';
 import { HelpLayout } from '@/components/help/help-ui';
 import { Icon } from '@/components/ui/icon';
@@ -50,7 +51,6 @@ function SupportForm() {
     },
   }[kind];
   const [category, setCategory] = useState('');
-  const [categoryOpen, setCategoryOpen] = useState(false);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [steps, setSteps] = useState('');
@@ -69,14 +69,6 @@ function SupportForm() {
       active.current = false;
     };
   }, []);
-  useEffect(() => {
-    if (!categoryOpen) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setCategoryOpen(false);
-      return true;
-    });
-    return () => sub.remove();
-  }, [categoryOpen]);
   const choose = async () => {
     setError('');
     try {
@@ -139,7 +131,6 @@ function SupportForm() {
       setBusy(false);
     }
   };
-  const categoryLabel = supportCategories[language].find((x) => x.id === category)?.label;
   return (
     <HelpLayout title={copy.title}>
       {reference ? (
@@ -184,31 +175,14 @@ function SupportForm() {
               </AppText>
             )}
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: categoryOpen }}
-            onPress={() => setCategoryOpen(true)}
-            style={{
-              minHeight: 50,
-              paddingHorizontal: spacing.md,
-              borderRadius: radii.md,
-              borderWidth: 1,
-              borderColor: colors.inputBorder,
-              backgroundColor: colors.inputSurface,
-              direction: ar ? 'rtl' : 'ltr',
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: spacing.sm,
-            }}
-          >
-            <View style={{ flex: 1 }}>
-              <AppText variant="caption" muted>
-                {kind === 'idea' ? t('Category (optional)', 'الفئة (اختياري)') : t('Category', 'الفئة')}
-              </AppText>
-              <AppText>{categoryLabel ?? t('Select a category', 'اختر فئة')}</AppText>
-            </View>
-            <Icon name="chevronDown" size={18} color={colors.textSubtle} />
-          </Pressable>
+          <SelectField
+            label={kind === 'idea' ? t('Category (optional)', 'الفئة (اختياري)') : t('Category', 'الفئة')}
+            placeholder={t('Select a category', 'اختر فئة')}
+            options={supportCategories[language]}
+            value={category}
+            disabled={busy}
+            onChange={setCategory}
+          />
           <FormField
             label={
               kind === 'problem'
@@ -269,7 +243,7 @@ function SupportForm() {
                 contentFit="contain"
               />
             )}
-            <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', gap: spacing.sm }}>
+            <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
               <Button
                 variant="text"
                 icon="photo"
@@ -310,7 +284,12 @@ function SupportForm() {
                   {t(`Share app version and platform (${Platform.OS}) only.`, 'مشاركة إصدار التطبيق والمنصة فقط.')}
                 </AppText>
               </View>
-              <Switch value={diagnostics} onValueChange={setDiagnostics} disabled={busy} />
+              <Switch
+                accessibilityLabel={t('Include diagnostic information', 'تضمين معلومات التشخيص')}
+                value={diagnostics}
+                onValueChange={setDiagnostics}
+                disabled={busy}
+              />
             </View>
           )}
           {error && (
@@ -327,68 +306,6 @@ function SupportForm() {
           />
         </>
       )}
-      <Modal visible={categoryOpen} transparent animationType="slide" onRequestClose={() => setCategoryOpen(false)}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('Close category picker', 'إغلاق اختيار الفئة')}
-          onPress={() => setCategoryOpen(false)}
-          style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay }}
-        >
-          <Pressable
-            onPress={(event) => event.stopPropagation()}
-            style={{
-              padding: spacing.lg,
-              paddingBottom: spacing.xxl,
-              borderTopStartRadius: radii.lg,
-              borderTopEndRadius: radii.lg,
-              backgroundColor: colors.modalSurface,
-              gap: spacing.sm,
-            }}
-          >
-            <View
-              style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border, alignSelf: 'center' }}
-            />
-            <AppText style={{ fontSize: 18, fontWeight: '600', textAlign: 'center' }}>
-              {t('Select a category', 'اختر فئة')}
-            </AppText>
-            {supportCategories[language].map((x) => (
-              <Pressable
-                key={x.id}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: category === x.id }}
-                onPress={() => {
-                  setCategory(x.id);
-                  setCategoryOpen(false);
-                }}
-                style={{
-                  minHeight: 48,
-                  direction: ar ? 'rtl' : 'ltr',
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: spacing.md,
-                }}
-              >
-                <View
-                  style={{
-                    width: 20,
-                    height: 20,
-                    borderRadius: 10,
-                    borderWidth: 2,
-                    borderColor: category === x.id ? colors.primary : colors.inputBorder,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {category === x.id && (
-                    <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary }} />
-                  )}
-                </View>
-                <AppText>{x.label}</AppText>
-              </Pressable>
-            ))}
-          </Pressable>
-        </Pressable>
-      </Modal>
     </HelpLayout>
   );
 }

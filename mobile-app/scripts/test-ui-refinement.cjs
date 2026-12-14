@@ -101,3 +101,40 @@ test('switching intake mode does not reuse dictation in a receipt or carry a pho
   assert.ok(key.includes('user?.id'));
   assert.ok(key.includes("mode === 'purchase'"));
 });
+
+test('planner keeps a Monday week through leap day, DST and New Year, rejects invalid deep links',()=>{
+  const {calendarWeek,validPlanDay}=require(src('domain/planner-week.ts'));
+  assert.equal(validPlanDay('2024-02-29'),true);
+  for(const value of ['2025-02-29','2026-04-31','2026-00-15',null, ['2026-04-01']])assert.equal(validPlanDay(value),false);
+  for(const day of ['2024-02-29','2026-04-24','2026-10-30','2027-01-01']){
+    const week=calendarWeek(day);
+    assert.equal(new Set(week).size,7);
+    assert.ok(week.includes(day));
+    for (const d of week)assert.deepEqual(calendarWeek(d),week);
+  }
+  assert.equal(calendarWeek('2027-01-01')[0],'2026-12-28');
+});
+
+test('planner distinguishes missing data from an empty week and scales complete per-serving estimates',()=>{
+  const {readWeek,plannedEnergy}=require(src('domain/planner-week.ts'));
+  assert.throws(()=>readWeek(null));
+  assert.deepEqual(readWeek([]),{meals:[],incomplete:false});
+  const meal={id:'a',recipeId:'r',recipeName:'Recipe',mealDate:'2026-12-14',mealType:'LUNCH',servings:'1.5'};
+  assert.equal(readWeek([null,{meals:[null,meal]}]).meals.length,1);
+  assert.equal(readWeek([{meals:[null,meal]}]).incomplete,true);
+  assert.equal(plannedEnergy([meal],[]),null);
+  const recipe={id:'r',nutrition:{countedIngredients:1,totalIngredients:2,calories:300}};
+  assert.equal(plannedEnergy([meal],[recipe]),null);
+  recipe.nutrition.countedIngredients=2;
+  assert.equal(plannedEnergy([meal],[recipe]),450);
+  assert.equal(plannedEnergy([{...meal,servings:'bad'}],[recipe]),null);
+});
+
+test('meal editor accepts the exact decimals from the shared stepper without rounding invalid portions',()=>{
+  const {planServings}=require(src('domain/planner-week.ts'));
+  const {addFoodQuantity}=require(src('services/backend-add-food.ts'));
+  for (const [input,expected] of [['3.25','3.25'],['٢','2'],['١٫٥','1.5'],['0.01','0.01'],['999.99','999.99'],['0.001',null],['1000',null]]) {
+    assert.equal(planServings(addFoodQuantity(input)),expected);
+  }
+  assert.equal(planServings(null),null);
+});
