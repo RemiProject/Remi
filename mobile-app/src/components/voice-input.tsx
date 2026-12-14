@@ -26,7 +26,9 @@ export function VoiceInput({ prompt, example, disabled, onResult }: { prompt: st
   const result = useRef(onResult);
   const [reason, setReason] = useState('');
   const android = Platform.OS === 'android';
+  const locale = useRef(speechLocale(language));
   useFocusEffect(useCallback(() => {
+    locale.current = speechLocale(language);
     setState('idle');
     const module = speech;
     if (!module) return;
@@ -69,8 +71,8 @@ export function VoiceInput({ prompt, example, disabled, onResult }: { prompt: st
         active.current = null; setState(allowed ? 'idle' : 'denied'); return;
       }
       active.current.phase = 'running'; setState('listening'); feedback.select();
-      if (android) await engine.start(speechLocale(language), id);
-      else await engine.start(speechLocale(language));
+      if (android) await engine.start(locale.current, id);
+      else await engine.start(locale.current);
     } catch {
       if (active.current?.id === id) { active.current = null; setState('failed'); }
     }

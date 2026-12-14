@@ -301,7 +301,8 @@ export function kindOf(row: string): Kind {
   if (PAYMENT.test(row)) return 'payment';
   if (FOOTER.test(row)) return 'footer';
   if (DISCOUNT.test(row) || /(?:^|\s)-\d+[.,]\d{2}\s*$|\d[.,]\d{2}-\s*$/.test(row)) return 'discount';
-  if (DEPARTMENT_ROW.test(row.replace(/[^\p{L}\s]/gu, '').trim())) return 'department';
+  // A priced "BREAD 10.00" is an item even when its name also labels a department.
+  if (!priced && DEPARTMENT_ROW.test(row.replace(/[^\p{L}\s]/gu, '').trim())) return 'department';
   if (!letters || /^\W*(?:[x×*@]|qty|kg|g|lb|ea|each|كجم|كغ|جم)\b/iu.test(row) || /^\s*\d/.test(row) && (QTY_AT.test(row) || WEIGHED.test(row) || MULTI_BUY.test(row)) && !LETTERS.test(cleanItemName(row.replace(MULTI_BUY, ' ')))) {
     if (QTY_AT.test(row) || WEIGHED.test(row) || MULTI_BUY.test(row)) return 'quantity';
     if (ONLY_MONEY.test(row)) return 'money';
