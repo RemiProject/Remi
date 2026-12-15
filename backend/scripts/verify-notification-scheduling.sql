@@ -2,7 +2,7 @@
 BEGIN;
 SET LOCAL plpgsql.check_asserts = on;
 DO $test$
-DECLARE
+DECLARE measure text; limit_value numeric; stock uuid;
  a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); h uuid:=gen_random_uuid();
  food uuid:=(SELECT id FROM "Food" WHERE "archivedAt" IS NULL LIMIT 1);
  item uuid:=gen_random_uuid(); plan uuid:=gen_random_uuid(); meal uuid:=gen_random_uuid();
@@ -58,6 +58,26 @@ BEGIN
  INSERT INTO "HydrationPreference"("userId","targetMl") VALUES(a,1000);
  INSERT INTO "HydrationRecord"(id,"userId","amountMl") VALUES(gen_random_uuid(),a,1000);
  ASSERT NOT EXISTS(SELECT FROM notification_candidates WHERE uid=a AND kind='HYDRATION_REMINDER');
+ -- Canonical thresholds with their exact compatible-unit equivalents.
+ UPDATE "NotificationSchedule" SET settings=cfg||'{"lowGrams":250,"lowKg":"0.25","lowMl":500,"lowLitres":"0.5"}' WHERE "userId"=a;
+ ASSERT notification_stock_limit('{"lowGrams":250}','LITER') IS NULL;
+ ASSERT notification_stock_limit('{"lowMl":500}','KILOGRAM') IS NULL;
+ ASSERT notification_stock_limit('{"lowPieces":1}','GRAM') IS NULL;
+ FOR measure,limit_value IN SELECT * FROM (VALUES ('GRAM',250),('KILOGRAM',0.25),('MILLILITER',500),('LITER',0.5)) v LOOP
+   stock:=gen_random_uuid();
+   INSERT INTO "InventoryItem"(id,"householdId","foodId",quantity,unit) VALUES(stock,h,food,limit_value*2,measure::"Unit");
+   ASSERT NOT EXISTS(SELECT FROM notification_candidates WHERE src=stock);
+   UPDATE "InventoryItem" SET quantity=limit_value WHERE id=stock;
+   PERFORM notification_expiry_generate(500);
+   PERFORM notification_expiry_generate(500);
+   ASSERT (SELECT count(*) FROM "Notification" WHERE "sourceId"=stock AND notification_visible(id))=1;
+   UPDATE "InventoryItem" SET quantity=limit_value*2 WHERE id=stock;
+   ASSERT NOT EXISTS(SELECT FROM "Notification" WHERE "sourceId"=stock AND notification_visible(id));
+   UPDATE "InventoryItem" SET quantity=limit_value/2 WHERE id=stock;
+   PERFORM notification_expiry_generate(500);
+   ASSERT (SELECT count(*) FROM "Notification" WHERE "sourceId"=stock)=2;
+ END LOOP;
+ UPDATE "NotificationSchedule" SET settings=cfg WHERE "userId"=a;
  INSERT INTO "MealPlan"(id,"householdId",name,"startDate","endDate") VALUES(plan,h,'QA',t::date,t::date+2);
  INSERT INTO "PlannedMeal"(id,"mealPlanId","householdId","recipeId","mealDate","mealType",servings)
  VALUES(meal,plan,h,(SELECT id FROM "Recipe" WHERE "householdId" IS NULL AND "archivedAt" IS NULL LIMIT 1),t::date,'BREAKFAST',1);
@@ -68,6 +88,21 @@ BEGIN
  ASSERT NOT notification_visible(first_id);
  PERFORM notification_expiry_generate(500);
  ASSERT (SELECT count(*) FROM "Notification" WHERE "userId"=a AND type='MEAL_REMINDER' AND notification_visible(id))=1;
+ INSERT INTO "Meal"(id,"householdId","userId","mealType","eatenAt",origin,name,"idempotencyKey","requestHash")
+ VALUES(gen_random_uuid(),h,a,'BREAKFAST',now(),'HOME','Unrelated',gen_random_uuid()::text,repeat('c',64));
+ ASSERT EXISTS(SELECT FROM notification_candidates WHERE src=meal);
+ UPDATE "PlannedMeal" SET "recipeId"=(SELECT id FROM "Recipe" WHERE id<>p."recipeId" AND "householdId" IS NULL AND "archivedAt" IS NULL LIMIT 1) FROM "PlannedMeal" p WHERE "PlannedMeal".id=meal AND p.id=meal;
+ PERFORM notification_expiry_generate(500);
+ SELECT id INTO STRICT first_id FROM "Notification" WHERE "sourceId"=meal AND notification_visible(id);
+ ASSERT EXISTS(SELECT FROM notification_plan(first_id) WHERE period='BREAKFAST');
+ UPDATE "PlannedMeal" SET "mealDate"=t::date+1 WHERE id=meal;
+ ASSERT NOT notification_visible(first_id);
+ UPDATE "PlannedMeal" SET "mealDate"=t::date WHERE id=meal;
+ PERFORM notification_expiry_generate(500);
+ SELECT id INTO STRICT first_id FROM "Notification" WHERE "sourceId"=meal AND notification_visible(id);
+ INSERT INTO "Meal"(id,"householdId","userId","mealType","eatenAt",origin,name,"idempotencyKey","requestHash","confirmedPlanRevision")
+ SELECT gen_random_uuid(),h,a,'BREAKFAST',now(),'HOME','Confirmed',gen_random_uuid()::text,repeat('d',64),"reminderRevision" FROM "PlannedMeal" WHERE id=meal;
+ ASSERT NOT notification_visible(first_id);
  DELETE FROM "PlannedMeal" WHERE id=meal;
  ASSERT NOT EXISTS(SELECT FROM notification_candidates WHERE uid=a AND kind='MEAL_REMINDER');
  INSERT INTO "ShoppingList"(id,"householdId",name,"requestHash","idempotencyKey") VALUES(list,h,'QA',repeat('a',64),list::text);

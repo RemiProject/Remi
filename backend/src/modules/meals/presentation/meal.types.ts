@@ -29,6 +29,8 @@ abstract class MealLogBaseInputType {
 
 @InputType()
 export class LogMealInputType extends MealLogBaseInputType {
+  @Field(() => ID,{nullable:true}) @IsOptional() @IsUUID() reminderId?: string;
+  @Field(() => ID,{nullable:true}) @IsOptional() @IsUUID() plannedRecipeId?: string;
   @Field(() => Boolean, { nullable: true, defaultValue: false }) @IsOptional() @IsBoolean() skipExpiredBatches?: boolean;
 }
 

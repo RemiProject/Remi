@@ -13,3 +13,10 @@ test('unsupported destinations return the inbox and never execute provider URLs'
  assert.equal(lib.target({type:'SHOPPING_REMINDER',sourceId:id}).params.focusList,id);
  assert.equal(lib.target({type:'EXPIRY_REVIEW',sourceId:id}).params.id,id);
 });
+
+test('current planned reminder opens explicit confirmation without logging a meal',()=>{
+ const recipeId='f94863b4-87b6-44d9-91f0-9a12206099ac';
+ assert.deepEqual(lib.target({type:'MEAL_REMINDER',id,recipeId,period:'DINNER',portions:'2'}),
+  {pathname:'/cooked-it',params:{id:recipeId,servings:'2',reminderId:id,period:'DINNER'}});
+ assert.equal(lib.target({type:'MEAL_REMINDER',id,recipeId}),'/plan');
+});

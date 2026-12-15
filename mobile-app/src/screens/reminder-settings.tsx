@@ -5,7 +5,7 @@ import { AppText, Button, Card, Chip } from '@/components/ui/core';
 import { kitchenRequest } from '@/services/kitchen-api';
 import { Feedback, useAction, useCopy } from './connected-ui';
 
-const defaults={"zone":"UTC","expiry":true,"household":true,"lowPieces":0,"meals":false,"breakfast":"08:00","lunch":"13:00","dinner":"18:00","snack":"16:00","other":"12:00","water":false,"waterStart":"09:00","waterEnd":"20:00","intervalMinutes":120,"shopping":false,"shoppingTime":"17:00","quietStart":"","quietEnd":""};
+const defaults={"zone":"UTC","expiry":true,"household":true,"lowPieces":0,"lowGrams":0,"lowMl":0,"meals":false,"breakfast":"08:00","lunch":"13:00","dinner":"18:00","snack":"16:00","other":"12:00","water":false,"waterStart":"09:00","waterEnd":"20:00","intervalMinutes":120,"shopping":false,"shoppingTime":"17:00","quietStart":"","quietEnd":""};
 export type Settings=typeof defaults;
 export const settingsFields=Object.keys(defaults).join(' ');
 export function ScheduleEditor({initial,reload}:{initial:Settings;reload:()=>Promise<void>}){
@@ -25,6 +25,8 @@ export function ScheduleEditor({initial,reload}:{initial:Settings;reload:()=>Pro
   {field('quietStart','Quiet from','بداية الهدوء')}{field('quietEnd','Quiet until','نهاية الهدوء')}
   {flag('expiry','Recorded dates','التواريخ المسجلة')}
   {field('lowPieces','Low stock per batch · pieces (0 = off)','حد المخزون لكل دفعة بالقطعة (صفر للتعطيل)')}
+  {field('lowGrams','Mass per batch · g (1000 g = 1 kg, 0 = off)','وزن الدفعة بالجرام (١٠٠٠ جرام = كيلو، صفر للتعطيل)')}
+  {field('lowMl','Volume per batch · ml (1000 ml = 1 L, 0 = off)','حجم الدفعة بالمللي (١٠٠٠ مللي = لتر، صفر للتعطيل)')}
   {flag('household','Household and purchases','الأسرة والمشتريات')}
   {flag('meals','Planned meals','الوجبات المخططة')}
   {form.meals && <>{field('breakfast','Breakfast','الفطار')}{field('lunch','Lunch','الغداء')}{field('dinner','Dinner','العشاء')}{field('snack','Snack','وجبة خفيفة')}{field('other','Other','أخرى')}</>}
@@ -33,6 +35,6 @@ export function ScheduleEditor({initial,reload}:{initial:Settings;reload:()=>Pro
   {flag('shopping','Active shopping lists','قوائم التسوق النشطة')}
   {form.shopping && field('shoppingTime','Daily at','يوميًا الساعة')}
   <Feedback message={action.message}/>
-  <Button disabled={action.busy} label={c('Save schedule','حفظ المواعيد')} onPress={()=>void action.run(()=>kitchenRequest('mutation Schedule($input:ReminderSettingsInput!){ saveReminderSettings(input:$input){zone} }',{input:{...form,zone:form.zone.trim(),lowPieces:Number(form.lowPieces),intervalMinutes:Number(form.intervalMinutes)}},false),c('Schedule saved','تم حفظ المواعيد'))}/>
+  <Button disabled={action.busy} label={c('Save schedule','حفظ المواعيد')} onPress={()=>void action.run(()=>kitchenRequest('mutation Schedule($input:ReminderSettingsInput!){ saveReminderSettings(input:$input){zone} }',{input:{...form,zone:form.zone.trim(),lowGrams:Number(form.lowGrams),lowMl:Number(form.lowMl),lowPieces:Number(form.lowPieces),intervalMinutes:Number(form.intervalMinutes)}},false),c('Schedule saved','تم حفظ المواعيد'))}/>
  </Card>;
 }

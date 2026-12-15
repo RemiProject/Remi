@@ -77,7 +77,7 @@ function Inbox(){
     {n.type.startsWith('EXPIRY') && <AppText>{n.estimated?copy('Estimated storage guidance only. Review the item.','تقدير لمدة التخزين فقط. راجع الصنف.'):copy('Check the recorded date against the package.','راجع التاريخ المسجل مع التاريخ على العبوة.')}</AppText>}
     <AppText muted variant="caption">{n.readAt?copy('Read','مقروء'):copy('● Unread','● غير مقروء')} · {new Date(n.createdAt).toLocaleString(language,{timeZone:data.reminderSettings.zone})}</AppText>
     <View style={uiStyles.wrap}>
-    <Button label={copy('Review','مراجعة')} variant="secondary" disabled={action.busy} onPress={()=>void action.run(async()=>{failed(false);try{await openNotice(n.id);}catch(e){failed(true);throw e;}})}/>
+    <Button label={n.type==='MEAL_REMINDER'?copy('Review planned meal','مراجعة الوجبة المخططة'):copy('Review','مراجعة')} variant="secondary" disabled={action.busy} onPress={()=>void action.run(async()=>{failed(false);try{await openNotice(n.id);}catch(e){failed(true);throw e;}})}/>
     {!n.readAt && <Button variant="text" label={copy('Mark read','تحديد كمقروء')} disabled={action.busy} onPress={()=>void action.run(()=>markOne(n.id))}/>}</View>
    </Card>)}
    {data.more && <Button variant="secondary" disabled={state.loading} label={copy('Show more','عرض المزيد')} onPress={()=>{pages.current++;void reload();}}/>}

@@ -633,6 +633,8 @@ input LogMealInputType {
   mealType: MealType!
   name: String
   origin: MealOrigin = HOME
+  plannedRecipeId: ID
+  reminderId: ID
   skipExpiredBatches: Boolean = false
 }
 
@@ -949,7 +951,10 @@ type NotificationItemType {
   householdId: String!
   id: String!
   inventoryItemId: String
+  period: String
+  portions: String
   readAt: DateTime
+  recipeId: String
   sourceId: String
   type: NotificationType!
 }
@@ -1588,6 +1593,8 @@ type ReminderSettings {
   expiry: Boolean!
   household: Boolean!
   intervalMinutes: Int!
+  lowGrams: Int!
+  lowMl: Int!
   lowPieces: Int!
   lunch: String!
   meals: Boolean!
@@ -1609,6 +1616,8 @@ input ReminderSettingsInput {
   expiry: Boolean!
   household: Boolean!
   intervalMinutes: Int!
+  lowGrams: Int! = 0
+  lowMl: Int! = 0
   lowPieces: Int!
   lunch: String!
   meals: Boolean!

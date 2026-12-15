@@ -1,3 +1,5 @@
+import { UnitConverter } from '@/modules/units/units.public.js';
+import { Unit } from '@/shared/food-unit.js';
 import type { ReminderSettings } from '@/modules/notifications/presentation/notification.types.js';
 import { Injectable } from '@nestjs/common';
 import { TransactionRunner } from '@/platform/db/transaction-runner.js';
@@ -16,12 +18,19 @@ export class NotificationService {
     return this.transactions.run(async tx => {
       const [row] = await tx.$queryRaw<{timezone:string; settings:ReminderSettings|null}[]>`
         SELECT u.timezone,s.settings FROM "User" u LEFT JOIN "NotificationSchedule" s ON s."userId"=u.id WHERE u.id=${userId}::uuid`;
-      return { ...{"zone":"UTC","expiry":true,"household":true,"lowPieces":0,"meals":false,"breakfast":"08:00","lunch":"13:00","dinner":"18:00","snack":"16:00","other":"12:00","water":false,"waterStart":"09:00","waterEnd":"20:00","intervalMinutes":120,"shopping":false,"shoppingTime":"17:00","quietStart":"","quietEnd":""}, zone: row.timezone, ...row.settings };
+      return { ...{"zone":"UTC","expiry":true,"household":true,"lowPieces":0,"lowGrams":0,"lowMl":0,"meals":false,"breakfast":"08:00","lunch":"13:00","dinner":"18:00","snack":"16:00","other":"12:00","water":false,"waterStart":"09:00","waterEnd":"20:00","intervalMinutes":120,"shopping":false,"shoppingTime":"17:00","quietStart":"","quietEnd":""}, zone: row.timezone, ...row.settings };
     }, {userId});
   }
 
   async saveSettings(userId: string, input: ReminderSettings) {
     const fail = () => new DomainError('INVALID_REMINDER', 'Check timezone, times, interval (30–720 minutes) and piece threshold (0–999).');
+    if ([input.lowGrams,input.lowMl].some(x=>!Number.isInteger(x)||x<0||x>999999)) throw fail();
+    const converter = new UnitConverter();
+    const normalized = {
+      ...input,
+      lowKg: input.lowGrams ? converter.convert(String(input.lowGrams),Unit.GRAM,Unit.KILOGRAM,{}) : '0',
+      lowLitres: input.lowMl ? converter.convert(String(input.lowMl),Unit.MILLILITER,Unit.LITER,{}) : '0',
+    };
     if (input.zone.length > 80 || !/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)*$/.test(input.zone)) throw fail();
     for (const t of [input.breakfast,input.lunch,input.dinner,input.snack,input.other,input.waterStart,input.waterEnd,input.shoppingTime]) {
       if (!validateTime(t)) throw fail();
@@ -33,7 +42,7 @@ export class NotificationService {
     return this.transactions.run(async tx => {
       const [zone] = await tx.$queryRaw<{name:string}[]>`SELECT name FROM pg_timezone_names WHERE name=${input.zone}`;
       if (!zone) throw fail();
-      await tx.$executeRaw`INSERT INTO "NotificationSchedule" ("userId",settings) VALUES (${userId}::uuid,${JSON.stringify(input)}::jsonb)
+      await tx.$executeRaw`INSERT INTO "NotificationSchedule" ("userId",settings) VALUES (${userId}::uuid,${JSON.stringify(normalized)}::jsonb)
         ON CONFLICT ("userId") DO UPDATE SET settings=excluded.settings,"updatedAt"=now()`;
       return input;
     }, {userId});
@@ -47,8 +56,8 @@ export class NotificationService {
   async find(userId:string,id:string,sessionId?:string) {
     if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) || !sessionId) return null;
     return this.transactions.run(async tx => {
-      const [row]=await tx.$queryRaw<NotificationRow[]>`SELECT id,"householdId",type::text AS type,"sourceId",estimated,"foodId","inventoryItemId","createdAt","readAt"
-        FROM "Notification" WHERE "userId"=${userId}::uuid AND id=${id}::uuid AND notification_visible(id)
+      const [row]=await tx.$queryRaw<NotificationRow[]>`SELECT id,"householdId",type::text AS type,plan.*,"sourceId",estimated,"foodId","inventoryItemId","createdAt","readAt"
+        FROM "Notification" n LEFT JOIN LATERAL notification_plan(n.id) plan ON true WHERE "userId"=${userId}::uuid AND id=${id}::uuid AND notification_visible(id)
         AND EXISTS(SELECT FROM "Session" WHERE id=${sessionId}::uuid AND "userId"=${userId}::uuid AND "revokedAt" IS NULL AND "expiresAt">now())`;
       return row ?? null;
     },{userId});

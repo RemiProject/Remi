@@ -10,6 +10,9 @@ registerEnumType(UserDevicePlatformEnum, { name: 'UserDevicePlatform' });
 
 @ObjectType()
 export class NotificationItemType {
+  @Field(() => String, {nullable:true}) recipeId?: string;
+  @Field(() => String, {nullable:true}) period?: string;
+  @Field(() => String, {nullable:true}) portions?: string;
   @Field() id!: string;
   @Field(() => String, { nullable: true }) sourceId!: string | null;
   @Field(() => Boolean, { nullable: true }) estimated!: boolean | null;
@@ -64,6 +67,8 @@ export class ReminderSettings {
   @IsString() @Field(() => String) zone!: string;
   @IsBoolean() @Field(() => Boolean) expiry!: boolean;
   @IsBoolean() @Field(() => Boolean) household!: boolean;
+  @IsInt() @Field(() => Int, {defaultValue:0}) lowGrams!: number;
+  @IsInt() @Field(() => Int, {defaultValue:0}) lowMl!: number;
   @IsInt() @Field(() => Int) lowPieces!: number;
   @IsBoolean() @Field(() => Boolean) meals!: boolean;
   @IsString() @Field(() => String) breakfast!: string;

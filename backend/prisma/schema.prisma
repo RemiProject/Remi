@@ -582,6 +582,7 @@ model RecipeStep {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model Meal {
+  confirmedPlanRevision String? @db.Uuid
   id              String          @id @db.Uuid
   householdId     String          @db.Uuid
   userId          String          @db.Uuid
@@ -647,6 +648,7 @@ model MealPlan {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model PlannedMeal {
+  reminderRevision String? @db.Uuid
   id          String   @id @db.Uuid
   mealPlanId  String   @db.Uuid
   householdId String   @db.Uuid
