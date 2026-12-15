@@ -10,7 +10,7 @@ import { getAuth } from '@/services/auth';
 import { kitchenRequest } from '@/services/kitchen-api';
 import { resolveActiveHousehold, getActiveHouseholdRevision } from '@/services/active-household-service';
 import { connectivity } from '@/services/connectivity';
-import { createChannels, enablePush, notificationsModule } from '@/services/push-registration';
+import { createChannels, enablePush, notificationsModule, rotatedToken } from '@/services/push-registration';
 import { inbox, noticeFields, notificationId, target, type Notice } from '@/services/notification-target';
 
 const changes=new Set<()=>void>();
@@ -80,7 +80,7 @@ export function useNotifications() {
       };
       const taps=api.addNotificationResponseReceivedListener(handle);
       const received=api.addNotificationReceivedListener(()=>void sync(true));
-      const tokens=api.addPushTokenListener(()=>{if(current()) void enablePush(false);});
+      const tokens=api.addPushTokenListener(token=>{if(current()) void rotatedToken(token.data).catch(()=>{});});
       cleanups.push(()=>taps.remove(),()=>received.remove(),()=>tokens.remove());
       const cold=api.getLastNotificationResponse();
       if(cold) handle(cold);

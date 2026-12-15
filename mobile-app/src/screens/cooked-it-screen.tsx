@@ -67,6 +67,7 @@ function ConfirmationSession({ id, requestedServings, reminderId, period }: { re
   const retry = () => { preparation.retry(); void kitchen.retry(); void recipes.loadDetail(id); };
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}><Screen rtl={rtl}>
     <PageHeader title={t.title} action={<Button label={t.cancel} variant="text" onPress={() => { if (!store?.getSnapshot().saving && !store?.getSnapshot().refreshPending) router.replace({ pathname: '/recipes/[id]', params: { id } }); }} />} />
+    {reminderId && detail?.recipe && <AppText variant="heading">{detail.recipe.name}</AppText>}
     {store ? <MealForm store={store} /> : failed || unavailable ? <Card>
       <AppText accessibilityRole="alert">{unavailable ? r.matchingUnavailable : r.error}</AppText><Button label={r.retry} onPress={retry} />
     </Card> : <AppText accessibilityLiveRegion="polite">{r.loading}</AppText>}
