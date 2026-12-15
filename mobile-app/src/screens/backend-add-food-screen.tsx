@@ -16,7 +16,9 @@ import { foodEntryMessages } from '@/i18n/food-entry';
 import { homeUnitLabels } from '@/i18n/home';
 import { inventoryMessages } from '@/i18n/inventory';
 import { getAuth } from '@/services/auth';
-import { BackendAddFoodStore, catalogChoiceName } from '@/services/backend-add-food';
+import { BackendAddFoodStore, catalogChoiceName, type StorageSuggester } from '@/services/backend-add-food';
+import { matchReceiptItems } from '@/services/receipt-api';
+import type { BackendStorageLocation } from '@/domain/backend-inventory';
 import { isSignedOutError } from '@/services/auth-validation';
 import { feedback } from '@/services/feedback';
 import { StudioHeader } from '@/components/add-studio/add-studio-ui';
@@ -41,7 +43,7 @@ function BackendAddFoodForm() {
   const { retry, showAdded } = useBackendKitchen();
   const { storage } = useLocalSearchParams<{ storage?: string }>();
   const [store] = useState(() => {
-    const form = new BackendAddFoodStore(getAuth(), AsyncStorage);
+    const form = new BackendAddFoodStore(getAuth(), AsyncStorage, undefined, suggestStorage);
     const location = storageOptions.find(option => option.id === storage);
     if (location) form.change('storage', location.id);
     return form;
@@ -116,7 +118,7 @@ function BackendAddFoodForm() {
         <FieldGroup label={f.quantity}>
           <View style={{ flexDirection: 'row', backgroundColor: colors.inputSurface, borderRadius: 14, borderWidth: 1, borderColor: errors.quantity ? colors.errorText : colors.inputBorder, alignItems: 'center' }}>
             {step(-1, '−', rtl ? 'إنقاص الكمية' : 'Decrease quantity')}
-            <TextInput accessibilityLabel={f.quantity} value={draft.quantity} editable={!saving} keyboardType="decimal-pad" onChangeText={value => store.change('quantity', value)} style={{ minWidth: 64, maxWidth: 132, minHeight: 48, includeFontPadding: true, direction: 'ltr', textAlign: 'center', color: palette.text, fontWeight: '700' }} />
+            <TextInput accessibilityLabel={f.quantity} value={draft.quantity} placeholder="0" placeholderTextColor={colors.placeholder} editable={!saving} keyboardType="decimal-pad" onChangeText={value => store.change('quantity', value)} style={{ minWidth: 64, maxWidth: 132, minHeight: 48, includeFontPadding: true, direction: 'ltr', textAlign: 'center', color: palette.text, fontWeight: '700' }} />
             {step(1, '+', rtl ? 'زيادة الكمية' : 'Increase quantity')}
           </View>
         </FieldGroup>
@@ -144,6 +146,7 @@ function BackendAddFoodForm() {
         </View>
       </FieldGroup>
 
+      {state.storageSource === 'suggested' && <AppText variant="caption" muted accessibilityLiveRegion="polite">{rtl ? 'مكان مقترح من إرشادات التخزين في ريمي. غيّره إن كنت تحفظه في مكان آخر.' : "Suggested from Remi's storage guidance. Change it if you keep it somewhere else."}</AppText>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {dateButton('purchaseDate', f.purchase)}
         {dateButton('expiryDay', f.expiration)}
@@ -172,6 +175,13 @@ function BackendAddFoodForm() {
     </Screen>
   </SafeAreaView>;
 }
+
+/** Catalogue guidance (shelf-life data, then food category) from the existing matcher, only for the exact selected food. */
+const suggestStorage: StorageSuggester = async food => {
+  const [match] = await matchReceiptItems([food.name]);
+  const option = [match?.food, ...(match?.alternatives ?? [])].find(candidate => candidate?.foodId === food.id);
+  return (option?.storageLocation as BackendStorageLocation | undefined) ?? null;
+};
 
 function StorageArt({ index }: { index: number }) {
   return <Svg width={36} height={36} viewBox="0 0 36 36">

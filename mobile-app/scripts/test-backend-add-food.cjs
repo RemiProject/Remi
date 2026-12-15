@@ -17,7 +17,7 @@ const success = { __typename: 'InventoryMutationSuccessType', replayed: false, e
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 
-function harness({ search, add, timezone = 'Africa/Cairo' } = {}) {
+function harness({ search, add, timezone = 'Africa/Cairo', suggest } = {}) {
   const calls = [], values = new Map();
   let revision = 1, keys = 0, householdId = 'home';
   const storage = { getItem: async key => values.get(key) ?? null, setItem: async (key, value) => { values.set(key, value); }, removeItem: async () => assert.fail('Must never remove inventory/selection') };
@@ -32,7 +32,7 @@ function harness({ search, add, timezone = 'Africa/Cairo' } = {}) {
       assert.fail(`Unexpected query ${query}`);
     },
   };
-  const store = new BackendAddFoodStore(auth, storage, () => `key-${++keys}`);
+  const store = new BackendAddFoodStore(auth, storage, () => `key-${++keys}`, suggest);
   return { store, auth, storage, calls, keys: () => keys, switchUser: () => { revision++; }, switchHousehold: () => { householdId = 'other'; }, mutations: () => calls.filter(call => call.query === addFoodOperations.add) };
 }
 function fill(store) {
@@ -271,6 +271,7 @@ function uiHarness({ language = 'en', signedIn = true, ...options } = {}) {
     if (id === '@/providers/language-provider') return { useLanguage: () => ({ language }) };
     if (id === '@/services/auth') return { getAuth: () => h.auth };
     if (id === '@/services/backend-add-food') return { BackendAddFoodStore: class { constructor() { return h.store; } }, catalogChoiceName };
+    if (id === '@/services/receipt-api') return { matchReceiptItems: async () => [] };
     if (id.startsWith('@/')) return require(`../src/${id.slice(2)}.ts`);
     return require(id);
   }, exported);
@@ -291,6 +292,9 @@ test('English/Arabic form exposes supported units and storage, and guards signed
     assert.deepEqual(choices.map(node => node.props.label), require('../src/domain/inventory.ts').unitOptions.filter(unit => unit.id !== 'packs').map(unit => homeUnitLabels[language][unit.id]));
     assert.equal(h.nodes(tree, 'Pressable').filter(node => node.props.accessibilityRole === 'radio').length, 4);
     assert.equal(h.nodes(tree, 'FormField').length, 0);
+    const quantity = h.nodes(tree, 'TextInput').find(node => node.props.accessibilityLabel === f.quantity);
+    assert.equal(quantity.props.value, '', 'no quantity is invented');
+    assert.equal(quantity.props.placeholder, '0', 'an empty quantity still reads as an amount box, not a blank gap');
     h.nodes(tree, 'TextInput').find(node => node.props.accessibilityLabel === f.quantity).props.onChangeText('١,٢٥');
     assert.equal(h.store.getSnapshot().draft.quantity, '١,٢٥');
     h.signedOut();
@@ -372,4 +376,53 @@ test('effect cleanup/restart remains usable under React strict effects; disposal
   h.store.change('search', 'tomato'); const searching = h.store.search(); h.store.dispose();
   late.resolve({ foods: { nodes: [food], hasNextPage: false, endCursor: null } }); await searching;
   assert.deepEqual(h.store.getSnapshot().results, []);
+});
+
+test('storage follows catalogue guidance for the selected food only until the person picks a place', async () => {
+  const answers = new Map([[food.id, deferred()], ['catalog-rice', deferred()]]);
+  const asked = [];
+  const h = harness({ suggest: async choice => { asked.push(choice.id); return answers.get(choice.id).promise; } });
+  assert.equal(h.store.getSnapshot().storageSource, 'default');
+  h.store.change('search', 'tomato'); h.store.select(food);
+  answers.get(food.id).resolve('PANTRY'); await tick();
+  assert.equal(h.store.getSnapshot().draft.storage, 'pantry', 'shelf-life guidance replaces the fridge default');
+  assert.equal(h.store.getSnapshot().storageSource, 'suggested');
+  // A late answer for a food that is no longer selected never moves the choice.
+  const rice = { ...food, id: 'catalog-rice', name: 'rice' };
+  h.store.change('search', 'rice'); h.store.select(rice);
+  h.store.change('search', 'tomato'); h.store.select(food);
+  answers.get('catalog-rice').resolve('FREEZER'); await tick();
+  assert.notEqual(h.store.getSnapshot().draft.storage, 'freezer');
+  // Once the person picks, guidance is never applied again.
+  h.store.change('storage', 'counter');
+  answers.set(food.id, deferred()); h.store.change('search', 'tomato'); h.store.select(food);
+  answers.get(food.id).resolve('FRIDGE'); await tick();
+  assert.equal(h.store.getSnapshot().draft.storage, 'counter');
+  assert.equal(h.store.getSnapshot().storageSource, 'chosen');
+  assert.deepEqual(asked, [food.id, 'catalog-rice', food.id]);
+});
+
+test('missing, failed or late storage guidance keeps the existing choice and never invents one', async () => {
+  for (const outcome of [null, new Error('offline')]) {
+    const h = harness({ suggest: async () => { if (outcome instanceof Error) throw outcome; return outcome; } });
+    fill(h.store); await tick();
+    assert.equal(h.store.getSnapshot().draft.storage, 'refrigerator');
+    assert.equal(h.store.getSnapshot().storageSource, 'default');
+  }
+  const late = deferred(), h = harness({ suggest: () => late.promise });
+  fill(h.store); h.switchUser(); late.resolve('FREEZER'); await tick();
+  assert.equal(h.store.getSnapshot().draft.storage, 'refrigerator', 'a different account never receives the previous suggestion');
+  const placed = harness({ suggest: async () => 'FREEZER' });
+  placed.store.change('storage', 'pantry'); // arriving from a Kitchen place counts as the person's choice
+  fill(placed.store); await tick();
+  assert.equal(placed.store.getSnapshot().draft.storage, 'pantry');
+});
+
+test('a successful save resets storage to an unsuggested default for the next item', async () => {
+  const h = harness({ suggest: async () => 'PANTRY' });
+  fill(h.store); h.store.change('unit', 'kg'); await tick();
+  assert.equal(h.store.getSnapshot().storageSource, 'suggested');
+  assert.equal(await h.store.submit(), true);
+  assert.equal(h.mutations()[0].variables.input.storageLocation, 'PANTRY');
+  assert.equal(h.store.getSnapshot().storageSource, 'default');
 });

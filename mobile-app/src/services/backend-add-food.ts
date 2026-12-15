@@ -1,6 +1,6 @@
-import type { BackendAddStockInput, BackendAddStockResult, BackendUnit } from '../domain/backend-inventory';
+import type { BackendAddStockInput, BackendAddStockResult, BackendStorageLocation, BackendUnit } from '../domain/backend-inventory';
 import { formatDecimal, parseDecimal } from '../domain/inventory-decimal';
-import { toBackendStorage, toBackendUnit, toMobileUnit } from '../domain/inventory-enum-adapters';
+import { toBackendStorage, toBackendUnit, toMobileStorage, toMobileUnit } from '../domain/inventory-enum-adapters';
 import { inventoryEndOfDay } from '../domain/inventory-day';
 import { isCalendarDate, type StorageId, type UnitId } from '../domain/inventory';
 import { getActiveHouseholdRevision, resolveActiveHousehold, type ActiveHouseholdStorage } from './active-household-service';
@@ -39,8 +39,12 @@ export interface AddFoodDraft {
 }
 export type AddFoodErrors = Partial<Record<'food' | 'quantity' | 'unit' | 'storage' | 'purchaseDate' | 'expiryDay', 'required' | 'quantity' | 'date' | 'dateOrder'>>;
 const emptyDraft = (): AddFoodDraft => ({ search: '', food: null, quantity: '', unit: '', storage: 'refrigerator', purchaseDate: '', expiryDay: '' });
+/** Where the storage choice came from: the form default, Remi's catalogue guidance, or the person. */
+export type StorageSource = 'default' | 'suggested' | 'chosen';
+/** Catalogue guidance for one food; null when there is none. Never invents a location. */
+export type StorageSuggester = (food: CatalogChoice) => Promise<BackendStorageLocation | null>;
 interface Snapshot {
-  draft: AddFoodDraft; results: CatalogChoice[]; cursor: string | null;
+  draft: AddFoodDraft; storageSource: StorageSource; results: CatalogChoice[]; cursor: string | null;
   searchStatus: 'idle' | 'loading' | 'ready' | 'error';
   saving: boolean; errors: AddFoodErrors; error: unknown | null;
 }
@@ -51,14 +55,15 @@ function newKey() {
 
 /** In-memory draft and retry envelope. Never reads or writes local inventory. */
 export class BackendAddFoodStore {
-  private snapshot: Snapshot = { draft: emptyDraft(), results: [], cursor: null, searchStatus: 'idle', saving: false, errors: {}, error: null };
+  private snapshot: Snapshot = { draft: emptyDraft(), storageSource: 'default', results: [], cursor: null, searchStatus: 'idle', saving: false, errors: {}, error: null };
   private listeners = new Set<() => void>();
   private searchVersion = 0;
   private timer?: ReturnType<typeof setTimeout>;
   private disposed = false;
   private readonly identity: number;
+  private suggestion = 0;
   private pending?: { input: Readonly<BackendAddStockInput>; householdId: string; timezone: string; householdRevision: number };
-  constructor(private readonly auth: Auth, private readonly storage: ActiveHouseholdStorage, private readonly key = newKey) {
+  constructor(private readonly auth: Auth, private readonly storage: ActiveHouseholdStorage, private readonly key = newKey, private readonly suggestStorage?: StorageSuggester) {
     this.identity = auth.getIdentityRevision();
   }
   getSnapshot = () => this.snapshot;
@@ -71,7 +76,7 @@ export class BackendAddFoodStore {
     if (this.disposed || this.identity !== this.auth.getIdentityRevision()) throw new Error('Your account changed. Reopen Add food.');
   };
   activate = () => { this.disposed = false; };
-  dispose = () => { this.disposed = true; clearTimeout(this.timer); this.searchVersion++; };
+  dispose = () => { this.disposed = true; clearTimeout(this.timer); this.searchVersion++; this.suggestion++; };
   change = (field: Exclude<keyof AddFoodDraft, 'food'>, value: string) => {
     if (this.snapshot.saving || this.snapshot.draft[field] === value) return;
     this.pending = undefined;
@@ -81,7 +86,7 @@ export class BackendAddFoodStore {
       clearTimeout(this.timer); this.searchVersion++;
       this.publish({ draft, results: [], cursor: null, searchStatus: value.trim() ? 'loading' : 'idle', errors: {}, error: null });
       if (value.trim()) this.timer = setTimeout(() => { void this.search(); }, 300);
-    } else this.publish({ draft, errors: {}, error: null });
+    } else this.publish({ draft, errors: {}, error: null, ...(field === 'storage' ? { storageSource: 'chosen' as const } : {}) });
   };
   select = (food: CatalogChoice) => {
     if (this.snapshot.saving) return;
@@ -89,6 +94,21 @@ export class BackendAddFoodStore {
     clearTimeout(this.timer); this.searchVersion++; this.pending = undefined;
     const unit = toMobileUnit(food.defaultUnit);
     this.publish({ draft: { ...this.snapshot.draft, food, unit: unit.supported ? unit.value : '' }, results: [], cursor: null, searchStatus: 'idle', errors: {}, error: null });
+    void this.suggest(food);
+  };
+  /** Applies catalogue storage guidance only while the person has not picked a place and the same food is still selected. */
+  private suggest = async (food: CatalogChoice) => {
+    if (!this.suggestStorage || this.snapshot.storageSource === 'chosen') return;
+    const version = ++this.suggestion;
+    let location: BackendStorageLocation | null = null;
+    try { location = await this.suggestStorage(food); } catch { return; }
+    if (this.disposed || version !== this.suggestion || this.identity !== this.auth.getIdentityRevision()) return;
+    const { draft, storageSource, saving } = this.getSnapshot();
+    if (saving || storageSource === 'chosen' || draft.food?.id !== food.id || !location) return;
+    const mobile = toMobileStorage(location);
+    if (!mobile.supported) return;
+    this.pending = undefined;
+    this.publish({ draft: { ...draft, storage: mobile.value }, storageSource: 'suggested' });
   };
   search = async (more = false) => {
     clearTimeout(this.timer);
@@ -153,7 +173,8 @@ export class BackendAddFoodStore {
       if (data.addStock?.__typename !== 'InventoryMutationSuccessType') throw new Error('The backend did not confirm the addition.');
       this.pending = undefined;
       clearTimeout(this.timer); this.searchVersion++;
-      this.publish({ draft: emptyDraft(), results: [], cursor: null, searchStatus: 'idle', errors: {} });
+      this.suggestion++;
+      this.publish({ draft: emptyDraft(), storageSource: 'default', results: [], cursor: null, searchStatus: 'idle', errors: {} });
       return true;
     } catch (error) {
       if (!this.disposed) this.publish({ error });

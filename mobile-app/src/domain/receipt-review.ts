@@ -85,3 +85,11 @@ export function submission(lines: readonly ReviewLine[]) {
     missing: chosen.filter(line => !amountValid(line.amount)).map(line => line.key),
   };
 }
+
+/** What a failed confirmation means for the next attempt.
+ * `unknown`: no server answer (network, timeout), so the receipt may already be stored and the next attempt must resend
+ * the identical key and items. `rejected`: the server answered with an error, nothing was stored, and edits may continue. */
+export function receiptFailureOutcome(error: unknown): 'unknown' | 'rejected' {
+  const e = error as { codes?: readonly string[]; status?: number } | null;
+  return (e?.codes?.length ?? 0) > 0 || (typeof e?.status === 'number' && e.status >= 400 && e.status < 500) ? 'rejected' : 'unknown';
+}

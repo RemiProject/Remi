@@ -34,6 +34,8 @@ export const authOperations = {
   deleteAccount: 'mutation DeleteAccount($input: DeleteAccountInput!) { deleteAccount(input: $input) }',
 } as const;
 
+export type DeleteAccountProof = { password: string } | { challenge: string; idToken: string };
+
 export class AuthError extends Error {
   constructor(readonly code: 'NO_SESSION' | 'STORAGE' | 'INVALID_RESPONSE', message: string) {
     super(message);
@@ -325,9 +327,11 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
         }
       });
     },
-    deleteAccount(password: string): Promise<void> {
+    /** Fresh proof only: a current password, or an unchanged deletion challenge with a fresh Google ID token. Never stored or retried. */
+    deleteAccount(proof: DeleteAccountProof): Promise<void> {
       return serial(async () => {
-        const result = await client.graphql<{ deleteAccount: boolean }>(authOperations.deleteAccount, { input: { password } }, await validSession());
+        const input = 'password' in proof ? { password: proof.password } : { challenge: proof.challenge, idToken: proof.idToken };
+        const result = await client.graphql<{ deleteAccount: boolean }>(authOperations.deleteAccount, { input }, await validSession());
         if (result.deleteAccount !== true) throw new AuthError('INVALID_RESPONSE', 'Deletion was not confirmed by the server.');
         // The server has revoked every session; only the local copy is left.
         await clear();

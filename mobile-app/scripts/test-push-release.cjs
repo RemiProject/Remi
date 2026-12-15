@@ -1,0 +1,54 @@
+const fs = require('node:fs');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const ts = require('typescript');
+
+function loadPush({ executionEnvironment = 'standalone', notifications }) {
+  const code = ts.transpileModule(fs.readFileSync('src/services/push-registration.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const exports = {}, registered = [];
+  const fake = id => {
+    if (id === 'expo-constants') return { __esModule: true, default: { executionEnvironment, appOwnership: null, expoConfig: { version: '4.0.0' } } };
+    if (id === 'react-native') return { Platform: { OS: 'android' } };
+    if (id === './auth') return { getAuth: () => ({ authenticatedGraphql: async (_query, variables) => { registered.push(variables.pushToken); } }) };
+    if (id === 'expo-notifications') return notifications;
+    throw new Error(`unexpected ${id}`);
+  };
+  new Function('require', 'exports', code)(fake, exports);
+  return { ...exports, registered };
+}
+function device() {
+  let token = 1; const events = [];
+  return {
+    events,
+    setNotificationHandler() {},
+    getPermissionsAsync: async () => ({ granted: true, canAskAgain: true }),
+    getDevicePushTokenAsync: async () => { events.push(`token-${token}`); return { data: `fcm-token-${token}` }; },
+    unregisterForNotificationsAsync: async () => { events.push('delete'); token++; },
+  };
+}
+
+test('leaving an account deletes the device token so the next account gets a fresh one', async () => {
+  const notifications = device(), push = loadPush({ notifications });
+  assert.equal(await push.enablePush(false), 'on');
+  await push.releasePush();
+  assert.equal(await push.enablePush(false), 'on');
+  assert.deepEqual(push.registered, ['fcm-token-1', 'fcm-token-2'], 'the second account never reuses the first account\'s token');
+  assert.deepEqual(notifications.events, ['token-1', 'delete', 'token-2']);
+});
+
+test('release is best effort and never touches push in Expo Go', async () => {
+  const failing = { ...device(), unregisterForNotificationsAsync: async () => { throw new Error('offline'); } };
+  await assert.doesNotReject(loadPush({ notifications: failing }).releasePush());
+  const expoGo = device();
+  await loadPush({ executionEnvironment: 'storeClient', notifications: expoGo }).releasePush();
+  assert.deepEqual(expoGo.events, []);
+});
+
+test('the auth provider releases the old token before registering the next account', () => {
+  const source = fs.readFileSync('src/providers/auth-provider.tsx', 'utf8');
+  const effect = source.slice(source.indexOf('const signedIn = useRef'), source.indexOf('return <Context.Provider'));
+  const release = effect.indexOf('await push.releasePush()'), enable = effect.indexOf('await push.enablePush(false)');
+  assert.ok(release > 0 && enable > release, 'release is awaited before enable');
+  assert.match(effect, /offlineCache\.clear\(previous\)/, 'only the previous account\'s offline copies are cleared on a switch');
+  assert.match(effect, /signedIn\.current === userId/, 'a stale effect never registers for an account that already left');
+});
