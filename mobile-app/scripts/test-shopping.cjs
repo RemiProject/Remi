@@ -3,7 +3,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const ts = require('typescript');
 require.extensions['.ts'] = (module, filename) => module._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, filename);
-const { ShoppingStore, SHOPPING_KEY } = require('../src/repositories/shopping-store.ts');
+const { ShoppingStore: AccountShoppingStore, SHOPPING_KEY: LEGACY_SHOPPING_KEY, shoppingKey } = require('../src/repositories/shopping-store.ts');
+// Existing behaviour is exercised for one signed-in account; the per-account rules have their own tests below.
+const SHOPPING_KEY = shoppingKey('test-user');
+class ShoppingStore extends AccountShoppingStore { constructor(storage) { super(storage); void this.setOwner('test-user'); } }
 const { validateShopping, shoppingView, validShoppingItem } = require('../src/domain/shopping.ts');
 const { shoppingMessages } = require('../src/i18n/shopping.ts');
 function storage() { const data = new Map([['remi.cookbook.inventory', 'inventory'], ['remi.cookbook.meal-planner', 'plans']]); return { data, writes: 0, fail: false, readFail: false, async getItem(key) { if (this.readFail) throw new Error('read'); return data.get(key) ?? null; }, async setItem(key, value) { if (this.fail) throw new Error('write'); this.writes++; data.set(key, value); } }; }
@@ -66,4 +69,47 @@ test('quick shopping lines save atomically, deduplicate pending items and surviv
   assert.throws(() => store.addLines('\n  '));
   memory.fail = false; await store.addLines('Bread\nRice');
   assert.equal(store.getSnapshot().items.filter(item => item.name === 'Bread').length, 1);
+});
+
+test('the private Quick List is per account: another account on the phone never sees or receives it', async () => {
+  const data = new Map(), gates = [];
+  const memory = { getItem: async key => data.get(key) ?? null, setItem: async (key, value) => { data.set(key, value); }, removeItem: async key => { data.delete(key); } };
+  const store = new AccountShoppingStore(memory);
+  await store.hydrate();
+  assert.equal(store.getSnapshot().status, 'loading', 'nothing is read before the signed-in account is known');
+  await store.setOwner('user-a');
+  await store.save({ name: 'Milk' });
+  await store.setOwner('user-b');
+  assert.deepEqual(store.getSnapshot().items, [], 'account B starts with its own empty list');
+  await store.save({ name: 'Eggs' });
+  await store.setOwner('user-a');
+  assert.deepEqual(store.getSnapshot().items.map(item => item.name), ['Milk']);
+  await store.setOwner(null);
+  assert.deepEqual(store.getSnapshot().items, [], 'signed out sees neither list');
+  assert.deepEqual([...data.keys()].sort(), [shoppingKey('user-a'), shoppingKey('user-b')]);
+  // A write queued for A while the phone switches to B never lands in B's list.
+  await store.setOwner('user-a');
+  memory.setItem = (key, value) => new Promise(resolve => gates.push(() => { data.set(key, value); resolve(); }));
+  const first = store.save({ name: 'Bread' }), second = store.save({ name: 'Rice' });
+  await new Promise(resolve => setImmediate(resolve));
+  const switching = store.setOwner('user-b');
+  gates.shift()(); await first;
+  await assert.rejects(second, /Account changed/);
+  memory.setItem = async (key, value) => { data.set(key, value); };
+  await switching;
+  assert.deepEqual(JSON.parse(data.get(shoppingKey('user-b'))).items.map(item => item.name), ['Eggs']);
+  assert.deepEqual(store.getSnapshot().items.map(item => item.name), ['Eggs']);
+});
+
+test('the old installation-wide Quick List moves once to the first account and is then removed', async () => {
+  const data = new Map([[LEGACY_SHOPPING_KEY, JSON.stringify({ version: 1, items: [] })]]);
+  const memory = { getItem: async key => data.get(key) ?? null, setItem: async (key, value) => { data.set(key, value); }, removeItem: async key => { data.delete(key); } };
+  const store = new AccountShoppingStore(memory);
+  await store.setOwner(null);
+  assert.ok(data.has(LEGACY_SHOPPING_KEY), 'signed out never claims the old list');
+  await store.setOwner('user-a');
+  assert.equal(data.has(LEGACY_SHOPPING_KEY), false);
+  assert.ok(data.has(shoppingKey('user-a')));
+  await store.setOwner('user-b');
+  assert.equal(data.has(shoppingKey('user-b')), false, 'a second account never inherits it');
 });
