@@ -21,13 +21,20 @@ export class NotificationProviderUnavailableError extends Error {
 export class UnregisteredPushTokenError extends Error {}
 
 const copy: Record<string, { en: string; ar: string }> = {
-  EXPIRY_SOON: { en: 'An item is nearing its expiry date.', ar: 'يوجد صنف يقترب موعد انتهاء صلاحيته.' },
+  EXPIRY_SOON: { en: 'Review a recorded date in your kitchen.', ar: 'راجع التاريخ المسجل لأحد أصناف مطبخك.' },
   LOW_STOCK: { en: 'An item in your kitchen is running low.', ar: 'أحد أصناف مطبخك أوشك على النفاد.' },
   RECOMMENDATION_READY: { en: 'A new kitchen recommendation is ready.', ar: 'هناك توصية جديدة لمطبخك.' },
   SAFETY_REVIEW: { en: 'A kitchen item needs a safety review.', ar: 'يوجد صنف يحتاج إلى مراجعة السلامة.' },
   PURCHASE_RECEIVED: { en: 'A purchase was added to your kitchen.', ar: 'تمت إضافة مشتريات إلى مطبخك.' },
   MEMBER_CHANGED: { en: 'Your household membership changed.', ar: 'حدث تغيير في أعضاء المنزل.' },
 };
+
+export function androidChannel(kind:string) {
+  if (kind==='ACCOUNT_SECURITY') return 'account';
+  if (['MEAL_REMINDER','HYDRATION_REMINDER'].includes(kind)) return 'reminders';
+  if (['HOUSEHOLD_INVITE','SHOPPING_REMINDER','MEMBER_CHANGED','PURCHASE_RECEIVED'].includes(kind)) return 'household';
+  return 'kitchen';
+}
 
 const pushCopy = { en: 'Remi', ar: 'ريمي' };
 
@@ -38,7 +45,7 @@ export class EmailDeliveryChannel implements DeliveryChannel {
   async send(delivery: NotificationDeliveryInput): Promise<void> {
     if (!this.mail.isConfigured) throw new NotificationProviderUnavailableError('smtp_not_configured');
     const language = delivery.language === 'ar' ? 'ar' : 'en';
-    const message = copy[delivery.notificationType] ?? copy.RECOMMENDATION_READY;
+    const message = copy[delivery.notificationType] ?? {en:'Open Remi to review a new update.',ar:'افتح ريمي لمراجعة تحديث جديد.'};
     await this.mail.send({ to: delivery.email, template: 'notification', lang: language, vars: { message: message[language] } });
   }
 }
@@ -65,6 +72,7 @@ export class PushDeliveryChannel implements DeliveryChannel {
       body: JSON.stringify({ message: {
         token: delivery.pushToken,
         notification: { title: message[language], body: language === 'ar' ? 'افتح التطبيق لعرض التفاصيل.' : 'Open the app to view details.' },
+        android: { ttl: '300s', notification: { channel_id: androidChannel(delivery.notificationType), tag: delivery.notificationId, visibility: 'PRIVATE' } },
         data: { notificationId: delivery.notificationId, householdId: delivery.householdId },
       } }),
       signal: AbortSignal.timeout(10_000),

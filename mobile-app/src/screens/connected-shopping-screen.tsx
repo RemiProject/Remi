@@ -46,7 +46,7 @@ export function ConnectedShoppingScreen() {
   return <ShoppingContent key={identity} />;
 }
 function ShoppingContent() {
-  const { add } = useLocalSearchParams<{ add?: string }>();
+  const { add, focusList } = useLocalSearchParams<{ add?: string; focusList?: string }>();
   const { language } = useLanguage();
   const copy = useCopy();
   const { colors } = useRemyTheme();
@@ -65,7 +65,7 @@ function ShoppingContent() {
   const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null);
   const [searched, setSearched] = useState(false);
   const [unit, setUnit] = useState<Unit>('GRAM');
-  const [listId, setListId] = useState('');
+  const [listId, setListId] = useState(focusList ?? '');
   const [searchError, setSearchError] = useState(false);
   const [attempt, retry] = useState(0);
   const nameOf = (item: CatalogFood) => catalogChoiceName({ ...item, aliases: item.aliases ?? [] }, language);
@@ -105,7 +105,7 @@ function ShoppingContent() {
     setEditingItem(null);
     setQuantity('1');
   };
-  const active = (state.data ?? []).filter((list) => list.status === 'ACTIVE');
+  const active = (state.data ?? []).filter((list) => list.status === 'ACTIVE').sort((a,b) => Number(b.id===focusList)-Number(a.id===focusList));
   const kitchen = useBackendKitchen();
   const [view, setView] = useState<'list' | 'aisle'>('list');
   const [aisles, setAisles] = useState<Map<string, string>>(new Map());

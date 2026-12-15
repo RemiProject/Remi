@@ -800,6 +800,7 @@ type Mutation {
 
   """Revoke every active session for the current user."""
   logoutAll: Boolean!
+  markAllNotificationsRead: Int!
   markNotificationRead(id: String!): NotificationItemType!
 
   """
@@ -861,6 +862,7 @@ type Mutation {
   """
   saveEatingPlan(input: EatingPlanInputType!): UserGoalType!
   saveImportedRecipe(input: SaveImportedRecipeInput!): RecipeType!
+  saveReminderSettings(input: ReminderSettingsInput!): ReminderSettings!
   setCookbookLeftoverStatus(id: ID!, status: String!): CookbookLeftover!
   setDietaryPreferences(input: SetDietaryPreferencesInputType!): MyProfileType!
   setGoal(input: SetGoalInputType!): UserGoalType!
@@ -942,11 +944,13 @@ type NotificationConnectionType {
 
 type NotificationItemType {
   createdAt: DateTime!
+  estimated: Boolean
   foodId: String
   householdId: String!
   id: String!
   inventoryItemId: String
   readAt: DateTime
+  sourceId: String
   type: NotificationType!
 }
 
@@ -970,12 +974,18 @@ type NotificationReceivedType {
 }
 
 enum NotificationType {
+  ACCOUNT_SECURITY
+  EXPIRY_REVIEW
   EXPIRY_SOON
+  HOUSEHOLD_INVITE
+  HYDRATION_REMINDER
   LOW_STOCK
+  MEAL_REMINDER
   MEMBER_CHANGED
   PURCHASE_RECEIVED
   RECOMMENDATION_READY
   SAFETY_REVIEW
+  SHOPPING_REMINDER
 }
 
 type NutritionOverviewType {
@@ -1197,6 +1207,7 @@ type Query {
   mySafetyHistory(after: String, first: Int! = 20): SafetyHistoryConnectionType!
   mySupportRequests(offset: Int! = 0): [SupportRequest!]!
   notificationBadge: NotificationBadgeType!
+  notificationById(id: String!): NotificationItemType
   notificationPreferences: [NotificationPreferenceType!]!
   notifications(after: String, first: Int! = 20): NotificationConnectionType!
 
@@ -1220,6 +1231,7 @@ type Query {
   recipeSuggestions(after: String, first: Int! = 20): RecipeSuggestionsConnectionType!
   recipes(after: String, first: Int! = 20): RecipeConnectionType!
   recommendations(after: String, first: Int! = 20, type: RecommendationType!): RecommendationConnectionType!
+  reminderSettings: ReminderSettings!
   search(first: Int! = 10, query: String!, types: [SearchDocumentType!]): [SearchResult!]!
   shoppingLists: [ShoppingListType!]!
   stockForecast(foodId: ID!): [FoodDepletionPredictionType!]!
@@ -1568,6 +1580,48 @@ input RegisterInput {
 
 type RegisterResult {
   userId: ID!
+}
+
+type ReminderSettings {
+  breakfast: String!
+  dinner: String!
+  expiry: Boolean!
+  household: Boolean!
+  intervalMinutes: Int!
+  lowPieces: Int!
+  lunch: String!
+  meals: Boolean!
+  other: String!
+  quietEnd: String!
+  quietStart: String!
+  shopping: Boolean!
+  shoppingTime: String!
+  snack: String!
+  water: Boolean!
+  waterEnd: String!
+  waterStart: String!
+  zone: String!
+}
+
+input ReminderSettingsInput {
+  breakfast: String!
+  dinner: String!
+  expiry: Boolean!
+  household: Boolean!
+  intervalMinutes: Int!
+  lowPieces: Int!
+  lunch: String!
+  meals: Boolean!
+  other: String!
+  quietEnd: String!
+  quietStart: String!
+  shopping: Boolean!
+  shoppingTime: String!
+  snack: String!
+  water: Boolean!
+  waterEnd: String!
+  waterStart: String!
+  zone: String!
 }
 
 input RemoveAllergyInputType {

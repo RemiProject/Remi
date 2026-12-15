@@ -1,43 +1,98 @@
-import { useEffect, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Linking, RefreshControl, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { enablePush, type PushState } from '@/services/push-registration';
-import { router } from 'expo-router';
+import { useLanguage } from '@/providers/language-provider';
+import { markOne, openNotice, refreshBadge, subscribeInbox } from '@/providers/notification-sync';
 import { AppText, Button, Card, Chip, EmptyState, SectionHeader, uiStyles } from '@/components/ui/core';
-import { kitchenRequest, type Notification, type Preference } from '@/services/kitchen-api';
-import { ConnectedScreen, DataNotice, Feedback, useAction, useCopy, useKitchenData } from './connected-ui';
+import { Icon, type IconName } from '@/components/ui/icon';
+import { kitchenRequest, type Preference } from '@/services/kitchen-api';
+import { noticeFields, type Notice } from '@/services/notification-target';
+import { ConnectedScreen, DataNotice, Feedback, useAction, useCopy, useKitchenData, useKitchenIdentity } from './connected-ui';
+import { ScheduleEditor, settingsFields, type Settings } from './reminder-settings';
 
-export function ConnectedNotificationsScreen() {
-  const copy = useCopy(); const state = useKitchenData(async () => {
-    const nodes: Notification[] = []; let after: string | null = null;
-    do {
-      const page: { notifications: { nodes: Notification[]; pageInfo: { endCursor: string | null; hasNextPage: boolean } } } = await kitchenRequest('query Updates($after: String) { notifications(first: 50, after: $after) { nodes { id type createdAt readAt foodId inventoryItemId } pageInfo { endCursor hasNextPage } } }', { after });
-      nodes.push(...page.notifications.nodes);
-      if (!page.notifications.pageInfo.hasNextPage) break;
-      const next = page.notifications.pageInfo.endCursor;
-      if (!next || next === after) throw new Error('Notification history returned an invalid page.');
-      after = next;
-    } while (after);
-    const { notificationPreferences } = await kitchenRequest<{ notificationPreferences: Preference[] }>('{ notificationPreferences { type channel isEnabled quietHoursStart quietHoursEnd } }');
-    return { notifications: { nodes }, notificationPreferences };
-  }); const action = useAction(state.reload);
-  const [push, setPush] = useState<PushState | null>(null);
-  useEffect(() => { let live = true; void enablePush(false).then(value => { if (live) setPush(value); }); return () => { live = false; }; }, []);
-  const label = (type: string) => ({ EXPIRY_SOON: copy('Food approaching its date', 'طعام يقترب من تاريخه'), LOW_STOCK: copy('Running low', 'مخزون منخفض'), MEMBER_CHANGED: copy('Household update', 'تحديث الأسرة'), PURCHASE_RECEIVED: copy('Purchase received', 'استُلمت مشتريات'), RECOMMENDATION_READY: copy('Kitchen suggestion', 'اقتراح للمطبخ'), SAFETY_REVIEW: copy('Food needs your review', 'طعام يحتاج مراجعتك') })[type] ?? type.toLowerCase().replaceAll('_', ' ');
-  return <ConnectedScreen title={copy('Notifications', 'الإشعارات')}><DataNotice {...state} /><Feedback message={action.message} />
-    {state.data?.notifications.nodes.length === 0 && <EmptyState title={copy('All caught up.', 'أنت مطّلع على كل جديد.')} description={copy('Kitchen and household updates will appear here.', 'ستظهر تحديثات المطبخ والأسرة هنا.')} />}
-    {state.data?.notifications.nodes.map(item => <Card key={item.id}><AppText variant="heading">{label(item.type)}</AppText><AppText variant="caption" muted>{new Date(item.createdAt).toLocaleString()}</AppText><View style={uiStyles.wrap}>{item.inventoryItemId && <Button label={copy('View food', 'عرض الطعام')} variant="secondary" onPress={() => router.push({ pathname: '/food/[id]', params: { id: item.inventoryItemId ?? '' } })} />}{!item.readAt && <Button label={copy('Mark read', 'تحديد كمقروء')} variant="text" disabled={action.busy} onPress={() => { void action.run(() => kitchenRequest('mutation ReadNotification($id: String!) { markNotificationRead(id: $id) { id readAt } }', { id: item.id })); }} />}</View></Card>)}
-    {push && push !== 'unavailable' && <Card>
-      <AppText variant="label">{copy('Reminders on this phone', 'التذكيرات على هذا الهاتف')}</AppText>
-      <AppText muted>{push === 'on' ? copy('Remi will tell you when food is near its date or running low.', 'سيخبرك ريمي عندما يقترب الطعام من تاريخه أو يوشك على النفاد.')
-        : push === 'blocked' ? copy('Notifications are off for Remi in Settings.', 'الإشعارات متوقفة لريمي في الإعدادات.')
-        : copy('Get a nudge before food goes off.', 'احصل على تنبيه قبل أن يفسد الطعام.')}</AppText>
-      {push === 'off' && <Button label={copy('Turn on reminders', 'تفعيل التذكيرات')} onPress={() => { void enablePush(true).then(setPush); }} />}
-      {push === 'blocked' && <Button label={copy('Open Settings', 'فتح الإعدادات')} variant="secondary" onPress={() => { void Linking.openSettings(); }} />}
-    </Card>}
-    <SectionHeader title={copy('Email preferences', 'تفضيلات البريد الإلكتروني')} /><AppText muted>{copy('Updates always appear here too. Choose which ones also come by email.', 'تظهر التحديثات هنا دائمًا. اختر ما يصلك منها بالبريد أيضًا.')}</AppText>
-    {['EXPIRY_SOON', 'LOW_STOCK', 'MEMBER_CHANGED', 'PURCHASE_RECEIVED', 'RECOMMENDATION_READY', 'SAFETY_REVIEW'].map(type => {
-      const preference = state.data?.notificationPreferences.find(entry => entry.type === type && entry.channel === 'EMAIL'); const enabled = preference?.isEnabled ?? true;
-      return <Card key={type}><AppText variant="label">{label(type)}</AppText><Chip label={enabled ? copy('Email on', 'البريد مفعّل') : copy('Email off', 'البريد متوقف')} selected={enabled} disabled={action.busy || !state.data} onPress={() => { void action.run(() => kitchenRequest('mutation Preference($type: NotificationType!, $channel: NotificationChannel!, $isEnabled: Boolean!) { updateNotificationPreference(type: $type, channel: $channel, isEnabled: $isEnabled) { type isEnabled } }', { type, channel: 'EMAIL', isEnabled: !enabled })); }} /></Card>;
-    })}
-  </ConnectedScreen>;
+const labels:Record<string,[IconName,string,string]>={
+ EXPIRY_SOON:['clock','Review an upcoming date','راجع تاريخًا قريبًا'],
+ EXPIRY_REVIEW:['clock','Review a date that passed','راجع تاريخًا مضى'],
+ LOW_STOCK:['kitchen','Stock at or below your limit','المخزون عند الحد الذي حددته أو أقل'],
+ PURCHASE_RECEIVED:['shopping','Purchases added to the kitchen','أُضيفت مشتريات للمطبخ'],
+ MEMBER_CHANGED:['kitchen','Kitchen membership changed','تغيّر أعضاء المطبخ'],
+ HOUSEHOLD_INVITE:['kitchen','Kitchen invitation · check your email','دعوة لمطبخ · راجع بريدك'],
+ ACCOUNT_SECURITY:['lock','Your password changed','تم تغيير كلمة المرور'],
+ RECOMMENDATION_READY:['recipe','Kitchen suggestion','اقتراح للمطبخ'],
+ SAFETY_REVIEW:['shield','Review a kitchen item','راجع صنفًا في المطبخ'],
+ MEAL_REMINDER:['calendar','A meal is planned','لديك وجبة مخططة'],
+ HYDRATION_REMINDER:['clock','Water reminder','تذكير بالمياه'],
+ SHOPPING_REMINDER:['shopping','Items on your shopping list','أصناف في قائمة التسوق'],
+};
+export function ConnectedNotificationsScreen(){
+  return <Inbox key={useKitchenIdentity()}/>;
+}
+type Page={nodes:Notice[];pageInfo:{hasNextPage:boolean;endCursor:string|null}};
+function Inbox(){
+ const copy=useCopy(), {language}=useLanguage();
+ const [settings,show]=useState(false), pages=useRef(1);
+ const [push,setPush]=useState<PushState|null>(null);
+ const [routeError,failed]=useState(false);
+ const state=useKitchenData(async()=>{
+   const base=await kitchenRequest<{notificationBadge:{unreadCount:number};notificationPreferences:Preference[];reminderSettings:Settings}>(
+    `{notificationBadge{unreadCount} notificationPreferences{type channel isEnabled quietHoursStart quietHoursEnd} reminderSettings{${settingsFields}}}`,{},false);
+   const nodes:Notice[]=[];
+   let after:string|null=null, more=false;
+   for(let i=0;i<pages.current;i++){
+    const result:{notifications:Page}=await kitchenRequest(`query Updates($after:String){notifications(first:15,after:$after){nodes{${noticeFields}} pageInfo{endCursor hasNextPage}}}`,{after},false);
+    const page:Page=result.notifications;
+    nodes.push(...page.nodes);
+    more=page.pageInfo.hasNextPage;
+    if(!more) break;
+    const next=page.pageInfo.endCursor;
+    if(!next || after===next) throw new Error('Invalid notification page');
+    after=next;
+   }
+   return {...base,nodes,more};
+ });
+ const {reload,data}=state,action=useAction(reload);
+ useFocusEffect(useCallback(()=>subscribeInbox(()=>{void reload();}),[reload]));
+ useEffect(()=>{
+   let live=true;
+   const check=()=>void enablePush(false).then(value=>{if(live)setPush(value);});
+   check();
+   const sub=AppState.addEventListener('change',status=>{if(status==='active')check();});
+   return ()=>{live=false;sub.remove();};
+ },[]);
+ const label=(type:string)=>labels[type]?.[language==='ar'?2:1]??copy('Update','تحديث');
+ const toggle=(p:Preference)=>action.run(()=>kitchenRequest(
+  'mutation Preference($type:NotificationType!,$channel:NotificationChannel!,$isEnabled:Boolean!,$start:String,$end:String){updateNotificationPreference(type:$type,channel:$channel,isEnabled:$isEnabled,quietHoursStart:$start,quietHoursEnd:$end){type isEnabled}}',
+  {type:p.type,channel:p.channel,isEnabled:!p.isEnabled,start:p.quietHoursStart?.slice(0,5),end:p.quietHoursEnd?.slice(0,5)},false));
+ return <ConnectedScreen title={copy('Notifications','الإشعارات')} refreshControl={<RefreshControl refreshing={state.loading && !data} onRefresh={()=>{refreshBadge();void reload();}}/>}>
+  <Button variant="secondary" label={settings?copy('Back to inbox','العودة للإشعارات'):copy('Notification settings','إعدادات الإشعارات')} onPress={()=>show(!settings)}/>
+  <DataNotice {...state}/><Feedback message={action.message}/>
+  {routeError && <AppText accessibilityRole="alert">{copy('Check your connection and active kitchen. This update may have expired.','تحقق من الاتصال والمطبخ الحالي. قد يكون التحديث انتهى.')}</AppText>}
+  {!!data && !settings && <>
+   <SectionHeader title={copy('Unread','غير مقروءة')+' · '+data.notificationBadge.unreadCount.toLocaleString(language)}/>
+   {!!data.notificationBadge.unreadCount && <Button variant="text" disabled={action.busy} label={copy('Mark all as read','تحديد الكل كمقروء')} onPress={()=>void action.run(async()=>{await kitchenRequest('mutation {markAllNotificationsRead}',{},false);refreshBadge();})}/>}
+   {!data.nodes.length && <EmptyState title={copy('All caught up','لا توجد إشعارات جديدة')} description={copy('Updates will appear here.','ستظهر التحديثات هنا.')}/>}
+   {data.nodes.map(n=><Card key={n.id}>
+    <View style={uiStyles.row}><Icon name={labels[n.type]?.[0]??'bell'}/><AppText variant="heading" style={{flex:1}}>{label(n.type)}</AppText></View>
+    {n.type.startsWith('EXPIRY') && <AppText>{n.estimated?copy('Estimated storage guidance only. Review the item.','تقدير لمدة التخزين فقط. راجع الصنف.'):copy('Check the recorded date against the package.','راجع التاريخ المسجل مع التاريخ على العبوة.')}</AppText>}
+    <AppText muted variant="caption">{n.readAt?copy('Read','مقروء'):copy('● Unread','● غير مقروء')} · {new Date(n.createdAt).toLocaleString(language,{timeZone:data.reminderSettings.zone})}</AppText>
+    <View style={uiStyles.wrap}>
+    <Button label={copy('Review','مراجعة')} variant="secondary" disabled={action.busy} onPress={()=>void action.run(async()=>{failed(false);try{await openNotice(n.id);}catch(e){failed(true);throw e;}})}/>
+    {!n.readAt && <Button variant="text" label={copy('Mark read','تحديد كمقروء')} disabled={action.busy} onPress={()=>void action.run(()=>markOne(n.id))}/>}</View>
+   </Card>)}
+   {data.more && <Button variant="secondary" disabled={state.loading} label={copy('Show more','عرض المزيد')} onPress={()=>{pages.current++;void reload();}}/>}
+  </>}
+  {settings && <>
+   <Card><AppText variant="heading">{copy('On this phone','على هذا الهاتف')}</AppText>
+   <AppText>{push==='on'?copy('Device registered','تم تسجيل الجهاز'):push==='blocked'?copy('Permission blocked','الإذن محظور'):push==='unavailable'?copy('Push unavailable. Check system settings or provider setup.','الإرسال غير متاح. راجع إعدادات النظام أو مزود الإشعارات.'):copy('Allow system notifications to see updates outside Remi.','اسمح بإشعارات النظام لتصلك التحديثات خارج ريمي.')}</AppText>
+   {push==='off' && <Button label={copy('Allow notifications','السماح بالإشعارات')} onPress={()=>void enablePush(true).then(setPush)}/>}
+   <Button variant="secondary" label={copy('Open Settings','فتح الإعدادات')} onPress={()=>void Linking.openSettings()}/></Card>
+   {data && <ScheduleEditor initial={data.reminderSettings} reload={reload}/>}
+   <SectionHeader title={copy('Delivery by category','التوصيل حسب الفئة')}/>
+   <AppText muted>{copy('Push needs device permission. Email needs a verified address and a configured sender.','إشعارات الهاتف تحتاج إذنًا. البريد يحتاج عنوانًا موثّقًا وإعداد خدمة الإرسال.')}</AppText>
+   {data && Object.keys(labels).map(type=><Card key={type}><AppText variant="label">{label(type)}</AppText>
+    <View style={uiStyles.wrap}>{data.notificationPreferences.filter(p=>p.type===type).map(p=><Chip key={p.channel} label={(p.channel==='PUSH'?copy('Push','الهاتف'):copy('Email','البريد'))+' · '+(p.isEnabled?copy('On','مفعّل'):copy('Off','متوقف'))} selected={p.isEnabled} disabled={action.busy} onPress={()=>void toggle(p)}/>)}</View>
+   </Card>)}
+  </>}
+ </ConnectedScreen>;
 }

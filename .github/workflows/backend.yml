@@ -117,6 +117,7 @@ jobs:
           node scripts/verify-phase6.mjs
           node scripts/verify-phase7.mjs
           node scripts/verify-phase10.mjs
+          psql "$DATABASE_URL_TEST" -v ON_ERROR_STOP=1 -f scripts/verify-notification-scheduling.sql
           node scripts/verify-safety-categories.mjs
           node scripts/verify-personal-recipes-db.mjs
 

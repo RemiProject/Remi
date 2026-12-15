@@ -24,11 +24,11 @@ export function useKitchenIdentity() {
   return `${user?.id}:${auth.getIdentityRevision()}:${householdRevision}`;
 }
 export function useCopy() { const { language } = useLanguage(); return (english: string, arabic: string) => language === 'ar' ? arabic : english; }
-export function ConnectedScreen({ title, children, footer, back = true, headerAction }: PropsWithChildren<{ title: string; footer?: React.ReactNode; back?: boolean; headerAction?: React.ReactNode }>) {
+export function ConnectedScreen({ title, children, footer, back = true, headerAction, refreshControl }: PropsWithChildren<{ title: string; footer?: React.ReactNode; back?: boolean; headerAction?: React.ReactNode; refreshControl?: React.ComponentProps<typeof Screen>['refreshControl'] }>) {
   const { user, ready, busy } = useAuth(); const { language } = useLanguage(); const copy = useCopy();
   const leave = () => router.canGoBack() ? router.back() : router.replace('/more');
   const backControl = back ? <Pressable accessibilityRole="button" accessibilityLabel={copy('Back', 'رجوع')} onPress={leave} hitSlop={6} style={({ pressed }) => ({ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.control, backgroundColor: pressed ? '#00000010' : 'transparent' })}><Icon name="back" size={22} rtl={language === 'ar'} /></Pressable> : undefined;
-  return <SafeAreaView edges={back ? ['top','bottom','left','right'] : []} style={{ flex: 1 }}><Screen footer={user ? footer : undefined} rtl={language === 'ar'}><PageHeader compact title={title} action={headerAction} back={backControl} />
+  return <SafeAreaView edges={back ? ['top','bottom','left','right'] : []} style={{ flex: 1 }}><Screen refreshControl={refreshControl} footer={user ? footer : undefined} rtl={language === 'ar'}><PageHeader compact title={title} action={headerAction} back={backControl} />
     {!ready || busy ? <AppText>{copy('Loading your account…', 'جارٍ تحميل حسابك…')}</AppText> : !user ? <EmptyState title={copy('Your kitchen, together', 'مطبخك في مكان واحد')} description={copy('Sign in to sync recipes, plans and shopping with your household.', 'سجّل الدخول لمزامنة الوصفات والخطط والمشتريات مع أسرتك.')} action={copy('Sign in', 'تسجيل الدخول')} onPress={() => router.push('/login')} /> : children}</Screen></SafeAreaView>;
 }
 async function householdCacheKey(userId: string, resource: string) {

@@ -1,3 +1,4 @@
+import { NotificationDeliveryWorker } from '@/modules/notifications/application/notification-delivery.worker.js';
 import { generateKeyPairSync } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AppConfigService } from '@/platform/config/app-config.service.js';
@@ -42,6 +43,7 @@ describe('notification delivery', () => {
     expect(calls[1].url).toBe('https://fcm.googleapis.com/v1/projects/kitchen-test/messages:send');
     expect((calls[1].init?.headers as Record<string, string>).authorization).toBe('Bearer short-lived-token');
     const body = JSON.parse(String(calls[1].init?.body)) as { message: { token: string; notification: { title: string }; data: Record<string, string> } };
+    expect(body.message).toMatchObject({android:{ttl:'300s',notification:{channel_id:'kitchen',visibility:'PRIVATE',tag:delivery.notificationId}}});
     expect(body.message.token).toBe(delivery.pushToken);
     expect(body.message.notification.title).toBe('ريمي');
     expect(body.message.data).toEqual({ notificationId: delivery.notificationId, householdId: delivery.householdId });
@@ -82,5 +84,32 @@ describe('notification delivery', () => {
     const duplicateTx = { ...tx, $queryRaw: async () => { calls.push('duplicate-insert'); return []; } };
     await expect(factory.create(duplicateTx as never, input)).resolves.toBeNull();
     expect(calls).toHaveLength(3);
+  });
+});
+
+describe('Phase 1 delivery boundaries',()=>{
+  it.each([
+    ['accepted',true],['token_unregistered',true],['fcm_temporarily_unavailable',false],
+    ['fcm_rejected_request',true],['fcm_auth_failed',true],['stale_device',true],
+  ] as const)('fences %s by attempt',async(code,permanent)=>{
+    const finish=vi.fn();
+    const db={
+      $queryRaw:vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([delivery])
+        .mockResolvedValueOnce([{ok:true}]).mockResolvedValueOnce([{ok:code!=='stale_device'}]),
+      $executeRaw:finish,
+    };
+    const send=vi.fn(async()=>{
+      if(code==='token_unregistered') throw new UnregisteredPushTokenError();
+      if(code!=='accepted') throw new NotificationProviderUnavailableError(code);
+    });
+    await new NotificationDeliveryWorker(db as never,{} as never,{send} as never,{} as never).tick();
+    expect(send).toHaveBeenCalledTimes(code==='stale_device'?0:1);
+    expect(finish).toHaveBeenCalledWith(expect.anything(),delivery.id,delivery.attempts,code,permanent);
+  });
+  it('does not send a cancelled reminder',async()=>{
+    const db={$queryRaw:vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([delivery]).mockResolvedValueOnce([{ok:false}])};
+    const send=vi.fn();
+    await new NotificationDeliveryWorker(db as never,{} as never,{send} as never,{} as never).tick();
+    expect(send).not.toHaveBeenCalled();
   });
 });

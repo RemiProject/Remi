@@ -1394,6 +1394,12 @@ enum UserDevicePlatform {
 }
 
 enum NotificationType {
+  EXPIRY_REVIEW
+  MEAL_REMINDER
+  HYDRATION_REMINDER
+  SHOPPING_REMINDER
+  HOUSEHOLD_INVITE
+  ACCOUNT_SECURITY
   EXPIRY_SOON
   LOW_STOCK
   RECOMMENDATION_READY
@@ -1523,6 +1529,10 @@ model NotificationPreference {
 }
 
 model Notification {
+  sourceId String? @db.Uuid
+  estimated Boolean?
+  validUntil DateTime? @db.Timestamptz(6)
+  cancelledAt DateTime? @db.Timestamptz(6)
   id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   householdId     String           @db.Uuid
   userId          String           @db.Uuid

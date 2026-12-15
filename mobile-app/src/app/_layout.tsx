@@ -1,3 +1,4 @@
+import { useNotifications } from '@/providers/notification-sync';
 import { StartupGate } from '@/components/startup-gate';
 import { LaunchProvider } from '@/components/launch/launch-context';
 import { LaunchOverlay } from '@/components/launch/launch-overlay';
@@ -33,6 +34,7 @@ SplashScreen.setOptions({ fade: true, duration: 180 });
 void feedbackSettings.restore();
 
 function Navigation() {
+  useNotifications();
   const { colors, mode } = useRemyTheme();
   const { user } = useAuth();
   const base = mode === 'dark' ? DarkTheme : DefaultTheme;

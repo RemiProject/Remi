@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Tx } from '@/platform/db/tx-context.js';
 import { newId } from '@/shared/ids.js';
 
-export type NotificationKind = 'EXPIRY_SOON' | 'LOW_STOCK' | 'RECOMMENDATION_READY' | 'SAFETY_REVIEW' | 'PURCHASE_RECEIVED' | 'MEMBER_CHANGED';
+export type NotificationKind = 'EXPIRY_SOON' | 'LOW_STOCK' | 'RECOMMENDATION_READY' | 'SAFETY_REVIEW' | 'PURCHASE_RECEIVED' | 'MEMBER_CHANGED' | 'EXPIRY_REVIEW' | 'MEAL_REMINDER' | 'HYDRATION_REMINDER' | 'SHOPPING_REMINDER' | 'HOUSEHOLD_INVITE' | 'ACCOUNT_SECURITY';
 
 export interface CreateNotificationInput {
   householdId: string;

@@ -12,7 +12,7 @@ export function canUseRemotePush(): boolean {
   return Platform.OS !== 'web' && Constants.executionEnvironment !== 'storeClient' && Constants.appOwnership !== 'expo';
 }
 
-async function notificationsModule() {
+export async function notificationsModule() {
   if (!canUseRemotePush()) return null;
   try {
     const notifications = await import('expo-notifications');
@@ -30,9 +30,11 @@ export async function enablePush(ask: boolean): Promise<PushState> {
   const Notifications = await notificationsModule();
   if (!Notifications) return 'unavailable';
   try {
+    await createChannels(Notifications,channelLanguage);
     let permission = await Notifications.getPermissionsAsync();
     if (!permission.granted && ask && permission.canAskAgain) permission = await Notifications.requestPermissionsAsync();
     if (!permission.granted) return permission.canAskAgain ? 'off' : 'blocked';
+    if (Platform.OS==='android' && Constants.expoConfig?.extra?.qaPushConfigured === false) return 'unavailable';
     const { data } = await Notifications.getDevicePushTokenAsync();
     if (auth.getIdentityRevision() !== revision) return 'unavailable';
     await auth.authenticatedGraphql(register, { platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID', pushToken: String(data), appVersion: Constants.expoConfig?.version ?? null });
@@ -52,5 +54,23 @@ export async function enablePush(ask: boolean): Promise<PushState> {
 export async function releasePush(): Promise<void> {
   const Notifications = await notificationsModule();
   if (!Notifications) return;
+  await Promise.allSettled([
+    Notifications.dismissAllNotificationsAsync?.(),
+    Notifications.cancelAllScheduledNotificationsAsync?.(),
+    Notifications.clearLastNotificationResponse?.(),
+    Notifications.setBadgeCountAsync?.(0),
+  ]);
   try { await Notifications.unregisterForNotificationsAsync(); } catch { /* best effort */ }
+}
+
+let channelLanguage='en';
+export async function createChannels(api: typeof import('expo-notifications'),language:string) {
+  channelLanguage=language;
+  if (Platform.OS!=='android' || !api.setNotificationChannelAsync) return;
+  for (const [id,en,ar] of [
+    ['kitchen','Kitchen and dates','المطبخ والتواريخ'],['household','Shopping and household','التسوق والأسرة'],
+    ['reminders','Meal and water reminders','تذكيرات الوجبات والمياه'],['account','Account security','أمان الحساب']
+  ]) {
+    await api.setNotificationChannelAsync(id,{name:language==='ar'?ar:en,importance:api.AndroidImportance.DEFAULT,lockscreenVisibility:api.AndroidNotificationVisibility.PRIVATE});
+  }
 }
