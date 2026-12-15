@@ -27,7 +27,7 @@ const RemiRings = (props: RemiRingsProps, environment: WidgetEnvironment) => {
     <Gauge value={Math.min(1, props.protein)} modifiers={[gaugeStyle('circularCapacity'), tint(blue), scaleEffect(scale * 1.12)]} />
     <Gauge value={Math.min(1, props.fibre)} modifiers={[gaugeStyle('circularCapacity'), tint(green), scaleEffect(scale * 0.7)]} />
   </ZStack>;
-  const link = widgetURL('remi-cookbook://nutrition');
+  const link = widgetURL('remi-v4://nutrition');
 
   if (environment.widgetFamily === 'accessoryCircular') {
     return <ZStack modifiers={[containerBackground('clear', 'widget'), link]}>
