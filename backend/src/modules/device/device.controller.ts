@@ -1,3 +1,4 @@
+import { detectImageMime } from '@/modules/media/domain/image-signature.js';
 import { BadRequestException, Body, Controller, HttpCode, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IsString, MaxLength, MinLength } from 'class-validator';
@@ -38,6 +39,9 @@ export class DeviceController {
     const type = req.headers['content-type'];
     if (type !== 'image/jpeg' && type !== 'image/png') throw new BadRequestException('Send the photo as image/jpeg or image/png');
     if (!Buffer.isBuffer(req.body) || req.body.length < 100) throw new BadRequestException('The photo is empty');
+    if (req.body.length > 6 * 1024 * 1024 || detectImageMime(req.body) !== type) {
+      throw new BadRequestException('Invalid or oversized photo');
+    }
     return this.ai.scan(req.ctx.householdId!, req.ctx.userId, mode as ScanMode, req.body, type);
   }
 }

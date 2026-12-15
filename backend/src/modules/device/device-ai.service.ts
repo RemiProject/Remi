@@ -53,7 +53,7 @@ export class DeviceAiService {
   private anthropic?: Anthropic;
   // Created on first use so the API starts without Claude credentials (ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN or an ant profile).
   private get client(): Anthropic {
-    return (this.anthropic ??= new Anthropic());
+    return (this.anthropic ??= new Anthropic({ timeout: 15000, maxRetries: 0 }));
   }
   private readonly recent = new Map<string, number[]>();
 
@@ -125,15 +125,15 @@ export class DeviceAiService {
       parsed.items.slice(0, 40).forEach((item, i) => {
         const food = i === 0 && byBarcode ? byBarcode : matches[i]?.confidence !== 'NONE' ? matches[i]?.food : null;
         if (!food) return;
-        const unit = item.unit !== 'UNKNOWN' ? item.unit : food.defaultUnit;
-        const amount = item.amount && item.amount > 0 ? item.amount : 1;
-        items.push({ foodId: food.foodId, name: ascii(food.name, 40), amount: amount.toFixed(3), unit });
+        if (item.unit === 'UNKNOWN' || item.amount === null || !Number.isFinite(item.amount)
+          || item.amount < 0.001 || item.amount > 999999999.999) return;
+        items.push({ foodId: food.foodId, name: ascii(food.name, 40), amount: item.amount.toFixed(3), unit: item.unit });
       });
     }
     return {
       title: ascii(parsed.title, 40),
       lines: parsed.facts.slice(0, 5).map((f) => ascii(f, 40)),
-      action: mode === 'list' ? 'list' : mode === 'label' || !items.length ? 'none' : 'kitchen',
+      action: !items.length ? 'none' : mode === 'list' ? 'list' : 'kitchen',
       items,
     };
   }
@@ -145,7 +145,7 @@ export class DeviceAiService {
       tx.$queryRaw<Array<{ foodId: string; name: string; defaultUnit: string }>>`
         SELECT p."foodId", COALESCE(p."brand" || ' ', '') || p."name" AS "name", f."defaultUnit"::text AS "defaultUnit"
         FROM "Product" p JOIN "Food" f ON f."id" = p."foodId"
-        WHERE p."barcode" = ${digits} AND p."archivedAt" IS NULL LIMIT 1`,
+        WHERE p."barcode" = ${digits} AND p."archivedAt" IS NULL AND f."archivedAt" IS NULL LIMIT 1`,
     );
     return rows[0] ?? null;
   }
@@ -195,11 +195,11 @@ export class DeviceAiService {
       }
       if (error instanceof Anthropic.RateLimitError) throw new ServiceUnavailableException('Remi is busy. Try again soon.');
       if (error instanceof Anthropic.APIError) {
-        this.log.error(`Claude API error ${error.status}: ${error.message}`);
+        this.log.error(`Claude API error ${error.status}`);
         throw new ServiceUnavailableException('Remi AI is unavailable right now.');
       }
       if (error instanceof Anthropic.AnthropicError) {  // e.g. no credentials found when the client was created
-        this.log.error(`Claude client error: ${error.message}`);
+        this.log.error('Claude client error');
         throw new ServiceUnavailableException('Remi AI is not configured on the server.');
       }
       throw error;

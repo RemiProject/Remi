@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
 import { IssueDeviceSessionCommand } from '@/modules/identity/application/commands/issue-device-session/issue-device-session.command.js';
 import type { AuthTokens } from '@/modules/identity/domain/ports/token-signer.port.js';
@@ -12,6 +12,7 @@ interface Pairing {
   secretHash: Buffer;
   deviceName: string;
   expiresAt: number;
+  issuing?: boolean;
   result?: { tokens: AuthTokens; householdId: string };
 }
 
@@ -31,6 +32,7 @@ export class DevicePairingService {
 
   start(deviceName: string) {
     this.sweep();
+    if (this.pairings.size >= 512) throw new ServiceUnavailableException('Try pairing later.');
     let code: string;
     do code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     while ([...this.pairings.values()].some((p) => p.code === code));
@@ -43,11 +45,16 @@ export class DevicePairingService {
   /** Called from the app by a signed-in household member. */
   async pair(code: string, userId: string, householdId: string) {
     this.sweep();
-    const pairing = [...this.pairings.values()].find((p) => p.code === code.trim() && !p.result);
+    const pairing = [...this.pairings.values()].find((p) => p.code === code.trim() && !p.issuing && !p.result);
     if (!pairing) throw new NotFoundException('That code is not valid or has expired. Check the code on Remi and try again.');
-    const tokens = await this.commands.execute(new IssueDeviceSessionCommand(userId, pairing.deviceName));
-    pairing.result = { tokens, householdId };
-    return { deviceName: pairing.deviceName };
+    pairing.issuing = true;
+    try {
+      const tokens = await this.commands.execute(new IssueDeviceSessionCommand(userId, pairing.deviceName));
+      pairing.result = { tokens, householdId };
+      return { deviceName: pairing.deviceName };
+    } finally {
+      pairing.issuing = false;
+    }
   }
 
   /** Polled by the device. Hands over the session once, then forgets the pairing. */
@@ -63,6 +70,6 @@ export class DevicePairingService {
 
   private sweep() {
     const now = Date.now();
-    for (const [id, p] of this.pairings) if (p.expiresAt < now) this.pairings.delete(id);
+    for (const [id, p] of this.pairings) if (p.expiresAt <= now) this.pairings.delete(id);
   }
 }

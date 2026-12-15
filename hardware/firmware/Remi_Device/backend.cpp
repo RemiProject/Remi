@@ -40,8 +40,13 @@ void saveConfig(const DeviceConfig &c) {
   p.begin("remi", false);
   p.putString("ssid", c.ssid);
   if (c.wifiPass.length()) p.putString("wpass", c.wifiPass);
+  // A different API or account must never inherit the previous credentials.
+  if (c.apiUrl != p.getString("api", REMI_API_URL) || c.email != p.getString("email", REMI_EMAIL)) {
+    p.remove("refresh");
+    p.remove("hh");
+    p.putString("pass", ""); // suppress the compiled password fallback too
+  }
   p.putString("api", c.apiUrl);
-  if (c.email != p.getString("email", "")) p.remove("refresh");  // a different account starts a new session
   p.putString("email", c.email);
   if (c.password.length()) { p.putString("pass", c.password); p.remove("refresh"); }
   p.putString("tz", c.tz);
@@ -137,7 +142,7 @@ Result post(const char *query, JsonDocument &vars, JsonDocument &out, bool auth)
   if (!errors.isNull() && errors.size()) {
     for (JsonObject e : errors)
       if (e["extensions"]["code"] == "UNAUTHENTICATED") return Result::Auth;
-    Serial.printf("GraphQL error: %s\n", errors[0]["message"] | "?");
+    Serial.println("GraphQL request failed");
     return Result::Failed;
   }
   return Result::Ok;
@@ -687,7 +692,7 @@ bool pairWithApp() {
   snprintf(data.pairCode, sizeof data.pairCode, "%s", (const char *)(out["data"]["startDevicePairing"]["code"] | ""));
   data.link = Link::AuthFailed;
   unlockData();
-  Serial.printf("Pair this Remi in the app with code %s\n", data.pairCode);
+  Serial.println("Pairing requested. See the device display.");
   uint32_t until = millis() + uint32_t(out["data"]["startDevicePairing"]["expiresInSeconds"] | 600) * 1000;
   while (int32_t(until - millis()) > 0) {
     delay(3000);
@@ -720,7 +725,7 @@ void startSetupNetwork() {
   snprintf(data.setupPass, sizeof data.setupPass, "%s", SETUP_PASS);
   snprintf(data.remoteUrl, sizeof data.remoteUrl, "http://%s", WiFi.softAPIP().toString().c_str());
   unlockData();
-  Serial.printf("Setup Wi-Fi \"%s\" (password %s), open %s\n", SETUP_SSID, SETUP_PASS, data.remoteUrl);
+  Serial.println("Setup Wi-Fi active. See the device display.");
 }
 
 bool connectWifi() {

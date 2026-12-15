@@ -1,3 +1,4 @@
+import { DeviceAiService } from '@/modules/device/device-ai.service.js';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { DeviceController } from '@/modules/device/device.controller.js';
@@ -29,6 +30,17 @@ describe('device pairing', () => {
     await expect(service.pair(code, 'u', 'h')).rejects.toThrow(NotFoundException);
   });
 
+  it('reserves a code before issuing credentials and releases it on failure', async () => {
+    const execute = vi.fn().mockRejectedValueOnce(new Error('unavailable')).mockResolvedValue(tokens);
+    const service = new DevicePairingService({execute} as never);
+    const { code } = service.start('Remi');
+    await expect(service.pair(code,'u','h')).rejects.toThrow('unavailable');
+    const first = service.pair(code,'u','h');
+    await expect(service.pair(code,'other','other')).rejects.toThrow(NotFoundException);
+    await first;
+    expect(execute).toHaveBeenCalledTimes(2);
+  });
+
   it('expires pairings after ten minutes', () => {
     vi.useFakeTimers();
     const service = new DevicePairingService({ execute: vi.fn() } as never);
@@ -49,7 +61,26 @@ describe('device scan endpoint', () => {
     expect(() => controller.scan(req({ 'content-type': 'text/plain' }, Buffer.alloc(500)) as never, 'barcode')).toThrow(BadRequestException);
     expect(() => controller.scan(req({ 'content-type': 'image/jpeg' }, Buffer.alloc(10)) as never, 'barcode')).toThrow(BadRequestException);
     expect(ai.scan).not.toHaveBeenCalled();
-    controller.scan(req({ 'content-type': 'image/jpeg' }, Buffer.alloc(500)) as never, 'receipt');
+    expect(() => controller.scan(req({ 'content-type': 'image/jpeg' }, Buffer.alloc(500)) as never, 'receipt')).toThrow(BadRequestException);
+    const jpeg = Buffer.concat([Buffer.from([255,216,255]), Buffer.alloc(497)]);
+    controller.scan(req({ 'content-type': 'image/jpeg' }, jpeg) as never, 'receipt');
     expect(ai.scan).toHaveBeenCalledWith('h', 'u', 'receipt', expect.any(Buffer), 'image/jpeg');
+  });
+});
+
+describe('device scan quantities', () => {
+  it('keeps unmeasured observations out of actionable items', async () => {
+    const receipts = { match: async () => [{confidence:'HIGH', food:{foodId:'f',name:'tomato',defaultUnit:'GRAM'}}] };
+    const service = new DeviceAiService({} as never,{} as never,{} as never,{} as never,receipts as never);
+    const item = { name:'tomato', amount:null as number | null, unit:'GRAM' };
+    const parse = async () => ({parsed_output:{title:'test',facts:[],items:[item]}});
+    Object.assign(service,{anthropic:{beta:{messages:{parse}}}});
+    const scan = () => service.scan('h','u','list',Buffer.alloc(100),'image/png');
+    expect(await scan()).toMatchObject({action:'none',items:[]});
+    item.amount = 2;
+    item.unit = 'UNKNOWN';
+    expect(await scan()).toMatchObject({action:'none',items:[]});
+    item.unit = 'GRAM';
+    expect(await scan()).toMatchObject({action:'list',items:[{amount:'2.000',unit:'GRAM'}]});
   });
 });
