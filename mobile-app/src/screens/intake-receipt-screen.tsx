@@ -12,7 +12,7 @@ import { useBackendKitchen } from '@/providers/backend-kitchen-provider';
 import { parseReceipt, type ReceiptParse } from '@/domain/receipt-parser';
 import { parseSpokenItems } from '@/domain/spoken-items';
 import { VoiceInput } from '@/components/voice-input';
-import { amountValid, buildReview, groupByCategory, probableExpiry, RECEIPT_UNITS, submission, withFood, type ReceiptFoodOption, type ReviewLine, type Storage } from '@/domain/receipt-review';
+import { amountValid, buildReview, groupByCategory, probableExpiry, RECEIPT_UNITS, receiptFailureOutcome, submission, withFood, type ReceiptFoodOption, type ReviewLine, type Storage } from '@/domain/receipt-review';
 import { matchReceiptItems, receiveReceipt } from '@/services/receipt-api';
 import { scanReceipt } from '@/services/receipt-ocr';
 import { uploadKitchenImage } from '@/services/intake-media';
@@ -63,12 +63,15 @@ function ReceiptBody() {
   const [addedSoFar, setAddedSoFar] = useState(0);
   // One key per reviewed receipt: retrying a failed add can't add the same foods twice.
   const key = useRef(newKey());
+  // A confirmation whose outcome is unknown is resent exactly (same key, lines, order and fields), and the review stays frozen until it settles.
+  const pending = useRef<{ input: Parameters<typeof receiveReceipt>[0]; keys: string[]; missing: string[] } | null>(null);
+  const [locked, setLocked] = useState(false);
   const guard = useRef(false);
 
   const run = async (state: Busy, work: () => Promise<void>) => {
     if (guard.current) return;
     guard.current = true; setBusy(state); setError(''); setNotice('');
-    try { await work(); } catch (failure) { setError(state === 'adding' ? t.saveFailed : state === 'saving' ? intakeError(failure, language) : t.matchFailed); }
+    try { await work(); } catch (failure) { setError(state === 'adding' ? (pending.current ? t.saveFailed : t.saveRejected) : state === 'saving' ? intakeError(failure, language) : t.matchFailed); }
     finally { guard.current = false; setBusy(''); }
   };
   const review = async (printed: string[]) => reviewParse(parseReceipt(printed), printed.join('\n'));
@@ -82,7 +85,7 @@ function ReceiptBody() {
     if (!parse.items.length) { setNotice(t.noFood); setShowTyped(true); setTyped(text); return; }
     setBusy('matching');
     const matches = await matchReceiptItems(parse.items.map(item => item.name));
-    setLines(buildReview(parse, matches)); key.current = newKey();
+    setLines(buildReview(parse, matches)); key.current = newKey(); pending.current = null; setLocked(false);
     setPhase({ name: 'review', parse });
   };
   const read = () => run('reading', async () => {
@@ -93,9 +96,21 @@ function ReceiptBody() {
   });
   const add = () => run('adding', async () => {
     if (phase.name !== 'review') return;
-    const { items, keys, missing } = submission(lines);
-    if (!items.length) { setError(t.missing(missing.length)); return; }
-    const done = await receiveReceipt({ idempotencyKey: key.current, purchaseDate: phase.parse.date ?? undefined, items });
+    if (!pending.current) {
+      const { items, keys, missing } = submission(lines);
+      if (!items.length) { setError(t.missing(missing.length)); return; }
+      pending.current = { input: { idempotencyKey: key.current, purchaseDate: phase.parse.date ?? undefined, items }, keys, missing };
+    }
+    const { input, keys, missing } = pending.current;
+    let done: Awaited<ReturnType<typeof receiveReceipt>>;
+    try { done = await receiveReceipt(input); }
+    catch (failure) {
+      if (receiptFailureOutcome(failure) === 'unknown') setLocked(true);
+      // The server answered: nothing was stored, so the person may edit and the next attempt is a new receipt.
+      else { pending.current = null; key.current = newKey(); setLocked(false); }
+      throw failure;
+    }
+    pending.current = null; setLocked(false);
     try { await kitchen.retry(); } catch { /* The foods were added; Kitchen refreshes when it opens. */ }
     // Foods still waiting for an amount stay on screen; the next add is a new request.
     const rest = lines.filter(line => !keys.includes(line.key));
@@ -103,14 +118,14 @@ function ReceiptBody() {
     feedback.success();
     setPhase({ name: 'done', added: addedSoFar + done.added, replayed: done.replayed });
   });
-  const restart = () => { setAddedSoFar(0); setPhase({ name: 'capture' }); setLines([]); setPhotoRef(undefined); setTyped(''); setShowTyped(purchaseMode); setNotice(''); setError(''); };
+  const restart = () => { pending.current = null; setLocked(false); key.current = newKey(); setAddedSoFar(0); setPhase({ name: 'capture' }); setLines([]); setPhotoRef(undefined); setTyped(''); setShowTyped(purchaseMode); setNotice(''); setError(''); };
 
   if (phase.name === 'done') return <StudioPanel tone="mint">
     <AppText variant="heading" accessibilityLiveRegion="polite">{phase.replayed ? t.alreadyAdded : t.added(phase.added)}</AppText>
     <View style={uiStyles.wrap}><Button label={t.openKitchen} onPress={() => router.replace('/kitchen')} /><Button label={t.another} variant="secondary" onPress={restart} /></View>
   </StudioPanel>;
 
-  if (phase.name === 'review') return <ReviewView purchaseMode={purchaseMode} parse={phase.parse} lines={lines} setLines={setLines} busy={busy !== ''} adding={busy === 'adding'} error={error} notice={notice} language={language} onAdd={() => { void add(); }} onRestart={restart} />;
+  if (phase.name === 'review') return <ReviewView purchaseMode={purchaseMode} parse={phase.parse} lines={lines} setLines={setLines} busy={busy !== ''} locked={locked} adding={busy === 'adding'} error={error} notice={notice} language={language} onAdd={() => { void add(); }} onRestart={restart} />;
 
   const ar = language === 'ar';
   return <>
@@ -171,10 +186,10 @@ function ReceiptPhotoActions({ takePhoto, choosePhoto, busy, photoRef }: { takeP
   </View>;
 }
 
-function ReviewView({ purchaseMode, parse, lines, setLines, busy, adding, error, notice, language, onAdd, onRestart }: {
+function ReviewView({ purchaseMode, parse, lines, setLines, busy, locked, adding, error, notice, language, onAdd, onRestart }: {
   purchaseMode: boolean;
   parse: ReceiptParse; lines: ReviewLine[]; setLines: (update: (lines: ReviewLine[]) => ReviewLine[]) => void;
-  busy: boolean; adding: boolean; error: string; notice: string; language: Language; onAdd: () => void; onRestart: () => void;
+  busy: boolean; locked: boolean; adding: boolean; error: string; notice: string; language: Language; onAdd: () => void; onRestart: () => void;
 }) {
   const t = receiptReviewCopy[language];
   const { colors } = useRemyTheme();
@@ -209,13 +224,13 @@ function ReviewView({ purchaseMode, parse, lines, setLines, busy, adding, error,
 
     {groups.map(group => <View key={group.code} style={{ gap: spacing.sm }}>
       <SectionHeader title={category(group.code, group.name)} />
-      {group.lines.map(line => <ReviewRow key={line.key} line={line} language={language} disabled={busy} purchaseDay={parse.date ?? todayDay()} onChange={change => update(line.key, change)} />)}
+      {group.lines.map(line => <ReviewRow key={line.key} line={line} language={language} disabled={busy || locked} purchaseDay={parse.date ?? todayDay()} onChange={change => update(line.key, change)} />)}
     </View>)}
 
     {unmatched.length > 0 && <View style={{ gap: spacing.sm }}>
       <SectionHeader title={t.unmatched} />
       <AppText muted>{t.unmatchedHint}</AppText>
-      {unmatched.map(line => <ReviewRow key={line.key} line={line} language={language} disabled={busy} purchaseDay={parse.date ?? todayDay()} onChange={change => update(line.key, change)} />)}
+      {unmatched.map(line => <ReviewRow key={line.key} line={line} language={language} disabled={busy || locked} purchaseDay={parse.date ?? todayDay()} onChange={change => update(line.key, change)} />)}
     </View>}
 
     {skipped.length > 0 && <View style={{ gap: spacing.sm }}>
