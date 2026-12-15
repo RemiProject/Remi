@@ -45,7 +45,7 @@ Run on a QA application ID, or on a separate authorized device or profile. Never
 | Camera return | Barcode scan → back; receipt camera → back | Screen state intact; scanner inactive after leaving |
 | Gallery return | Receipt gallery import, cancel and pick | Review opens once; cancel leaves no draft |
 | Google return | QA identity chooser; cancel and complete | Cancel → no session; complete → one session |
-| Deep links | `remi-cookbook://nutrition`, support, plan | Correct destination, single activity |
+| Deep links | `remi-v4://nutrition`, support, plan | Correct destination, single activity |
 | Back behaviour | System back from nested sheets and the root | Sheets close first; root exits normally |
 
 Log capture: `adb logcat -b main -b crash -s AndroidRuntime ReactNativeJS ReactHost RemiLifecycle`. Sanitize account identifiers before storing.
