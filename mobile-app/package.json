@@ -74,5 +74,14 @@
     "test:nutrition-api-contract": "node scripts/check-nutrition-api-contract.mjs",
     "test:push-expo-go": "node scripts/test-push-expo-go.mjs"
   },
-  "private": true
+  "private": true,
+  "pnpm": {
+    "overrides": {
+      "node-forge@<1.4.4": "^1.4.4",
+      "ws@>=8.0.0 <8.23.0": "^8.23.0",
+      "ws@>=7.0.0 <7.5.14": "^7.5.14",
+      "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1",
+      "terser@>=5.0.0 <5.51.3": "^5.51.3"
+    }
+  }
 }
