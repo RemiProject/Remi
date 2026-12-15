@@ -137,7 +137,7 @@ function ReceiptBody() {
       <AppText muted>{purchaseMode ? (ar ? 'راجع القائمة قبل إضافتها.' : 'Review your list before adding it.') : (ar ? 'تأكد من وضوح كل سطر في الصورة.' : 'Keep every line in focus and in the frame.')}</AppText>
     </View>
     {!purchaseMode && <>
-    <FoodPhotoField label={t.photo} note={ar ? 'حفظ الصورة يضيفها إلى أرشيف الأسرة.' : 'Saving the image adds it to your household archive.'} photoRef={photoRef} onChange={ref => { setPhotoRef(ref); setNotice(''); setUploadedRef(''); }} disabled={busy !== ''} onBusy={setPicking} Actions={ReceiptPhotoActions} />
+    <FoodPhotoField label={t.photo} note={ar ? 'صورة الإيصال خاصة بحسابك.' : 'The receipt photo is private to your account.'} photoRef={photoRef} onChange={ref => { setPhotoRef(ref); setNotice(''); setUploadedRef(''); }} disabled={busy !== ''} onBusy={setPicking} Actions={ReceiptPhotoActions} />
     {photoRef && <Button label={ar ? 'أزل الصورة' : 'Remove photo'} variant="text" disabled={busy !== '' || picking} onPress={() => { setPhotoRef(undefined); setUploadedRef(''); setNotice(''); }} />}
     {photoRef && <View style={{ gap: 8 }}>
       <Pressable accessibilityRole="button" accessibilityState={{ disabled: !photoRef || busy !== '' || picking, busy: busy !== '' }} disabled={!photoRef || busy !== '' || picking} onPress={() => { void read(); }} style={{ minHeight: 52, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#197443', opacity: !photoRef || busy !== '' || picking ? 0.55 : 1 }}>
