@@ -104,13 +104,13 @@
     "helmet": "^8.0.0",
     "luxon": "^3.6.0",
     "nestjs-pino": "^5.0.0",
-    "nodemailer": "^7.0.0",
+    "nodemailer": "10.6.7",
     "pg": "^8.13.0",
     "pino": "^10.0.0",
     "pino-http": "^11.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
-    "sharp": "0.34.5",
+    "sharp": "0.35.6",
     "uuid": "^11.0.0",
     "zod": "^4.0.0"
   },
@@ -132,6 +132,18 @@
     "tsx": "^4.19.0",
     "typescript": "^6.0.0",
     "typescript-eslint": "^8.71.2",
-    "vitest": "^3.2.0"
+    "vitest": "^4.1.12"
+  },
+  "pnpm": {
+    "overrides": {
+      "@graphql-tools/utils@12.0.1": "12.0.2",
+      "body-parser@2.3.0": "2.4.0",
+      "multer@2.4.0": "2.5.0",
+      "fast-uri@3.1.8": "3.1.9",
+      "effect@3.20.0": "3.22.1",
+      "cross-spawn@7.0.6": "7.1.1",
+      "ws@8.22.0": "8.23.0",
+      "minimatch@10.2.6": "11.0.10"
+    }
   }
 }
