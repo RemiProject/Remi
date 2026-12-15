@@ -167,6 +167,29 @@ export class GoogleSessionExchange {
     }
   }
 
+  issueDeletionChallenge(userId: string) {
+    const challenge = issueGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET, Date.now(), 'delete:' + userId);
+    return { challenge, nonce: createHash('sha256').update(challenge).digest('hex') };
+  }
+
+  // Verify externally before starting the retryable transaction. Recheck expiry, linkage
+  // and replay inside the same transaction that holds the account lock.
+  async prepareDeletion(userId: string, challenge: string, idToken: string) {
+    const validate = () => verifyGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET, challenge, Date.now(), 'delete:' + userId);
+    validate();
+    const digest = createHash('sha256').update(challenge).digest('hex');
+    const identity = await this.verifier.verify(idToken, digest);
+    return async (tx: Tx) => {
+      validate();
+      await tx.$executeRaw`SELECT set_config('app.google_subject', ${identity.subject}, true)`;
+      const [match] = await tx.$queryRaw<{id: string}[]>`
+        SELECT "userId" AS id FROM "ExternalIdentity"
+        WHERE provider='google' AND subject=${identity.subject} AND "userId"=${userId}::uuid`;
+      if (!match) throw new DomainError('INVALID_CREDENTIALS', 'Confirm your linked account.', 403);
+      await this.consume(tx, digest, identity.subject, identity.expiresAt);
+    };
+  }
+
   issueExportChallenge(userId: string) {
     const challenge = issueGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET, Date.now(), 'export:' + userId);
     return {challenge, nonce:createHash('sha256').update(challenge).digest('hex')};

@@ -43,7 +43,8 @@ export class RefreshAccessTokenHandler implements ICommandHandler<RefreshAccessT
       if (row.rotatedAt) {
         // Reuse of an already-rotated token → possible theft → kill the family.
         await this.sessions.revokeFamily(tx, row.familyId);
-        throw invalid();
+        // Commit revocation before returning an authentication error.
+        return null;
       }
 
       if (!(await this.users.findById(tx, row.userId))) throw invalid();
@@ -62,6 +63,7 @@ export class RefreshAccessTokenHandler implements ICommandHandler<RefreshAccessT
       return row.userId;
     });
 
+    if (userId === null) throw invalid();
     // Access JWT is bound to the *new* session id so logout can revoke it.
     const access = await this.signer.issueAccess(userId, nextId);
     return {

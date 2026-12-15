@@ -64,6 +64,13 @@ export class AuthResolver {
   @Throttle(AUTH_THROTTLE)
   @UseGuards(GqlAuthGuard)
   @Mutation(() => GoogleLoginChallenge)
+  beginGoogleDeletion(@Ctx() ctx: RequestContext) {
+    return this.googleSessions.issueDeletionChallenge(ctx.userId);
+  }
+
+  @Throttle(AUTH_THROTTLE)
+  @UseGuards(GqlAuthGuard)
+  @Mutation(() => GoogleLoginChallenge)
   beginGoogleExport(@Ctx() ctx: RequestContext) {
     return this.googleSessions.issueExportChallenge(ctx.userId);
   }
@@ -164,7 +171,7 @@ export class AuthResolver {
   @UseGuards(GqlAuthGuard)
   @Mutation(() => Boolean, { description: 'Permanently delete the signed-in account. Owned households pass to the next member or close.' })
   async deleteAccount(@Ctx() ctx: RequestContext, @Args('input') i: DeleteAccountInput) {
-    await this.commandBus.execute(new DeleteAccountCommand(ctx.userId, i.password));
+    await this.commandBus.execute(new DeleteAccountCommand(ctx.userId, i.password, i.challenge, i.idToken));
     return true;
   }
 

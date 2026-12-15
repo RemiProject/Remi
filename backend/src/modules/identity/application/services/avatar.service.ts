@@ -18,7 +18,7 @@ export class AvatarService {
   private readonly logger = new Logger(AvatarService.name);
   constructor(@Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage, private readonly config: AppConfigService) {}
 
-  private invalidate(owner: string) {
+  invalidate(owner: string) {
     for (const [id, ticket] of this.pending) if (ticket.owner === owner || ticket.expires <= Date.now()) this.pending.delete(id);
   }
 

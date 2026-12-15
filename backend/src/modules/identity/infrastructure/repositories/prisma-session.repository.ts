@@ -67,7 +67,8 @@ export class PrismaSessionRepository implements SessionRepository {
       WHERE "id" = ${sessionId}::uuid
         AND "userId" = ${userId}::uuid
         AND "revokedAt" IS NULL
-        AND "expiresAt" > now()`;
+        AND "expiresAt" > now()
+        AND EXISTS (SELECT 1 FROM "User" u WHERE u.id = "Session"."userId" AND u."deletedAt" IS NULL)`;
     return rows.length === 1;
   }
 }

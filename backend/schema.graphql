@@ -199,8 +199,9 @@ scalar DateTime
 scalar Decimal
 
 input DeleteAccountInput {
-  """The current password, to confirm it is really the account holder"""
-  password: String!
+  challenge: String
+  idToken: String
+  password: String
 }
 
 type DevicePairingClaimType {
@@ -744,6 +745,7 @@ type Mutation {
   addToShoppingList(input: AddToShoppingListInputType!): ShoppingListItemType!
   adjustStock(input: InventoryAdjustmentInput!): InventoryMutationResult!
   archiveRecipe(id: ID!): Boolean!
+  beginGoogleDeletion: GoogleLoginChallenge!
   beginGoogleExport: GoogleLoginChallenge!
   beginGoogleLink: GoogleLoginChallenge!
   beginGoogleLogin: GoogleLoginChallenge!

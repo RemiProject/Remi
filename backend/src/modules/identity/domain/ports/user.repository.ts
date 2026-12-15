@@ -21,7 +21,7 @@ export interface UserRepository {
   findByEmail(db: Tx, email: string): Promise<UserRecord | null>;
   findByUsername(db: Tx, username: string): Promise<UserRecord | null>;
   findById(db: Tx, id: string): Promise<UserRecord | null>;
-  touchLogin(tx: Tx, id: string): Promise<void>;
+  touchLogin(tx: Tx, id: string, expectedHash?: string | null): Promise<void>;
   markEmailVerified(tx: Tx, id: string): Promise<void>;
   updatePassword(tx: Tx, id: string, passwordHash: string): Promise<void>;
 }

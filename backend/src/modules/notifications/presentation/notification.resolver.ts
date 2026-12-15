@@ -36,7 +36,7 @@ export class NotificationResolver {
   @Mutation(() => UserDeviceType)
   registerDevice(@Ctx() ctx: RequestContext, @Args('platform', { type: () => UserDevicePlatformEnum }) platform: UserDevicePlatformEnum,
     @Args('pushToken') pushToken: string, @Args('appVersion', { type: () => String, nullable: true }) appVersion?: string) {
-    return this.service.registerDevice(ctx.userId, platform, pushToken, appVersion);
+    return this.service.registerDevice(ctx.userId, platform, pushToken, appVersion, ctx.sessionId);
   }
 
   @Mutation(() => Boolean)
