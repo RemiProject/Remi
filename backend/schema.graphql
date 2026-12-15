@@ -591,6 +591,13 @@ input InviteMemberInput {
   role: HouseholdRole! = MEMBER
 }
 
+type KitchenAlert {
+  estimated: Boolean
+  itemId: String!
+  kind: String!
+  name: String!
+}
+
 type Language {
   code: String!
   id: ID!
@@ -1193,6 +1200,7 @@ type Query {
   image(id: ID!): Image!
   inventory(after: String, first: Int! = 20): InventoryConnectionType!
   inventoryItem(id: ID!, transactionAfter: String, transactionFirst: Int! = 20): InventoryItemDetailType!
+  kitchenAlerts(householdId: String!): [KitchenAlert!]!
   languages: [Language!]!
   locales: [Locale!]!
   matchReceiptItems(names: [String!]!): [ReceiptLineMatchType!]!
@@ -1803,6 +1811,7 @@ type ShoppingListItemType {
   productId: ID
   productName: String
   quantity: Decimal!
+  revision: String
   shoppingListId: ID!
   status: ShoppingItemStatus!
   unit: Unit!
@@ -1937,6 +1946,8 @@ input UpdateProfileInputType {
 }
 
 input UpdateShoppingItemInputType {
+  expectedListId: ID
+  expectedRevision: String
   id: ID!
   quantity: Decimal
   status: ShoppingItemStatus

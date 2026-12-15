@@ -1,0 +1,95 @@
+const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs');
+const load=(name)=>{
+  const exports={};
+  const code=ts.transpileModule(fs.readFileSync('src/domain/'+name+'.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  new Function('exports','require',code)(exports,x=>load(x.startsWith('./')?x.slice(2):x));
+  return exports;
+};
+const {buildCards,localDay,defaults}=load('widget-cards');
+const date='2026-12-15';
+const data={
+ hydrationRecords:[{id:'mine',amountMl:250},{id:'other',amountMl:150}],hydrationPreference:{targetMl:null},
+ shoppingLists:[{id:'basket',name:'Trip',status:'ACTIVE',items:[{id:'line',status:'NEEDED',foodName:'Lime',revision:'r',quantity:'3',unit:'PIECE'}]}],
+ kitchenAlerts:[{kind:'EXPIRY_REVIEW',itemId:'food',name:'Lime',estimated:true},{kind:'LOW_STOCK',itemId:'food',name:'Lime'}],
+ mealPlans:[{meals:[{id:'m',mealType:'LUNCH',recipeName:'Soup',mealDate:date,servings:'2'}]}],
+ dailyNutrition:[{date,mealCount:1,calories:120,proteinG:16,fiberG:4}],myProfile:{goal:{calorieTarget:100}}
+};
+const cards=(o={},d=data)=>buildCards(d,{...defaults,visible:true,...o},date,'en','mine');
+test('widget date follows saved zone across midnight',()=>{
+  const instant=new Date('2026-12-15T23:15:00Z');
+  assert.equal(localDay('Africa/Cairo',instant),'2026-12-16');
+  assert.equal(localDay('America/New_York',instant),date);
+});
+test('hidden detail fields and nutrition opt in',()=>{
+  assert.doesNotMatch(JSON.stringify(cards()),/Trip|Lime|Soup|120|proteinG/);
+  assert.equal(defaults.visible,false);
+  assert.equal(defaults.nutrition,false);
+});
+test('undo matches the confirmed operation and quantity, goal optional',()=>{
+ const water=cards().Water;
+ assert.equal(water.total,400);
+ assert.equal(water.rings,undefined);
+ assert.equal(water.rows[1].id,'mine');
+ assert.equal(water.rows[1].amount,250);
+ assert.equal(cards({amount:500}).Water.rows[0].amount,500);
+});
+test('selected item includes expected revision and desired state, deleted list cannot silently switch',()=>{
+ const o={detail:true,list:'basket'};
+ const row=cards(o).Shopping.rows[0];
+ assert.deepEqual([row.id,row.list,row.revision,row.status],['line','basket','r','PURCHASED']);
+ assert.equal(cards({...o,list:'gone'}).Shopping.rows.some(r=>r.cmd),false);
+});
+test('same batch can contribute to each warning without inflating the distinct batch count',()=>{
+ const k=cards({detail:true}).Kitchen;
+ assert.equal(k.value,'1 to review');
+ assert.match(k.rows[0].summary,/Review · Estimated/);
+ assert.equal(k.rows[1].count,1);
+});
+test('meal destination scoped to day, real values, no forced targets',()=>{
+ const c=cards({nutrition:true,detail:true});
+ assert.equal(c.Meals.rows[0].id,'m');
+ assert.equal(c.Meals.rows[0].summary,'Soup × 2');
+ assert.deepEqual(c.Nutrition.rings,[1.2,-1,-1]);
+ assert.equal(cards({nutrition:true},{...data,myProfile:{preferences:{hideNutritionNumbers:true}}}).Nutrition.metrics,undefined);
+ assert.equal(buildCards(data,defaults,'2026-12-16','ar').Meals.value,'لا وجبات مخططة');
+});
+test('native prebuild produces all layout variants with explicit actions and app-private storage',()=>{
+ const files={};require('../plugins/widget-layouts')((k,v)=>files[k]=v);
+ for(const k of ['water','compact','meals','shopping','nutrition','kitchen']) assert.match(files['res/layout/bento_'+k+'.xml'],/widget_root/);
+ const native=fs.readFileSync('native-widgets/Tiles.kt','utf8');
+ assert.match(native,/FLAG_IMMUTABLE/);
+ assert.match(native,/AES\/GCM\/NoPadding/);
+ assert.match(native,/getQueryParameter\("r"\)!=state/);
+ assert.doesNotMatch(native,/refreshToken|accessToken|pushToken/);
+});
+
+test('Arabic meal text keeps the catalog key and dose labels separate',()=>{
+ const meal={...data.mealPlans[0].meals[0],recipeName:'Adana Kebab'};
+ const result=buildCards({...data,mealPlans:[{meals:[meal]}]},{...defaults,detail:true,list:'basket'},date,'ar');
+ assert.match(result.Meals.rows[0].title,/[\u0600-\u06ff]/);
+ assert.equal(result.Meals.rows[0].recipe,meal.recipeName);
+ assert.equal(result.Shopping.rows[0].food,'Lime');
+ assert.match(result.Shopping.rows[0].qty,/قطعة/);
+ assert.equal(result.Shopping.total,1);
+});
+test('real zero and missing nutrition goals have distinct representations',()=>{
+ const day={...data.dailyNutrition[0],calories:0,proteinG:0};
+ const result=cards({nutrition:true},{...data,dailyNutrition:[day]}).Nutrition;
+ assert.deepEqual(result.rings,[0,-1,-1]);
+ assert.deepEqual(result.metrics,['0/100','0','4']);
+});
+test('Signature renderer covers both themes, compact, privacy, live and picker resources',()=>{
+ const files={};require('../plugins/widget-layouts')((k,v)=>files[k]=v);
+ for(const k of ['water','shopping','kitchen','meals','nutrition']){
+   const small=k==='water'?'compact':k+'_small';
+   const preview=files['res/layout/preview_'+k+'.xml'];
+   assert.match(preview,/android:text="@string\/sig_/);
+   for(const suffix of ['','_dark'])for(const type of ['bento_'+k,'bento_'+small,'idle_'+k]){
+     const xml=files['res/layout/'+type+suffix+'.xml'];
+     assert.match(xml,/widget_root/);
+     assert.doesNotMatch(xml,/textStyle="bold"|sig_example_/);
+     if(type.startsWith('bento_kitchen')) assert.ok(xml.indexOf('widget_line0')<xml.indexOf('widget_divider') && xml.indexOf('widget_divider')<xml.indexOf('widget_line1'));
+   }
+ }
+ for(const name of Object.keys(files)) assert.match(name,/^[a-z0-9/_.-]+$/);
+});

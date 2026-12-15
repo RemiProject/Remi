@@ -1,3 +1,4 @@
+import { useWidgetSync } from '@/providers/widget-sync';
 import { useNotifications } from '@/providers/notification-sync';
 import { StartupGate } from '@/components/startup-gate';
 import { LaunchProvider } from '@/components/launch/launch-context';
@@ -35,6 +36,7 @@ void feedbackSettings.restore();
 
 function Navigation() {
   useNotifications();
+  useWidgetSync();
   const { colors, mode } = useRemyTheme();
   const { user } = useAuth();
   const base = mode === 'dark' ? DarkTheme : DefaultTheme;
@@ -47,6 +49,8 @@ function Navigation() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
           <Stack.Screen name="account-security" />
+          <Stack.Screen name="widget-open" />
+          <Stack.Screen name="widgets" />
           <Stack.Screen name="about" />
           <Stack.Screen name="connected-accounts" />
           <Stack.Screen name="cooked-it" />

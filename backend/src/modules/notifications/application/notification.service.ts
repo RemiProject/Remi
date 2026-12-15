@@ -26,6 +26,19 @@ export class NotificationService {
     }, {userId});
   }
 
+  // Project only current Phase 1 events. notification_visible checks recipient,
+  // current membership, batch eligibility and expiry or normalized stock threshold.
+  async kitchenAlerts(userId: string, householdId: string) {
+    if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(householdId)) return [];
+    return this.transactions.run(tx => tx.$queryRaw`
+      SELECT i.id AS "itemId", f.name, n.type::text AS kind, n.estimated
+      FROM "Notification" n JOIN "InventoryItem" i ON i.id=coalesce(n."sourceId",n."inventoryItemId")
+        AND i."householdId"=n."householdId" JOIN "Food" f ON f.id=i."foodId"
+      WHERE n."userId"=${userId}::uuid AND n."householdId"=${householdId}::uuid
+        AND n.type IN ('EXPIRY_REVIEW','EXPIRY_SOON','LOW_STOCK') AND notification_visible(n.id)
+      ORDER BY n."validUntil" NULLS LAST, n.id`, {userId,householdId,readOnly:true});
+  }
+
   async detailed(userId: string) {
     return this.transactions.run(async tx => {
       const [row] = await tx.$queryRaw<{enabled:boolean}[]>`

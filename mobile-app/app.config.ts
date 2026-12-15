@@ -24,7 +24,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     result.extra = { ...result.extra, qaPushConfigured: !!googleServicesFile };
   }
   // Android Credential Manager autolinks. The optional config plugin requires Firebase or iOS setup.
-  result.plugins = [...(result.plugins ?? []), './plugins/with-embedded-android.js'];
+  result.plugins = [...(result.plugins ?? []), './plugins/with-embedded-android.js', './plugins/with-remi-widgets.js'];
   // Expo applies expo-notifications even when it is left out of the plugin list, so remove its entitlement instead.
   return noPush ? withEntitlementsPlist(result, mod => { delete mod.modResults['aps-environment']; return mod; }) : result;
 };

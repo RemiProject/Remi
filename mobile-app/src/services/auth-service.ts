@@ -15,6 +15,8 @@ export interface CurrentUser {
 }
 interface Session { accessToken: string; refreshToken: string; expiresAt: number }
 export interface AuthStorage {
+  invalidateWidgets?(): void;
+  refreshWidgets?(): void;
   revocations?: ReturnType<typeof import('./revocation-journal').revocationJournal>;
   read(): Promise<string | null>;
   write(value: string): Promise<void>;
@@ -73,7 +75,7 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
     return result;
   }
   async function clear({ rotation = false }: { rotation?: boolean } = {}) {
-    if (!rotation) { identityRevision++; cachedUser = null; }
+    if (!rotation) { identityRevision++; cachedUser = null; storage.invalidateWidgets?.(); }
     session = null;
     loaded = true;
     try { await storage.clear(); }
@@ -127,7 +129,7 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
     // Request start is conservative: network time does not extend server token lifetime.
     const next = { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken,
       expiresAt: requestedAt + tokens.expiresInSeconds * 1000 };
-    if (!rotation) cachedUser = null;
+    if (!rotation) { cachedUser = null; storage.invalidateWidgets?.(); }
     try { await storage.write(JSON.stringify({ version: 1, backendUrl, session: next, user: cachedUser })); }
     catch {
       await clear();
@@ -153,7 +155,7 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
     } catch (error) {
       // Rotation's temporary clear preserves identity only if replacement succeeds.
       // Invalid tokens/save failures may already have incremented through clear().
-      if (identityRevision === previousRevision) identityRevision++;
+      if (identityRevision === previousRevision) { identityRevision++; storage.invalidateWidgets?.(); }
       throw error;
     }
   }
@@ -187,6 +189,7 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
       });
       return serial(async () => {
         if (initial.revision !== identityRevision || !session) throw signedOut();
+        if (/^\s*mutation\b/.test(query) && !/mutation\s+(Widget|NotifyLanguage|RegisterDevice|RegisterPush)/.test(query)) storage.refreshWidgets?.();
         return data;
       });
     };
