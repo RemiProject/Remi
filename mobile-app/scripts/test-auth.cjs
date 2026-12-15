@@ -191,9 +191,9 @@ test('secure storage errors fail login instead of silently persisting elsewhere'
 test('deleteAccount sends the password with bearer auth and clears the session only once the server confirms', async () => {
   const h = harness([{ data: { login: tokens(1) } }, { errors: [{ message: 'That password is not right.', extensions: { code: 'INVALID_PASSWORD', status: 403 } }] }, { data: { deleteAccount: true } }]);
   await login(h);
-  await assert.rejects(h.auth.deleteAccount('wrong'), { codes: ['INVALID_PASSWORD'] });
+  await assert.rejects(h.auth.deleteAccount({ password: 'wrong' }), { codes: ['INVALID_PASSWORD'] });
   assert.ok(h.stored(), 'a refused deletion keeps the person signed in');
-  await h.auth.deleteAccount('test-password');
+  await h.auth.deleteAccount({ password: 'test-password' });
   assert.equal(h.calls[2].query, authOperations.deleteAccount);
   assert.equal(h.calls[2].headers.Authorization, 'Bearer test-access-1');
   assert.deepEqual(h.calls[2].variables, { input: { password: 'test-password' } });
@@ -218,3 +218,46 @@ test('without a saved account, an unreachable server is still an error, not a si
   h.net.offline = true;
   await assert.rejects(h.make().me(), { name: 'BackendError' });
 });
+
+test('Google-only deletion sends only the unchanged challenge and fresh ID token, and a rejected proof keeps the session', async () => {
+  const h = harness([{ data: { login: tokens(1) } },
+    { errors: [{ message: 'Start again.', extensions: { code: 'INVALID_GOOGLE_CHALLENGE', status: 401 } }] },
+    { data: { deleteAccount: true } }]);
+  await login(h);
+  await assert.rejects(h.auth.deleteAccount({ challenge: 'test-challenge-1', idToken: 'test-id-token-1' }), { codes: ['INVALID_GOOGLE_CHALLENGE'] });
+  assert.ok(h.stored(), 'a refused Google proof keeps the person signed in');
+  assert.equal(h.calls.length, 2, 'no silent retry after a refused proof');
+  await h.auth.deleteAccount({ challenge: 'test-challenge-2', idToken: 'test-id-token-2' });
+  assert.deepEqual(h.calls[2].variables, { input: { challenge: 'test-challenge-2', idToken: 'test-id-token-2' } }, 'no password field is invented');
+  assert.equal(h.stored(), null);
+  assert.doesNotMatch(JSON.stringify(h.calls.map(call => call.headers)), /test-id-token/, 'the proof never travels as a header');
+});
+
+test('deletion documents validate against the published Phase 0 account-deletion contract', () => {
+  const { buildSchema, parse, validate } = require('../../backend/node_modules/graphql');
+  const { beginGoogleDeletionOperation } = loadAccountOperations();
+  let sdl = fs.readFileSync('../backend/schema.graphql', 'utf8');
+  // Until the backend track's schema is integrated, apply exactly the delta its API_CONTRACT_HANDOVER publishes.
+  if (!/beginGoogleDeletion/.test(sdl)) sdl = sdl.replace(/input DeleteAccountInput \{[\s\S]*?\n\}/, 'input DeleteAccountInput { password: String challenge: String idToken: String }')
+    + '\nextend type Mutation { beginGoogleDeletion: GoogleLoginChallenge! }\n';
+  const schema = buildSchema(sdl);
+  for (const operation of [authOperations.deleteAccount, beginGoogleDeletionOperation]) assert.deepEqual(validate(schema, parse(operation)), []);
+});
+
+test('deletion errors map to localized keys, including an older server without Google deletion', () => {
+  const { deletionErrorKey } = require('../src/services/auth-validation.ts');
+  const messages = require('../src/i18n/auth.ts').authMessages;
+  const cases = [[new BackendError('x', undefined, ['GRAPHQL_VALIDATION_FAILED']), 'deleteGoogleUnavailable'], [new BackendError('x', undefined, ['INVALID_GOOGLE_CHALLENGE']), 'deleteGoogleRestart'],
+    [new BackendError('x', undefined, ['INVALID_PASSWORD']), 'deletePassword'], [new Error('Google sign-in unavailable'), 'deleteGoogleUnavailable']];
+  for (const [error, key] of cases) {
+    assert.equal(deletionErrorKey(error), key);
+    for (const language of ['en', 'ar']) assert.ok(messages[language][key], `${language}.${key}`);
+  }
+  assert.ok(messages.ar.deleteGoogleCancelled && messages.en.deleteGoogleCancelled);
+});
+
+function loadAccountOperations() {
+  // account-service imports app aliases; read only the exported operation string.
+  const source = fs.readFileSync('src/services/account-service.ts', 'utf8');
+  return { beginGoogleDeletionOperation: source.match(/beginGoogleDeletionOperation = '([^']+)'/)[1] };
+}

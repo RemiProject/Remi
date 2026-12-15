@@ -89,3 +89,19 @@ export async function removeAvatar() {
   );
   if (!removeAvatar) throw Error('Remove failed');
 }
+
+export const beginGoogleDeletionOperation = 'mutation BeginGoogleDeletion { beginGoogleDeletion { challenge nonce } }';
+/** Google-only accounts: a deletion-only challenge plus a fresh ID token for its nonce. Null when the person cancels.
+ * Never reuses a login, export or link challenge, and keeps nothing after the call. */
+export async function googleDeletionProof(): Promise<{ challenge: string; idToken: string } | null> {
+  const auth = getAuth(),
+    revision = auth.getIdentityRevision();
+  const {
+    beginGoogleDeletion: { challenge, nonce },
+  } = await auth.authenticatedGraphql<{ beginGoogleDeletion: { challenge: string; nonce: string } }>(
+    beginGoogleDeletionOperation,
+  );
+  const idToken = await requestGoogleIdToken(nonce);
+  if (revision !== auth.getIdentityRevision()) throw Error('Account changed');
+  return idToken ? { challenge, idToken } : null;
+}

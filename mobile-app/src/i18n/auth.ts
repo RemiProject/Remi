@@ -38,6 +38,7 @@ export const authMessages: Record<'en' | 'ar', Record<string, string>> = {
     deleteAccount: 'Delete account', deleteIntro: 'This removes your profile, allergies, goals, devices and sign-ins for good. Households you share pass to the next member; ones only you use are closed.',
     deleteConfirmPassword: 'Enter your password to confirm', deleteAction: 'Delete my account', deleteCancel: 'Keep my account',
     deleteSureTitle: 'Delete your account?', deleteSureBody: 'This cannot be undone.', deletePassword: 'That password is not right.',
+    deleteGoogleRestart: 'That Google confirmation expired or did not match. Start again.', deleteGoogleUnavailable: 'Deleting a Google-only account needs a newer Remi server. Nothing was deleted.', deleteGoogleCancelled: 'Google confirmation was cancelled. Nothing was deleted.',
   },
   ar: {
     authEyebrow: 'مطبخك ببساطة', loginTitle: 'أهلًا بعودتك.', signupTitle: 'أنشئ حسابك.',
@@ -78,5 +79,6 @@ export const authMessages: Record<'en' | 'ar', Record<string, string>> = {
     deleteAccount: 'حذف الحساب', deleteIntro: 'يحذف هذا ملفك الشخصي وحساسياتك وأهدافك وأجهزتك وجلساتك نهائيًا. تنتقل الأسر المشتركة إلى العضو التالي، وتُغلق الأسر التي تستخدمها وحدك.',
     deleteConfirmPassword: 'أدخل كلمة المرور للتأكيد', deleteAction: 'احذف حسابي', deleteCancel: 'أبقِ حسابي',
     deleteSureTitle: 'حذف حسابك؟', deleteSureBody: 'لا يمكن التراجع عن ذلك.', deletePassword: 'كلمة المرور غير صحيحة.',
+    deleteGoogleRestart: 'انتهت صلاحية تأكيد Google أو لم يتطابق. ابدأ من جديد.', deleteGoogleUnavailable: 'حذف حساب مرتبط بـ Google فقط يحتاج إلى خادم ريمي أحدث. لم يُحذف شيء.', deleteGoogleCancelled: 'أُلغي تأكيد Google. لم يُحذف شيء.',
   },
 };

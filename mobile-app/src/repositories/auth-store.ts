@@ -1,4 +1,4 @@
-import type { createAuthService, CurrentUser, LoginInput } from '../services/auth-service';
+import type { createAuthService, CurrentUser, DeleteAccountProof, LoginInput } from '../services/auth-service';
 import { authErrorKey, isEmailNotVerifiedError, isSignedOutError } from '../services/auth-validation';
 
 type Service = Pick<ReturnType<typeof createAuthService>, 'login' | 'me' | 'logout' | 'deleteAccount'>;
@@ -66,10 +66,10 @@ export class AuthStore {
     finally { this.publish({ busy: false }); }
   };
   /** Resolves to null when the account is gone, otherwise to the message key for what went wrong (the person stays signed in). */
-  deleteAccount = async (password: string): Promise<string | null> => {
+  deleteAccount = async (proof: DeleteAccountProof): Promise<string | null> => {
     if (this.snapshot.busy) return 'wait';
     this.publish({ busy: true, error: null });
-    try { await this.service().deleteAccount(password); this.publish({ user: null, ready: true }); return null; }
+    try { await this.service().deleteAccount(proof); this.publish({ user: null, ready: true }); return null; }
     catch (error) { return authErrorKey(error); }
     finally { this.publish({ busy: false }); }
   };

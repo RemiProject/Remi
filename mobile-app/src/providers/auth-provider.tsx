@@ -11,7 +11,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     // Signing out or deleting the account also removes the offline copies of that account's kitchen.
     const { logout, deleteAccount } = auth;
     auth.logout = async () => { await logout(); await offlineCache.clear(); };
-    auth.deleteAccount = async (password) => { const key = await deleteAccount(password); if (!key) await offlineCache.clear(); return key; };
+    auth.deleteAccount = async (proof) => { const key = await deleteAccount(proof); if (!key) await offlineCache.clear(); return key; };
     return auth;
   });
   useEffect(() => {
