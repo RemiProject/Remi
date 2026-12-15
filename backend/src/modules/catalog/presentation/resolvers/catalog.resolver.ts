@@ -1,4 +1,4 @@
-import { bestStorage, type ShelfLife } from '@/modules/inventory/domain/shelf-life.js';
+import { bestStorage, type ShelfLife } from '@/shared/shelf-life.js';
 import { Args, ID, Int, Parent, ResolveField, Query, Resolver } from '@nestjs/graphql';
 import { QueryBus } from '@nestjs/cqrs';
 import { GetFoodQuery, SearchFoodsQuery } from '@/modules/catalog/application/queries/search-foods.query.js';
