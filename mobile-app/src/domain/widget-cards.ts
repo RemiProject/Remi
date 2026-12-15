@@ -1,3 +1,4 @@
+import { foodName } from '../i18n/catalog-food-names';
 import { recipeName } from '../i18n/recipe-names';
 import { ringsFor } from './nutrition-rings';
 import type { DayTotals, Goal } from './nutrition-dashboard';
@@ -26,6 +27,7 @@ export function localDay(zone:string,date:Date) {
 export function buildCards(d:Data,o:Options,day:string,locale:string,undo?:string,checked?:string):Cards {
   const ar=locale==='ar', t=(en:string,arabic:string)=>ar?arabic:en;
   const n=(x:number)=>x.toLocaleString(ar?'ar-EG':'en',{maximumFractionDigits:3});
+  const food=(name:string)=>foodName(name,ar?'ar':'en');
   const ml=t('ml','مل');
   const total=d.hydrationRecords.reduce((v,r)=>v+r.amountMl,0);
   const goal=d.hydrationPreference.targetMl;
@@ -49,8 +51,8 @@ export function buildCards(d:Data,o:Options,day:string,locale:string,undo?:strin
     if(done) rows.splice(checked===done.id?0:1,0,done);
     for(const i of rows.slice(0,5)) {
       const check=i.status==='NEEDED';
-      const amount=i.quantity && units[i.unit]?' · '+n(Number(i.quantity))+' '+units[i.unit]:'';
-      shopping.rows.push({food:i.foodName,qty:amount.slice(3),label:(check?'☐ ':t('Undo · ','تراجع · '))+i.foodName+amount,cmd:'check',id:i.id,list:list.id,revision:i.revision,status:check?'PURCHASED':'NEEDED'});
+      const amount=i.quantity && units[i.unit]?' · '+n(Number(i.quantity))+' '+(i.unit==='PIECE' && ar && Number(i.quantity)>=3 && Number(i.quantity)<=10?'قطع':i.unit==='PIECE' && !ar && Number(i.quantity)===1?'pc':units[i.unit]):'';
+      shopping.rows.push({food:food(i.foodName),qty:amount.slice(3),label:(check?'☐ ':t('Undo · ','تراجع · '))+food(i.foodName)+amount,cmd:'check',id:i.id,list:list.id,revision:i.revision,status:check?'PURCHASED':'NEEDED'});
     }
   }
   if(list) shopping.rows.splice(1,0,{label:t('+ Add item','+ إضافة صنف'),route:'addItem',list:list.id});
@@ -64,9 +66,9 @@ export function buildCards(d:Data,o:Options,day:string,locale:string,undo?:strin
     const label=low?t('low stock','مخزون منخفض'):t('expiry alerts','تنبيهات صلاحية');
     const status=first?.kind==='EXPIRY_REVIEW'?t('Review','راجع'):t('Due soon','قريبًا');
     const source=first?.estimated?t('Estimated','تقديري'):t('Recorded','مسجّل');
-    const summary=first?[low?'':status+' · '+source,o.detail?first.name:''].filter(Boolean).join(' · '):'';
+    const summary=first?[low?'':status+' · '+source,o.detail?food(first.name):''].filter(Boolean).join(' · '):'';
     const wording=!low && count===1?t('expiry alert','تنبيه صلاحية'):label;
-    kitchen.rows.push({id:first?.itemId,route:first?'food':'kitchen',count,food:o.detail?first?.name:undefined,label:n(count)+' '+wording,summary});
+    kitchen.rows.push({id:first?.itemId,route:first?'food':'kitchen',count,food:o.detail && first?food(first.name):undefined,label:n(count)+' '+wording,summary});
   }
   kitchen.rows.push({route:'add',label:t('+ Add food','+ إضافة طعام')});
   const periods:Record<string,string>={BREAKFAST:t('Breakfast','الفطور'),LUNCH:t('Lunch','الغداء'),DINNER:t('Dinner','العشاء'),SNACK:t('Snack','وجبة خفيفة'),OTHER:t('Other','أخرى')};

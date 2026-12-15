@@ -96,7 +96,7 @@ async function update(locale?:string){
     }
     if(!current(s,ctx.revision)) return;
     delete s.noHome;delete s.offline;
-    s.locale=locale??s.locale??'en';
+    s.locale=locale==='ar'||locale==='en'?locale:s.locale==='ar'?'ar':'en';
     s.owner=ctx.owner; s.home=ctx.home; s.zone=ctx.zone;
     if(!s.options?.visible){commit(s);return;}
     const day=localDay(ctx.zone,new Date());

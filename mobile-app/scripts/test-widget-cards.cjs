@@ -68,8 +68,8 @@ test('Arabic meal text keeps the catalog key and dose labels separate',()=>{
  const result=buildCards({...data,mealPlans:[{meals:[meal]}]},{...defaults,detail:true,list:'basket'},date,'ar');
  assert.match(result.Meals.rows[0].title,/[\u0600-\u06ff]/);
  assert.equal(result.Meals.rows[0].recipe,meal.recipeName);
- assert.equal(result.Shopping.rows[0].food,'Lime');
- assert.match(result.Shopping.rows[0].qty,/قطعة/);
+ assert.ok(result.Shopping.rows[0].food);
+ assert.match(result.Shopping.rows[0].qty,/قطع/);
  assert.equal(result.Shopping.total,1);
 });
 test('real zero and missing nutrition goals have distinct representations',()=>{

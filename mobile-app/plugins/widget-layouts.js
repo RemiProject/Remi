@@ -15,7 +15,7 @@ const colors = {
   night:['night','night'], white:['FFFFFF','FFFFFF'], track:['CCD4EB','354266'],
   energy:['cobalt','719AFF'], protein:['bloom','FF5AA6'], fibre:['fresh','44DA95']
 };
-const type = { display:[36,'medium'], title:[16,'medium'], primary:[14,'medium'], secondary:[12,''], meta:[11,''] };
+const type = { display:[36,'medium'], title:[16,'medium'], primary:[14,''], secondary:[12,''], meta:[11,''] };
 const space={inset:16, compact:12, gap:8, control:48, outer:24, inner:12};
 const ns='xmlns:android="http://schemas.android.com/apk/res/android"';
 const id=k=>k?'android:id="@+id/widget_'+k+'"':'';
@@ -92,7 +92,7 @@ module.exports=function generate(put){
    function txt(k,role='primary',tone='text',a='',w=fill,h=auto,lines=1){
     const [sp,font]=type[role];
     const example=idle?'android:text="@string/'+(k==='name'?'sig_'+kind+'_name':'widget_start')+'"':preview && (k==='name'||k in sample[kind])?'android:text="@string/sig_'+kind+'_'+k+'"':'';
-    return '<TextView '+id(k)+' '+dim(w,h)+' android:ellipsize="end" android:maxLines="'+lines+'" android:includeFontPadding="false" android:fontFamily="sans-serif'+(font?'-'+font:'')+'" android:textSize="'+sp+'sp" android:fontFeatureSettings="tnum" android:textColor="'+color(tone)+'" '+example+' '+a+'/>';
+    return '<TextView '+id(k)+' '+dim(w,h)+' android:textAlignment="gravity" android:ellipsize="end" android:maxLines="'+lines+'" android:includeFontPadding="false" android:fontFamily="sans-serif'+(font?'-'+font:'')+'" android:textSize="'+sp+'sp" android:fontFeatureSettings="tnum" android:textColor="'+color(tone)+'" '+example+' '+a+'/>';
    }
    function img(k,icon,w,h=w,a=''){
     const example=preview && /^(glass|bar|ring[0-2]|photo[0-2])$/.test(k);
@@ -119,21 +119,20 @@ module.exports=function generate(put){
     body=root(box('',left+(small?'':img('glass','', '0dp',fill,'android:layout_weight="0.53" android:scaleType="fitCenter"')),'',fill,fill));
    }else if(shop){
     const metric=box('total',txt('metric','display','market','',auto)+txt('left','secondary','market',gap(8),auto),'android:gravity="bottom"',fill,auto);
-    const rows=rep(preview?3:4,i=>box('line'+i,img('mark'+i,'blank','21dp')+txt('label'+i,'primary','text',gap(10)+' '+weight,'0dp')+txt('sub'+i,'secondary','subtle',gap(4),auto),mid+' '+weight,fill,'0dp'));
+    const rows=rep(preview?3:4,i=>box('line'+i,img('mark'+i,'blank','21dp')+txt('label'+i,'primary','text','android:gravity="start|center_vertical" '+gap(10)+' '+weight,'0dp')+txt('sub'+i,'secondary','subtle',gap(4),auto),mid+' '+weight,fill,'0dp'));
     body=root(heading+metric+grow('rows',rows)+(!preview?txt('more','meta','market'):''));
    }else if(kitchen){
-    const blocks=rep(2,i=>{
+    const blocks=Array.from({length:2},(_,i)=>{
      const tone=i?'accent':'amber';
      const glyph=img('mark'+i,i?'stock':'clock','18dp');
      const count=txt('count'+i,'display',tone,'',auto);
      const label=txt('label'+i,'primary','text');
-     const sub=txt('sub'+i,'secondary','subtle','',fill,auto,2);
+     const sub=txt('sub'+i,'secondary','subtle',small?'':'android:minLines="2"',fill,auto,2);
      if(small)return box('line'+i,count+flex('',label+sub,mid+' '+gap(8)),weight+' '+mid,fill,'0dp');
      return flex('line'+i,glyph+spacer(6,'gap'+i)+count+spacer(4)+label+spacer(4)+sub,mid+(i?' '+gap(14):''));
     });
     const divider=box('divider','','android:background="'+color('rule')+'"',small?fill:'1dp',small?'1dp':fill);
-    const split=blocks.indexOf('<LinearLayout android:id="@+id/widget_line1"');
-    body=root(heading+box('rows',blocks.slice(0,split)+divider+blocks.slice(split),'android:orientation="'+(small?'vertical':'horizontal')+'" '+weight+' android:layout_marginVertical="8dp"',fill,'0dp'));
+    body=root(heading+box('rows',blocks.join(divider),'android:orientation="'+(small?'vertical':'horizontal')+'" '+weight+' android:layout_marginVertical="8dp"',fill,'0dp'));
    }else if(kind==='meals'){
     const rows=rep(preview?3:small?1:5,i=>{
       const photo=img('photo'+i,preview?'meals':'',small?fill:'44dp',small?'0dp':'40dp',small?weight:'');

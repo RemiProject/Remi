@@ -2,4 +2,5 @@ import { AppRegistry } from 'react-native';
 import { refreshWidgets } from './src/services/android-widgets';
 import 'expo-router/entry';
 
-AppRegistry.registerHeadlessTask('RemiWidget', () => refreshWidgets);
+// Job data is not a locale. Keep the last language selected in Remi.
+AppRegistry.registerHeadlessTask('RemiWidget', () => () => refreshWidgets());

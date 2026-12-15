@@ -46,3 +46,16 @@ test('unknown widget identity cannot route',async()=>{
  const {api}=sandbox();
  assert.equal(await api.openWidget('0',222,0),undefined);
 });
+
+test('headless job extras cannot reset an Arabic widget to English',async()=>{
+ const {api,state}=sandbox();
+ state().locale='ar';
+ delete state().pending;
+ await api.refreshWidgets({});
+ assert.equal(state().locale,'ar');
+ const entry=fs.readFileSync('index.js','utf8').replace(/^import .*$/gm,'');
+ let task,argumentsReceived;
+ new Function('AppRegistry','refreshWidgets',entry)({registerHeadlessTask:(_,factory)=>{task=factory();}},(...args)=>{argumentsReceived=args;});
+ await task({});
+ assert.deepEqual(argumentsReceived,[]);
+});

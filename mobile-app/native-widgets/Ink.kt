@@ -63,7 +63,8 @@ internal object Ink {
         drawArc(63f,339f,201f,365f,30f,120f,false,p)
     }
 
-    fun bar(progress:Double)=draw(420,21){p->
+    fun bar(progress:Double,rtl:Boolean)=draw(420,21){p->
+        if(rtl)scale(-1f,1f,210f,0f)
         p.color=0x48ffffff
         drawRoundRect(0f,0f,420f,21f,11f,11f,p)
         p.color=0xff67f4ff.toInt()

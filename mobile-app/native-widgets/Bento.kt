@@ -64,6 +64,7 @@ internal class Bento(
         text(R.id.widget_name,title,if(compact)14 else 16)
         show(R.id.widget_icon,!compact || width>=184)
         bind(R.id.widget_root,-1)
+        if(ar && kind>=3)v.setFloat(id("arrow"),"setScaleX",-1f)
         if(kind==1 || kind==2) {
             val slot=(0 until rows.length()).firstOrNull {rows.getJSONObject(it).has("route") && rows.getJSONObject(it).optString("route") in listOf("addItem","add","shopping","settings")}
             show(R.id.widget_add,slot!=null)
@@ -98,7 +99,7 @@ internal class Bento(
         val progress=if(goal>0) total.toDouble()/goal else -1.0
         if(goal>0){
             text(R.id.widget_ratio,n((progress*100).roundToInt())+t("%","٪"))
-            v.setImageViewBitmap(R.id.widget_bar,Ink.bar(progress))
+            v.setImageViewBitmap(R.id.widget_bar,Ink.bar(progress,ar))
         }
         if(!compact){
             v.setImageViewBitmap(R.id.widget_glass,Ink.glass(progress))
@@ -117,6 +118,10 @@ internal class Bento(
         text(R.id.widget_metric,if(card.has("total"))n(count) else "",if(short)24 else 31)
         val remaining=if(count==0)t("left · All done","متبقية · تم التسوق") else t("left to buy","متبقية")
         text(R.id.widget_left,if(card.has("total"))remaining else card.optString("value"),if(compact)11 else 13)
+        if(slots.isEmpty()) {
+            show(R.id.widget_rows,false)
+            v.setViewPadding(R.id.widget_total,0,((height-110).coerceAtLeast(0)*c.resources.displayMetrics.density/2).toInt(),0,0)
+        }
         val hidden=count-slots.take(limit).count{rows.getJSONObject(it).optString("status")=="PURCHASED"}
         show(R.id.widget_more,hidden>0 && slots.isNotEmpty())
         text(R.id.widget_more,"+"+n(hidden)+t(" more"," إضافية"))
@@ -150,9 +155,9 @@ internal class Bento(
             text(id("label"+i),label,if(compact)13 else 14)
             val info=row.optString("summary")
             val source=info.split(" · ").getOrNull(1).orEmpty()
-            val sub=if(i==0 && count>0)listOf(source,row.optString("food")).filter{it.isNotEmpty()}.joinToString(" · ") else info
+            val sub=if(i==0 && count>0)listOf(source,row.optString("food")).filter{it.isNotEmpty()}.joinToString(if(compact)" · " else "\n") else info
             text(id("sub"+i),sub,if(compact)11 else 12)
-            show(id("sub"+i),sub.isNotBlank() && (!short || !compact))
+            show(id("sub"+i),!empty && (!compact || !short && sub.isNotBlank()))
             if(!compact){
                 show(id("mark"+i),!short)
                 show(id("gap"+i),!short)
@@ -171,6 +176,7 @@ internal class Bento(
         val first=if(compact)focus else (focus-limit+1).coerceAtLeast(0)
         val catalog=c.assets.open("remi_catalog.json").bufferedReader().use { JSONObject(it.readText()) }
         for(i in 0 until if(compact)1 else 5){
+            if(ar && !compact)v.setFloat(id("chev"+i),"setScaleX",-1f)
             val tile=id("tile"+i)
             val slot=first+i
             show(tile,slot<rows.length() && i<limit)
@@ -197,10 +203,10 @@ internal class Bento(
             val p=rings?.optDouble(i,-1.0)?:-1.0
             val metric=metrics.getString(i).substringBefore("/")
             val unit=if(i==0)t("kcal","سعرة") else t("g","جم")
-            val pct=if(p>=0)n((p*100).roundToInt())+t("%","٪") else metric
+            val pct=if(p>=0)n((p*100).roundToInt())+t("%","٪") else metric+" "+unit
             text(id("pct"+i),pct,if(compact || pct.length>4)14 else 18)
             text(id("metric"+i),names[i],if(short || compact)12 else 13)
-            text(id("sub"+i),if(p>=0)metric+" "+unit else unit)
+            text(id("sub"+i),if(p>=0)metric+" "+unit else t("No goal","بلا هدف"))
             if(!compact) {
                 if(p>=0)v.setImageViewBitmap(id("ring"+i),Ink.arc(p,color(tones[i]),color("track")))
                 else v.setImageViewResource(id("ring"+i),0)
