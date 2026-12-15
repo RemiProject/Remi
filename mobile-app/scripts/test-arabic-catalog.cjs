@@ -47,3 +47,17 @@ test('cuisine and enum labels translate without changing filter keys and units t
   assert.equal(localizedUnit('TABLESPOON', 'ar'), 'ملعقة كبيرة');
   assert.equal(localizedUnit('TABLESPOON', 'en'), 'tbsp');
 });
+
+test('cooking steps never use known literal mistranslations that change the meaning', () => {
+  const steps = data('recipe-steps'), recipes = data('recipes');
+  // "toast" as a drinking toast, "beat" as "won", diamonds as gemstones, "top" as "summit",
+  // "score" as "record", "reduce" as "dilute", salting "strengthens" liver.
+  const misleading = [/(^|[\s.،])نخب\s/u, /(^|[\s.،])فاز\s/u, /الماس|ألماس/u, /(^|[\s.،])قمة مع/u, /ويسجل/u, /(^|[\s.،])أعلى (?:مع|وقطع)/u, /خففي المرق/u, /يُقوي الكبد/u, /\.\s*(?:يزيل|شريحة|جانبا)\.$/u, /يفحم/u];
+  for (const source of [...steps.map(step => step.instruction), ...recipes.map(recipe => recipe.description)]) {
+    const arabic = recipeContent(source, 'ar');
+    for (const pattern of misleading) assert.doesNotMatch(arabic, pattern, source);
+  }
+  assert.equal(recipeContent('Clean the fish and score both sides.', 'ar'), 'نظّف السمك واصنع شقوقًا سطحية على الجانبين.');
+  assert.match(recipeContent('Reduce the broth and scramble the eggs in it with the parsley.', 'ar'), /يقلّ ويتركّز/u);
+  assert.match(recipeContent('Cut into diamonds and bake at 170 °C until deep golden.', 'ar'), /معيّنات/u);
+});
