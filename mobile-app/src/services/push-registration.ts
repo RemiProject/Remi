@@ -39,3 +39,15 @@ export async function enablePush(ask: boolean): Promise<PushState> {
     return 'unavailable';
   }
 }
+
+/**
+ * Releases this device's push token when the account signs out, is deleted or is signed out by the server.
+ * Deleting the token on the device means notifications for the previous account can no longer reach this phone,
+ * and the next account registers a fresh token instead of colliding with the old one (PUSH_TOKEN_IN_USE).
+ * Never asks for permission; failures (offline, no push in this build) leave nothing to undo.
+ */
+export async function releasePush(): Promise<void> {
+  const Notifications = await notificationsModule();
+  if (!Notifications) return;
+  try { await Notifications.unregisterForNotificationsAsync(); } catch { /* best effort */ }
+}
