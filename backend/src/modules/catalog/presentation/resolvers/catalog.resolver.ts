@@ -1,3 +1,4 @@
+import { bestStorage, type ShelfLife } from '@/modules/inventory/domain/shelf-life.js';
 import { Args, ID, Int, Parent, ResolveField, Query, Resolver } from '@nestjs/graphql';
 import { QueryBus } from '@nestjs/cqrs';
 import { GetFoodQuery, SearchFoodsQuery } from '@/modules/catalog/application/queries/search-foods.query.js';
@@ -11,8 +12,8 @@ export class CatalogResolver {
   constructor(private readonly queryBus: QueryBus) {}
 
   @ResolveField(() => StorageLocation, { nullable: true })
-  suggestedStorage(@Parent() food: FoodType) {
-    return food.category?.code && food.name ? suggestedStorage(food.category.code, food.name) : null;
+  suggestedStorage(@Parent() food: FoodType & { shelfLife?: ShelfLife | null }) {
+    return bestStorage(food.shelfLife) ?? (food.category?.code && food.name ? suggestedStorage(food.category.code, food.name) : null);
   }
 
   @Query(() => FoodConnectionType)

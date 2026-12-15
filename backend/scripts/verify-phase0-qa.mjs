@@ -59,7 +59,7 @@ let app;
 try{
   app=await start();
   assert.equal(validateSchema(buildSchema(readFileSync('schema.graphql','utf8'))).length,0);
-  const child=spawn(process.execPath,['scripts/verify-personal-recipes.mjs'],{stdio:'inherit',env:{...process.env,REMI_API_URL:base+'/graphql'}});
+  const child=spawn(process.execPath,['scripts/verify-personal-recipes.mjs'],{stdio:'inherit',env:{...process.env,REMI_PHASE0_RECEIPTS:'true',REMI_API_URL:base+'/graphql'}});
   assert.equal((await once(child,'exit'))[0],0);
   await foods();
   const { ReceiptService } = await import('../dist/modules/receipts/application/receipt.service.js');

@@ -34,6 +34,17 @@ const db = new pg.Client({ connectionString: dbUrl });
 await db.connect();
 try {
   const sara = await person('sara'), ali = await person('ali');
+  if (process.env.REMI_PHASE0_RECEIPTS === 'true') {
+    const result = await gql('query($names:[String!]!){ matchReceiptItems(names:$names){food{foodId name storageLocation}} }',
+      {names:['tomato','طماطم','zzzzzzqxyz']},{token:ali.token,household:ali.household});
+    const [en,ar,unknown] = result.matchReceiptItems;
+    assert.ok(en.food && ar.food);
+    assert.equal(en.food.foodId,ar.food.foodId);
+    assert.equal(unknown.food,null);
+    const info = await gql('query($id:ID!){food(id:$id){suggestedStorage}}',{id:en.food.foodId},{token:ali.token});
+    assert.equal(info.food.suggestedStorage,en.food.storageLocation);
+    step('English and Arabic matching, unknown line and storage agreement');
+  }
   const foods = (await gql('query F { foods(search: "tomato", first: 1) { nodes { id } } }', {}, { token: sara.token, household: sara.household })).foods.nodes;
   assert.ok(foods.length, 'catalogue has tomato');
 

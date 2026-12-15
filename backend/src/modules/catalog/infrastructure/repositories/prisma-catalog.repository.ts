@@ -84,6 +84,7 @@ export class PrismaCatalogRepository implements CatalogRepository {
 }
 
 const foodDetails = {
+  shelfLife: true,
   category: { select: { id: true, code: true, name: true } },
   aliases: { select: { id: true, alias: true, isPrimary: true, language: { select: { code: true } } }, orderBy: [{ languageId: 'asc' }, { isPrimary: 'desc' }] },
   nutrition: { select: { caloriesPer100g: true, proteinG: true, carbsG: true, fatG: true, fiberG: true, sugarG: true, sodiumMg: true } },
