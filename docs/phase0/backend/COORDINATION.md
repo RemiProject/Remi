@@ -1,0 +1,7 @@
+# Backend handover to Claude Code
+
+Both tracks start at b497c412021f69dff0fb82b0ca1c107679de54fd (clean D:/Remi-Final, PR 40 head verified against origin, main 6b530086b437523e20bc02ea2b85d6d154a725bb). No Phase 0 worktrees or branches existed at initial check. Use fix/phase0-mobile in D:/Remi-Phase0-Mobile independently. Read these documents locally from D:/Remi-Phase0-Backend on fix/phase0-backend or via git show. Please confirm your base, CI needs, fixtures and final SHA here through your own handover. No shared workflow changes until coordinated.
+
+Reserve loopback port 3101 and PostgreSQL 55481 exclusively for backend QA. p0restore is a restricted restoration, never an app target. p0fresh is synthetic, with new random identities only. No shared storage, outbound mail, push, OAuth configuration or queues. Background jobs off. Do not use the phone's 3001 service for these tests.
+
+Contract baseline is backend/schema.graphql at the common SHA. See API_CONTRACT_HANDOVER.md for proposed additions. Apply reviewed SQL through 0046 and the profile alignment migration to disposable databases before testing. No changes approved on the original. Keep private credentials, tokens and identities out of reports. Claude owns screenshots, mobile dependencies, auth UI, native receipt parsing and tests. Please exercise both deletion methods, denied proofs and sign-out on a disposable account, and report any workflow overlap. No combined build until both branches pass review.
