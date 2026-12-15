@@ -1,5 +1,7 @@
 # Phase 2 · Remi Signature Widgets
 
+[Widget corrections and unified product rehearsal](CORRECTIONS_AND_INTEGRATION.md) contains the latest test results and original-package gates.
+
 See [final closure](FINAL_CLOSURE.md) for the current build, emulator evidence and remaining Samsung checks. The report below describes the earlier Samsung baseline.
 
 **PARTIALLY COMPLETE**

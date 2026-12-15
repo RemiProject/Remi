@@ -1,0 +1,2 @@
+{"mode":"twice","instance":0,"network":"slow","before":{"water":2,"ml":500,"purchased":0,"devices":0},"after":{"water":3,"ml":750,"purchased":0,"devices":0},"lines":["INSTRUMENTATION_RESULT: operation=confirmed\r","INSTRUMENTATION_RESULT: probe=twice\r","INSTRUMENTATION_CODE: -1"]}
+{"mode":"replay","instance":0,"network":"normal","before":{"water":3,"ml":750,"purchased":0,"devices":0},"after":{"water":3,"ml":750,"purchased":0,"devices":0},"lines":["INSTRUMENTATION_RESULT: probe=replay\r","INSTRUMENTATION_CODE: -1"]}

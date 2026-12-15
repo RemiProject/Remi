@@ -1,5 +1,7 @@
 # Remaining limitations
 
+[Widget corrections and unified product rehearsal](CORRECTIONS_AND_INTEGRATION.md) contains the latest test results and original-package gates.
+
 See [final closure](FINAL_CLOSURE.md) for the current build, emulator evidence and remaining Samsung checks. The report below describes the earlier Samsung baseline.
 
 The launcher controls pinning, clipping, supported grid sizes, cached content and scheduling. There is no guaranteed immediate refresh after an external write, remote revocation or device restart. A fresh snapshot can display until the next authorization check. A single operation is supported per install. Wait for confirmation before another write. Very long labels can ellipsize. Additional devices, font settings, multiple active instances and launcher behavior require independent coverage.

@@ -1,5 +1,7 @@
 # Phase 2 final closure review
 
+[Widget corrections and unified product rehearsal](CORRECTIONS_AND_INTEGRATION.md) contains the latest test results and original-package gates.
+
 **PARTIALLY COMPLETE**
 
 This review uses the published 86233e6 evidence as its baseline. The owner requested that work continue without the phone. No Samsung application, network, accessibility, clock, power setting or launcher arrangement was changed during this round. Earlier Samsung captures are historical evidence from the preceding source revision. They do not certify this binary.

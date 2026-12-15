@@ -1,5 +1,7 @@
 # Android QA build
 
+[Widget corrections and unified product rehearsal](CORRECTIONS_AND_INTEGRATION.md) contains the latest test results and original-package gates.
+
 Current QA artifact is D:/R2/artifacts/Remi-Phase2-Closure-QA-arm64.apk, SHA-256 `c6a3e4ac6e060a1ec98f991ecbb56acd9e2c064c6cf8df1ef651381bde7c279d`. Use the same embedded ARM64 build command below with `-Pexpo.useLegacyPackaging=true` for this artifact. See [final closure](FINAL_CLOSURE.md) for the current build, emulator evidence and remaining Samsung checks. The report below describes the earlier Samsung baseline.
 
 Use D:/R2/artifacts/Remi-Phase2-Stable-Widgets-QA-arm64.apk. SHA-256 `6ca0226ac1200775df69128f20afea9f58aad0f6768d7b204e9b3ef664f40199`, 156706192 bytes. The installed base APK matched. V2 Android signing verified. The QA package is com.remi.cookbook.v4.phasezero, version 4.0.0, code 1. ARM64 only. This is an embedded debug build. It uses the internal QA Firebase configuration, a local QA signing key and loopback API on port 3103 via ADB reverse. The backend must remain reachable. No Metro server is needed.
