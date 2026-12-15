@@ -1,0 +1,7 @@
+# Event and delivery contracts
+
+The authenticated GraphQL schema is in backend/schema.graphql. notifications accepts first from 1 to 50 and an opaque after cursor. Creation time at millisecond precision and UUID order break ties. notificationBadge returns the visible unread count. notificationById requires a current session and returns null for unavailable records. markNotificationRead and markAllNotificationsRead operate only on the current user's visible rows. Read timestamps are idempotent.
+
+reminderSettings and saveReminderSettings read and write a complete ReminderSettingsInput per account. notificationPreferences and updateNotificationPreference preserve per-channel overrides. Device registration takes the session family from the auth context. Existing handles require ownership or retirement. Server-generated IDs, never raw tokens, appear in device listings.
+
+Candidates use stable keys based on source, deadline, local slot, stock cycle or committed event. The eligibility query runs again at open and before external send. NotificationReceived publishes IDs only. Native provider data contains notificationId and householdId. Only the validated notification ID is used. Unknown routes fall back to the inbox. An inactive kitchen cannot be switched automatically by a tap. The user must select the authorized kitchen and retry. Planned meals open the planner, shopping places the active target list first, and expiry opens the batch. No URL, arbitrary route, token or instruction is executed from the provider.

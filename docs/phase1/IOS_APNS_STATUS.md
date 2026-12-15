@@ -1,0 +1,3 @@
+# iOS and APNs
+
+The existing APNs HTTP/2 adapter and simulated tests remain. No physical iOS verification or entitlement change. A signed QA build requires an authorized bundle identifier, matching push entitlement and provisioning. Set APNS_KEY_ID, APNS_TEAM_ID and APNS_PRIVATE_KEY on the worker, APNS_TOPIC to the signed bundle identifier and APNS_SANDBOX to match provisioning. Confirm real device token registration, foreground presentation, suspended application receipt, cold tap, badge clearing and token retirement. Leave distribution blocked until verified. The experimental widget remains disabled.

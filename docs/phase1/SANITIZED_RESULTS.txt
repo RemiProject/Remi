@@ -1,0 +1,11 @@
+﻿PASS two sessions, two accounts, settings, pagination, badge, signed-out and peer denial, read and bulk read
+PASS actual Nest worker, simulated provider outage, application context restart, retry then simulated acceptance
+PASS two expiry sweeps create one alert per item and expiry date.
+PASS notification dedupe key allows one inbox row.
+PASS concurrent workers never claim the same delivery.
+PASS unregistered push token revokes its device.
+PASS disabled channel preference suppresses delivery.
+ Test Files  56 passed (56)
+      Tests  482 passed (482)
+BUILD SUCCESSFUL in 4m 51s
+> Task :app:testDebugUnitTest NO-SOURCE

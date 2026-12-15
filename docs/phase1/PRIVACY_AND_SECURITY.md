@@ -1,0 +1,9 @@
+# Privacy and security
+
+The notification resolver is authenticated. Queries, read writes and schedules scope identity to the session. Per-user PostgreSQL RLS protects settings. Notification visibility also checks current membership and source relevance. A departed household does not grant access by a historical ID. Verified invitation recipients see a generic prompt under their own existing home. Invitation acceptance still uses the separate email flow.
+
+Push copy uses only Remi and a generic open-app message in English or Arabic. Two opaque routing identifiers remain. Android uses private visibility. No health metrics, attachments, family names, tokens, addresses or receipt lines are included. More detailed previews are unavailable. Worker logs contain attempt, delivery ID, channel and fixed failure code. Do not capture provider bodies, tokens, headers, login screens or raw database contents in reports.
+
+Phase 0 family revocation and secure offline revoke-only proofs remain. Server-side claims require an active family. Device registration serializes by authenticated user and limits newly created rows to 60 per hour across replicas. General process-local throttling still needs a deployment review. Logout attempts to clear delivered notifications, schedules, cached response, badge and provider registration. No reminders are scheduled locally. A phone without connectivity cannot guarantee immediate revocation, and in-flight messages cannot be recalled.
+
+Retention proposal pending owner approval: keep the minimum inbox and diagnostic history required for user support. Review expired and cancelled records, security events, stock-cycle rows, registration tombstones, backups and provider logs together. Limit operational access, keep backups encrypted, include erasure and restore reconciliation in the policy, and approve retention periods before any purge. No historical deletion sweep was added.

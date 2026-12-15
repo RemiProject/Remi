@@ -1,0 +1,12 @@
+id,area,status,next_action
+P1-01,Samsung install and observed UI,BLOCKED BY OWNER ACTION,Reconnect and authorize the QA device
+P1-02,FCM live acceptance,BLOCKED BY EXTERNAL INFRASTRUCTURE,Provision isolated QA client and worker credentials then rebuild
+P1-03,APNs and iOS,BLOCKED BY EXTERNAL INFRASTRUCTURE,Verify signed build on approved hardware
+P1-04,Database approval,BLOCKED BY OWNER ACTION,Review 0046 through 0053 and separate 0054 through 0055 approval
+P1-05,Date provenance,MITIGATED,Use recorded wording pending trustworthy origin
+P1-06,Recipe-specific routing and exact completion,PARTIAL,Planner fallback and conservative period matching
+P1-07,Scale and schedule limits,OPEN,Profile candidate scans and test multi-device field conflicts
+P1-08,Retention and mail,BLOCKED BY OWNER ACTION,Approve retention policy and configured sender
+P1-09,General production controls,OPEN,Resolve Phase 0 release blockers
+P1-10,Claim completion races,VERIFIED,Keep attempt fence and restart tests
+P1-11,QA Android namespace,VERIFIED,Preserve namespace-aware build helper
