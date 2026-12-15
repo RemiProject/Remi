@@ -87,6 +87,19 @@ export class ReceiptService {
   async receive(householdId: string, userId: string, input: ReceiveReceiptInput): Promise<ReceiveReceiptResultType> {
     if (input.items.length > MAX_RECEIPT_LINES) throw new DomainError('TOO_MANY_RECEIPT_LINES', `A receipt can have at most ${MAX_RECEIPT_LINES} lines.`, 422);
     return this.transactions.run(async tx => {
+      if (!input.idempotencyKey.trim()) throw new DomainError('INVALID_IDEMPOTENCY_KEY', 'A receipt key is required.');
+      // A retry must cover the same complete receipt, not append or omit a suffix.
+      const prefix = 'receipt:' + input.idempotencyKey + ':';
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${householdId}),hashtext(${prefix}))`;
+      const [previous] = await tx.$queryRaw<{first: boolean; last: boolean; extra: boolean}[]>`
+        SELECT bool_or("idempotencyKey" = ${prefix + 0}) AS first,
+          bool_or("idempotencyKey" = ${prefix + (input.items.length - 1)}) AS last,
+          bool_or("idempotencyKey" = ${prefix + input.items.length}) AS extra
+        FROM "FoodEvent" WHERE "householdId"=${householdId}::uuid AND
+          "idempotencyKey" IN (${prefix + 0}, ${prefix + (input.items.length - 1)}, ${prefix + input.items.length})`;
+      if (previous?.first && (!previous.last || previous.extra)) {
+        throw new DomainError('IDEMPOTENCY_KEY_REUSED', 'This receipt key was used for a different number of lines.', 409);
+      }
       const results = [];
       for (const [index, item] of input.items.entries()) {
         results.push(await this.ledger.receiveWithinTransaction(tx, householdId, userId, {
