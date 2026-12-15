@@ -115,8 +115,9 @@ export function VoiceInput({ prompt, example, disabled, onResult }: { prompt: st
   const ink = listening ? '#FFFFFF' : colors.onPrimary;
   const label = listening ? (ar ? 'إنهاء التحدث' : 'Done talking') : state === 'finishing' ? (ar ? 'جارٍ الفهم…' : 'Understanding…') : prompt;
   // Once this locale is known to be missing, typing leads and speech stays one small tap away.
-  if (state !== 'listening' && state !== 'finishing' && state !== 'asking' && unavailableLocales.has(locale.current)) {
-    const arabicSpeech = locale.current.startsWith('ar');
+  const shownLocale = speechLocale(language);
+  if (state !== 'listening' && state !== 'finishing' && state !== 'asking' && unavailableLocales.has(shownLocale)) {
+    const arabicSpeech = shownLocale.startsWith('ar');
     return <View style={{ gap: spacing.xs }}>
       <AppText variant="caption" muted accessibilityLiveRegion="polite">{arabicSpeech
         ? (ar ? 'التعرّف على الكلام بالعربية غير متاح على هذا الهاتف الآن. اكتب بدلًا من ذلك، أو نزّل اللغة من إعدادات الهاتف.' : "Arabic speech isn't available on this phone right now. Type instead, or download it in the phone's settings.")
