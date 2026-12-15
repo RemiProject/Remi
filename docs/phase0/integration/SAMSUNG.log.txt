@@ -1,0 +1,15 @@
+Sanitized observation extract | Samsung SM-S948B | Android 17 | 17164a6
+ADB launch observations in ms
+COLD 1370
+COLD 1446
+COLD 1438
+COLD 1455
+HOT 46
+HOT 30
+Crash buffer samples for phasezero | no matches observed
+QA proxy | added=1 replayed=false | response dropped
+QA SQL after recovery | PURCHASED count=1 amount=2 kg
+QA SQL offline sign-out | unrevoked=6 revoked=0
+QA SQL after reconnect | unrevoked=2 revoked=4
+QA SQL second identity after deletion | unrevoked=0 revoked=2
+See NATIVE.md for scope and limitations. Identifiers and raw payloads omitted.

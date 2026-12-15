@@ -1,3 +1,7 @@
+# Historical integration checkpoint
+
+The closure reports supersede this earlier review. See MASTER.md and CLOSURE.md for current controls and dependency findings.
+
 # Integration and security review
 
 D:/Remi-Final remained at b497c412021f69dff0fb82b0ca1c107679de54fd. Both clean implementation branches shared this merge base. D:/R0 was absent. Created fix/phase0-integration from backend 255113e0f9abf62bf09ef853b7134dbd7a649d61. A no-fast-forward merge of 1cd9366fb44157aa504d1372a468fbcaafe84b16 produced 62e054c2db120d7cce36f22814c7c6a4d8e919e6. Mobile files and the ingredient manifest did not overlap backend changes. CI workflows were unchanged. This report supersedes independent pending-integration notes.

@@ -1,6 +1,6 @@
 # Regression record
 
-Windows, Node 24.21.0, backend pnpm 10.0.0, mobile pnpm 10.34.8, PostgreSQL 18, AMD Ryzen 5 5600H, 16 GB. Integrated implementation a70cbdeeb9d36ba5762ba61be3f542391bd41dd3. Final QA used r0fresh on loopback 55481, S3 on 58381 and API 3101. See backend/TEST_EVIDENCE.md for random environment key requirements. No worker loops or external sends. Use a separate unused primary database setting during tests. Do not supply credentials to the mobile client.
+Windows, Node 24.21.0, backend pnpm 10.0.0, mobile pnpm 10.34.8, PostgreSQL 18, AMD Ryzen 5 5600H, 16 GB. Integrated implementation 17164a6f59f7ba60b01dbcc00d4c639c8cfc1427. Final QA used r0fresh on loopback 55481, S3 on 58381 and API 3101. See backend/TEST_EVIDENCE.md for random environment key requirements. No worker loops or external sends. Use a separate unused primary database setting during tests. Do not supply credentials to the mobile client.
 
 | Combined local run | Result |
 |---|---|
@@ -8,14 +8,14 @@ Windows, Node 24.21.0, backend pnpm 10.0.0, mobile pnpm 10.34.8, PostgreSQL 18, 
 | Unit | 475 passed in 56 files |
 | Database email verification / password reset / catalogue / hydration / eating plans | 20 / 31 / 7 / 16 / 22 |
 | Mobile build checks | ESLint and TypeScript passed |
-| Mobile Node tests | 699 passed, zero skipped including live API, health, auth guard and Expo web CORS |
+| Mobile Node tests | 702 passed, zero skipped including live API, health, auth guard and Expo web CORS |
 | Hardware | 41 voice prototype tests, 17 firmware operation validations |
 | Synthetic API | Live catalogue hint, receipt rollback, concurrent replay, altered requests, restart and personal recipes passed |
 | Staff, phase5, phase6, phase7, phase10, safety-categories, personal-recipes-db | Exit 0 |
-| Outage | Liveness 200 and readiness 200/503/200, recovery 28 ms |
-| Mobile support scripts | Expo Go push, launch, navigation, team, logout dialog, domain and nutrition contract passed |
+| Outage | Liveness 200 and readiness 200/503/200, recovery 12 ms |
+| Mobile support scripts | Expo Go push, launch, navigation, team, logout dialog, and domain passed. Nutrition probe was historical |
 
-Commands used across the integration commits, from the indicated package directories. The final shared-rule extraction was covered by a fresh backend build, types, lint, units, five database suites, schema/API and full live mobile run. Staff and domain scripts ran on the preceding identical behavior before extraction. Mobile lint and types ran after the last mobile edit. Hardware checks ran on the merged sources before backend-only adjustments. No additional counts for retries.
+The following command list includes earlier setup and the nutrition introspection probe for reproducibility. Closure reused the seeded r0fresh database. The live Nest harness ran the mobile suite. Hardware commands verified operations and voice scripts only.
 
 ```powershell
 # backend
@@ -53,4 +53,4 @@ npm.cmd ci --ignore-scripts --no-fund --no-audit
 npm.cmd test
 ```
 
-The nutrition probe initially lacked an endpoint then encountered disabled introspection. It passed on the explicitly enabled isolated service. The device server was subsequently restarted with introspection off. The outage script initially collided with the live harness. A later build temporarily removed dist, interrupting password reset and catalogue suites. Both were rerun sequentially. ESLint caught a private cross-module import, corrected with a shared pure rule. No assertions were disabled. Local catalogue sample 200 requests at concurrency 8, zero errors, p50/p95/p99 24.18/47.44/57.72 ms. Separate 120 SQL reads 0.91/2.11/6.70 ms. These are local samples only.
+Closure reruns corrected an effect lint error and a test count for the third locked receipt control. The final suite had no skips. Staff checks included expired push families and revocation-only proof replay. The 200-call API sample at concurrency 8 returned zero errors and p50/p95/p99 of 26.63/67.24/87.28 ms. Separate 120 SQL samples returned 0.89/1.11/1.45 ms. These local numbers do not establish capacity. Backend and mobile hosted CI passed on the implementation. See MASTER.md for the run URLs.

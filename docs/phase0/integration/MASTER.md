@@ -1,19 +1,21 @@
-# Remi Phase 0 integration | 15 December 2026
+# Remi Phase 0 closure | 15 December 2026
 
-**PARTIALLY COMPLETE**
-Public release is on hold. Implementation a70cbdeeb9d36ba5762ba61be3f542391bd41dd3 on fix/phase0-integration. This is the QA review candidate. No merge to main or PR 40 and no public deployment.
+**Engineering acceptance — PARTIALLY COMPLETE**
 
-## Decision
+**Public release — ON HOLD**
 
-Two independent histories were integrated and the Android build recovered on a short physical path. The Samsung ran the isolated package. Revoked push handles, queued delivery checks, inline storage guidance, receipt privacy language and fresh-database receipt matching were corrected. All 116 original features are indexed in FEATURES.csv with independent scope and integrated observations. ISSUES.csv retains inherited risk text. Later findings and resolutions in INTEGRATION.md and NATIVE.md take precedence. Both independent directories are historical records.
+Implementation 17164a6f59f7ba60b01dbcc00d4c639c8cfc1427 on fix/phase0-integration. [Draft PR 41](https://github.com/RemiProject/Remi/pull/41) targets the audited development branch. [Backend CI](https://github.com/RemiProject/Remi/actions/runs/49574208505) and [Mobile CI](https://github.com/RemiProject/Remi/actions/runs/49574208091) passed on the implementation. Evidence updates are documentation only. Neither PR 40 nor main was merged. No deployment.
 
-475 backend units, 96 database tests and 699 mobile tests passed with the live check enabled. Also 41 voice tests and 17 firmware operations. See TESTS.md, ANDROID.md and NATIVE.md. The independent package audit baselines were 42 and 36. Integrated audits found zero backend and eight mobile advisories. The original database was untouched. DATABASE.md and APPROVAL_HASHES.csv cover 0046 through 0053. Restored and fresh schema rehearsals reached 60 and 57 rows respectively. These counts do not describe the original database.
+The Samsung installation matched the signed QA APK. Offline logout survived a process restart and revoked the old family on reconnect. A suppressed receipt acknowledgement was recovered after process termination, with exactly one matching purchase event. Shopping completion, all four planner slots, cooking stock deduction, diary correction and account deletion were confirmed in isolated PostgreSQL. See [native checks](NATIVE.md), [APK](ANDROID.md), [regression](TESTS.md) and [control review](CLOSURE.md).
 
-## Operational and owner checklist
+475 unit tests, 96 database tests, 702 mobile tests with zero skips, 41 voice tests and 17 firmware operation validations passed locally. The mobile audit fell from eight moderate advisories to seven. The backend full and production package audits were clean. [FEATURES.csv](FEATURES.csv) covers 116 entries. [ISSUES.csv](ISSUES.csv) tracks 45 issues. The closure column is the current classification. Initial descriptions and independent evidence are historical. A verified fix is limited to its recorded test scope. This report supersedes earlier acceptance statements.
 
-- Keep acceptance blocked on unverified enabled workflows and security. Arrange dedicated test identity and approved registered Google environment, mail and push providers. Resolve offline session and push residuals. Verify staff MFA, erasure exceptions, revocation recovery, attachment cleanup and authorization under staging conditions.
-- Review and separately approve the exact eight SQL files and maintenance window only after a current backup and repeat rehearsal. Do not execute a partial approval with the all-pending runner.
-- Complete the outstanding device matrix in NATIVE.md. No Windows registry, long-path or policy approval is needed. Test actual hardware before enabling prototype distribution.
-- Require private TLS ingress, distinct least-privilege accounts, durable worker monitoring, key rotation, off-host recovery drills and deployment-platform scans. Use backend/PRODUCTION_READINESS_REPORT.md and the security reports. Avoid untrusted builds until transitive dependency risk is addressed.
-- Resolve recipe and asset rights, retention of shared credits, logs, backups and queued objects. Do not publicly distribute unverified content. No nutritional values or shelf-life guidance were invented.
-- Read both Notifications and Widgets handovers alongside INTEGRATION.md. No future phase should start before owner acceptance. The iOS widget remains unverified.
+## Owner decisions and external tests
+
+1. Approve a maintenance window and the entire [0046–0053 batch](DATABASE.md) only after the protected snapshot and restore gates. The original ledger remains at 52 entries. The closure adds no migration.
+2. For Google, provide a separate approved installation with no personal data, the existing com.remi.cookbook.v4 identity and registered certificate, a dedicated Google test identity plus a second identity for rejection, and the correct existing web client and audience through secure settings. Never overwrite the Samsung original. Verify first registration, returning login, cancellation, linking, restoration and deletion with a fresh proof. No Google tests were run against live identities as requested.
+3. Provide disposable product barcodes and Arabic, English and mixed receipts for actual camera and OCR testing when desired. Verify recognition-language availability on the target devices and activity recreation. Require a supported iOS environment before allowing widget distribution.
+4. Approve private staging with HTTPS, restricted database roles, isolated storage, sender and SMTP credentials, verified mail links, FCM and APNs test environments, managed signing and encryption secrets, worker monitoring, staff MFA enrollment and restore drills. Resolve multi-replica security state before scaling.
+5. Determine deletion and backup retention, attribution, recipe and asset rights and permitted data redistribution. Hold publication pending evidence. Require firmware compilation, device testing and trust review before hardware distribution.
+
+No Notifications or Widgets phase has begun. The QA package is not for public distribution.
