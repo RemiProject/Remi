@@ -1,11 +1,19 @@
-import { Args, ID, Int, Query, Resolver } from '@nestjs/graphql';
+import { Args, ID, Int, Parent, ResolveField, Query, Resolver } from '@nestjs/graphql';
 import { QueryBus } from '@nestjs/cqrs';
 import { GetFoodQuery, SearchFoodsQuery } from '@/modules/catalog/application/queries/search-foods.query.js';
 import { FoodConnectionType, FoodType } from '@/modules/catalog/presentation/types/catalog.types.js';
 
-@Resolver()
+import { StorageLocation } from '@/modules/inventory/storage-location.js';
+import { suggestedStorage } from '@/modules/receipts/domain/receipt-match.js';
+
+@Resolver(() => FoodType)
 export class CatalogResolver {
   constructor(private readonly queryBus: QueryBus) {}
+
+  @ResolveField(() => StorageLocation, { nullable: true })
+  suggestedStorage(@Parent() food: FoodType) {
+    return food.category?.code && food.name ? suggestedStorage(food.category.code, food.name) : null;
+  }
 
   @Query(() => FoodConnectionType)
   foods(

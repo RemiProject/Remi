@@ -52,3 +52,13 @@ test('the auth provider releases the old token before registering the next accou
   assert.match(effect, /offlineCache\.clear\(previous\)/, 'only the previous account\'s offline copies are cleared on a switch');
   assert.match(effect, /signedIn\.current === userId/, 'a stale effect never registers for an account that already left');
 });
+
+test('offline provider release retries registration without supplying an account id', async () => {
+  const notifications = { ...device(), unregisterForNotificationsAsync: async () => { throw new Error('offline'); } };
+  const push = loadPush({ notifications });
+  await push.enablePush(false);
+  await push.releasePush();
+  await push.enablePush(false);
+  assert.deepEqual(push.registered, ['fcm-token-1', 'fcm-token-1']);
+  assert.doesNotMatch(fs.readFileSync('src/services/push-registration.ts','utf8'), /userId:/);
+});

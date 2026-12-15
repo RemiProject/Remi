@@ -4,7 +4,7 @@ import { createServer, connect } from 'node:net';
 import { NestFactory } from '@nestjs/core';
 
 const db = new URL(process.env.DATABASE_URL_TEST);
-assert.equal(db.host + db.pathname, '127.0.0.1:55481/p0fresh');
+assert.ok(['127.0.0.1:55481/p0fresh','127.0.0.1:55481/r0fresh'].includes(db.host + db.pathname));
 assert.equal(process.env.NODE_ENV, 'test');
 assert.equal(process.env.RUN_BACKGROUND_JOBS, 'false');
 assert.equal(process.env.ENABLE_OUTBOX_POLLER, 'false');

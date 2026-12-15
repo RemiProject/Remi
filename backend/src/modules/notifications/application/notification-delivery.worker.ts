@@ -38,6 +38,14 @@ export class NotificationDeliveryWorker implements OnApplicationBootstrap, OnApp
 
   private async deliver(row: NotificationDeliveryInput): Promise<void> {
     try {
+      if (row.channel === 'PUSH') {
+        const [check] = await this.prisma.$queryRaw<{ok:boolean}[]>`SELECT push_claim_current(
+          ${row.id}::uuid, ${row.deviceId}::uuid, ${row.userId}::uuid, ${row.pushToken}, ${row.attempts}::integer) AS ok`;
+        if (!check?.ok) {
+          await this.prisma.$executeRaw`SELECT notification_delivery_failed(${row.id}::uuid, 'stale_device', true)`;
+          return;
+        }
+      }
       await (row.channel === 'EMAIL' ? this.email : this.push).send(row);
       await this.prisma.$executeRaw`SELECT notification_delivery_sent(${row.id}::uuid)`;
     } catch (error) {

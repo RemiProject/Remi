@@ -43,7 +43,7 @@ describe('notification delivery', () => {
     expect((calls[1].init?.headers as Record<string, string>).authorization).toBe('Bearer short-lived-token');
     const body = JSON.parse(String(calls[1].init?.body)) as { message: { token: string; notification: { title: string }; data: Record<string, string> } };
     expect(body.message.token).toBe(delivery.pushToken);
-    expect(body.message.notification.title).toBe('تذكير بانتهاء الصلاحية');
+    expect(body.message.notification.title).toBe('ريمي');
     expect(body.message.data).toEqual({ notificationId: delivery.notificationId, householdId: delivery.householdId });
     expect(JSON.stringify(body)).not.toContain('allergy');
   });

@@ -314,6 +314,7 @@ type Food {
   id: ID!
   name: String!
   nutrition: NutritionProfile
+  suggestedStorage: StorageLocation
 }
 
 type FoodAlias {

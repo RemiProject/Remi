@@ -11,7 +11,7 @@ import { buildSchema, validateSchema } from 'graphql';
 import { readFileSync } from 'node:fs';
 
 const target = new URL(process.env.DATABASE_URL_TEST);
-assert.equal(target.host + target.pathname, '127.0.0.1:55481/p0fresh');
+assert.ok(['127.0.0.1:55481/p0fresh','127.0.0.1:55481/r0fresh'].includes(target.host + target.pathname));
 assert.equal(process.env.NODE_ENV, 'test');
 assert.equal(process.env.S3_ENDPOINT, 'http://127.0.0.1:58381');
 assert.equal(process.env.S3_BUCKET, 'phase0-b497');
@@ -49,8 +49,9 @@ async function sample(n,parallel,fn){
 }
 async function foods(){
   const res=await fetch(base+'/graphql',{method:'POST',headers:{'content-type':'application/json'},
-    body:JSON.stringify({query:'{ foods(first:10){nodes{id name}} }'}),signal:AbortSignal.timeout(8000)});
+    body:JSON.stringify({query:'{ foods(first:10){nodes{id name suggestedStorage}} }'}),signal:AbortSignal.timeout(8000)});
   const json=await res.json();
+  assert.ok(json.data.foods.nodes.every(x=>x.suggestedStorage));
   assert.equal(json.data?.foods?.nodes?.length,10);
 }
 await db.connect();

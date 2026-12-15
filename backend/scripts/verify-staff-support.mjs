@@ -12,7 +12,7 @@ const s3 = new URL(process.env.S3_ENDPOINT);
 if (process.env.NODE_ENV !== 'test' || !['127.0.0.1','localhost'].includes(db.hostname)
     || !['127.0.0.1','localhost'].includes(s3.hostname)
     || !(process.env.GITHUB_ACTIONS === 'true' && db.pathname === '/ai_kitchen_test' && process.env.S3_BUCKET === 'ci-images'
-      || db.port === '55481' && ['/p0fresh','/p0legacy'].includes(db.pathname) && s3.port === '58381' && process.env.S3_BUCKET === 'phase0-b497'
+      || db.port === '55481' && ['/p0fresh','/p0legacy','/r0fresh'].includes(db.pathname) && s3.port === '58381' && process.env.S3_BUCKET === 'phase0-b497'
       || db.port === '54426' && ['/fresh','/restored'].includes(db.pathname) && s3.port === '58333' && process.env.S3_BUCKET === 'remi-qa-test')) {
   throw Error('Expected disposable test services');
 }
@@ -89,10 +89,29 @@ try {
   await assert.rejects(refresh(peer.refresh),/INVALID_REFRESH_TOKEN/);
   await assert.rejects(refresh(rotated.refreshToken),/INVALID_REFRESH_TOKEN/);
   assert.equal((await admin.query('SELECT 1 FROM "UserDevice" WHERE id=$1 AND "revokedAt" IS NOT NULL',[device.id])).rowCount,1);
+  const rebound = await Promise.all([1,2].map(()=>graphql(registerDevice,{p:push},owner.token)));
+  assert.equal(rebound[0].registerDevice.id,rebound[1].registerDevice.id);
+  assert.notEqual(rebound[0].registerDevice.id,device.id);
+  await assert.rejects(graphql(registerDevice,{p:'retired:'+push},owner.token));
   const fresh = await graphql('mutation($i:LoginInput!){login(input:$i){accessToken}}',{i:{identifier:peer.email,password}});
   peer.token = fresh.login.accessToken;
+  await assert.rejects(graphql(registerDevice,{p:push},peer.token));
   const household=(await graphql('mutation{createHousehold(input:{name:"QA",timezone:"Africa/Cairo"})}',{},owner.token)).createHousehold;
   await admin.query('INSERT INTO "HouseholdMember" (id,"householdId","userId",role) VALUES (gen_random_uuid(),$1,$2,$3)',[household,peer.id,'MEMBER']);
+  const notice=randomUUID(), job=randomUUID(), bound=rebound[0].registerDevice.id;
+  await admin.query(`INSERT INTO "Notification"(id,"householdId","userId",type,"dedupeKey")
+    VALUES($1,$2,$3,'MEMBER_CHANGED',$4)`,[notice,household,owner.id,notice]);
+  await admin.query(`INSERT INTO "NotificationDelivery"(id,"notificationId","userId","deviceId",channel,status,attempts,"claimedAt")
+    VALUES($1,$2,$3,$4,'PUSH','PROCESSING',1,now())`,[job,notice,owner.id,bound]);
+  const current=async user=>(await admin.query('SELECT push_claim_current($1,$2,$3,$4,1) AS ok',[job,bound,user,push])).rows[0].ok;
+  assert.equal(await current(owner.id),true);
+  assert.equal(await current(peer.id),false);
+  await graphql('mutation($id:String!){revokeDevice(id:$id)}',{id:bound},owner.token);
+  assert.equal(await current(owner.id),false);
+  const next=(await graphql(registerDevice,{p:push},peer.token)).registerDevice;
+  assert.notEqual(next.id,bound);
+  assert.equal(await current(owner.id),false);
+  await admin.query('DELETE FROM "Notification" WHERE id=$1',[notice]);
   const storage=app.get(OBJECT_STORAGE);
   const key='households/'+household+'/images/'+randomUUID();
   const photo=await sharp({create:{width:8,height:8,channels:3,background:'green'}}).png().toBuffer();

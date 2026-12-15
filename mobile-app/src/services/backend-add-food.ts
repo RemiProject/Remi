@@ -8,11 +8,11 @@ import type { createAuthService } from './auth-service';
 
 type Auth = Pick<ReturnType<typeof createAuthService>, 'authenticatedGraphql' | 'getIdentityRevision' | 'getIdentityContext'>;
 export interface CatalogChoice {
-  id: string; name: string; defaultUnit: BackendUnit;
+  id: string; name: string; defaultUnit: BackendUnit; suggestedStorage?: BackendStorageLocation | null;
   aliases: { alias: string; languageCode: string; isPrimary: boolean }[];
 }
 export const addFoodOperations = {
-  search: 'query AddFoodCatalog($search: String!, $after: String) { foods(search: $search, first: 20, after: $after) { nodes { id name defaultUnit aliases { alias languageCode isPrimary } } hasNextPage endCursor } }',
+  search: 'query AddFoodCatalog($search: String!, $after: String) { foods(search: $search, first: 20, after: $after) { nodes { id name defaultUnit suggestedStorage aliases { alias languageCode isPrimary } } hasNextPage endCursor } }',
   add: 'mutation AddKitchenFood($input: InventoryStockInput!) { addStock(input: $input) { __typename ... on InventoryMutationSuccessType { eventId replayed foodId quantity unit balances { inventoryItemId quantityDelta balanceAfter } } ... on InsufficientStockType { available unit } } }',
 } as const;
 

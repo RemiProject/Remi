@@ -178,6 +178,7 @@ function BackendAddFoodForm() {
 
 /** Catalogue guidance (shelf-life data, then food category) from the existing matcher, only for the exact selected food. */
 const suggestStorage: StorageSuggester = async food => {
+  if (food.suggestedStorage !== undefined) return food.suggestedStorage;
   const [match] = await matchReceiptItems([food.name]);
   const option = [match?.food, ...(match?.alternatives ?? [])].find(candidate => candidate?.foodId === food.id);
   return (option?.storageLocation as BackendStorageLocation | undefined) ?? null;
