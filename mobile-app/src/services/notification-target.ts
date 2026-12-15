@@ -1,8 +1,8 @@
 export type Notice = {
-  recipeId?:string|null; period?:string|null; portions?:string|null; id:string; householdId:string; type:string; estimated:boolean|null; sourceId:string|null;
+  title:string; body:string; recipeId?:string|null; period?:string|null; portions?:string|null; id:string; householdId:string; type:string; estimated:boolean|null; sourceId:string|null;
   inventoryItemId:string|null; createdAt:string; readAt:string|null;
 };
-export const noticeFields='id recipeId period portions householdId type estimated sourceId inventoryItemId createdAt readAt';
+export const noticeFields='id title body recipeId period portions householdId type estimated sourceId inventoryItemId createdAt readAt';
 export function notificationId(data:unknown) {
   const id=(data as {notificationId?:unknown})?.notificationId;
   return typeof id==='string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ? id : null;

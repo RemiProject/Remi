@@ -45,8 +45,8 @@ describe('notification delivery', () => {
     const body = JSON.parse(String(calls[1].init?.body)) as { message: { token: string; notification: { title: string }; data: Record<string, string> } };
     expect(body.message).toMatchObject({android:{ttl:'300s',notification:{channel_id:'kitchen',visibility:'PRIVATE',tag:delivery.notificationId}}});
     expect(body.message.token).toBe(delivery.pushToken);
-    expect(body.message.notification.title).toBe('ريمي');
-    expect(body.message.data).toEqual({ notificationId: delivery.notificationId, householdId: delivery.householdId });
+    expect(body.message.notification.title).toContain('المراجعة');
+    expect(body.message.data).toEqual({ notificationId: delivery.notificationId });
     expect(JSON.stringify(body)).not.toContain('allergy');
   });
 
@@ -102,14 +102,14 @@ describe('Phase 1 delivery boundaries',()=>{
       if(code==='token_unregistered') throw new UnregisteredPushTokenError();
       if(code!=='accepted') throw new NotificationProviderUnavailableError(code);
     });
-    await new NotificationDeliveryWorker(db as never,{} as never,{send} as never,{} as never).tick();
+    await new NotificationDeliveryWorker(db as never,{} as never,{send} as never,{} as never,{previews:async()=>[{text:{title:'alert',body:'body'}}]} as never).tick();
     expect(send).toHaveBeenCalledTimes(code==='stale_device'?0:1);
     expect(finish).toHaveBeenCalledWith(expect.anything(),delivery.id,delivery.attempts,code,permanent);
   });
   it('does not send a cancelled reminder',async()=>{
     const db={$queryRaw:vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([delivery]).mockResolvedValueOnce([{ok:false}])};
     const send=vi.fn();
-    await new NotificationDeliveryWorker(db as never,{} as never,{send} as never,{} as never).tick();
+    await new NotificationDeliveryWorker(db as never,{} as never,{send} as never,{} as never,{previews:async()=>[{text:{title:'alert',body:'body'}}]} as never).tick();
     expect(send).not.toHaveBeenCalled();
   });
 });

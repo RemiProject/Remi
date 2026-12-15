@@ -36,18 +36,25 @@ export async function openNotice(id:string) {
 }
 
 export function useNotifications() {
-  const {user,ready}=useAuth(), {language}=useLanguage();
+  const {user,ready}=useAuth(), {language,ready:languageReady}=useLanguage();
   const owner=user?.id;
   useEffect(()=>{
-    if(!ready || !owner) return;
+    if(!ready || !languageReady || !owner) return;
     const revision=getAuth().getIdentityRevision();
-    let alive=true, serial=0, seen='', previous=-1;
+    let alive=true, languageSent=false, serial=0, seen='', previous=-1;
     const current=()=>alive && getAuth().getIdentityRevision()===revision;
     const cleanups:(()=>void)[]=[];
     const sync=async(force=false)=>{
       if(!current() || AppState.currentState==='background') return;
       const ticket=++serial;
       try{
+        if(!languageSent) {
+          try {
+            await kitchenRequest('mutation NotifyLanguage($language:String!){setNotificationLanguage(language:$language)}',{language},false);
+            languageSent=true;
+          } catch { /* Retry on the next successful connection. */ }
+          if(!current() || serial!==ticket) return;
+        }
         const {notificationBadge:{unreadCount:count}}=await kitchenRequest<{notificationBadge:{unreadCount:number}}>('{ notificationBadge { unreadCount } }',{},false);
         if(!current() || serial!==ticket) return;
         last={revision,count};
@@ -86,7 +93,7 @@ export function useNotifications() {
       if(cold) handle(cold);
     }).catch(()=>{});
     return ()=>{alive=false;last=undefined;update=()=>{};clearInterval(timer);foreground.remove();reconnect();cleanups.forEach(stop=>stop());};
-  },[owner,ready,language]);
+  },[owner,ready,language,languageReady]);
 }
 export function NotificationBell({color}:{color:string}){
   const {language}=useLanguage(), {user}=useAuth();

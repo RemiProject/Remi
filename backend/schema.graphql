@@ -866,11 +866,13 @@ type Mutation {
   saveImportedRecipe(input: SaveImportedRecipeInput!): RecipeType!
   saveReminderSettings(input: ReminderSettingsInput!): ReminderSettings!
   setCookbookLeftoverStatus(id: ID!, status: String!): CookbookLeftover!
+  setDetailedNotificationPreviews(enabled: Boolean!): Boolean!
   setDietaryPreferences(input: SetDietaryPreferencesInputType!): MyProfileType!
   setGoal(input: SetGoalInputType!): UserGoalType!
   setHealthConditions(input: SetHealthConditionsInputType!): MyProfileType!
   setHideNutritionNumbers(hidden: Boolean!): UserPreferenceType!
   setHydrationPreference(input: SetHydrationPreferenceInputType!): HydrationPreferenceType!
+  setNotificationLanguage(language: String!): String!
 
   """Called by a Remi device to get a pairing code. Public."""
   startDevicePairing(deviceName: String! = "Remi"): DevicePairingType!
@@ -945,6 +947,7 @@ type NotificationConnectionType {
 }
 
 type NotificationItemType {
+  body: String!
   createdAt: DateTime!
   estimated: Boolean
   foodId: String
@@ -956,6 +959,7 @@ type NotificationItemType {
   readAt: DateTime
   recipeId: String
   sourceId: String
+  title: String!
   type: NotificationType!
 }
 
@@ -1172,6 +1176,7 @@ type Query {
   cuisines: [Cuisine!]!
   currencies: [Currency!]!
   dailyNutrition(from: String!, to: String!): [UserDailyNutritionType!]!
+  detailedNotificationPreviews: Boolean!
   food(id: ID!): Food
   foodCategories: [FoodCategory!]!
   foods(after: String, first: Int! = 20, search: String): FoodConnection!

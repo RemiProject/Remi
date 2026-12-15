@@ -1,3 +1,4 @@
+import { preview, type PreviewSource } from './preview.js';
 import { UnitConverter } from '@/modules/units/units.public.js';
 import { Unit } from '@/shared/food-unit.js';
 import type { ReminderSettings } from '@/modules/notifications/presentation/notification.types.js';
@@ -13,6 +14,76 @@ export type NotificationChannelName = 'PUSH' | 'EMAIL';
 @Injectable()
 export class NotificationService {
   constructor(private readonly transactions: TransactionRunner) {}
+
+  async setLanguage(userId: string, language: string) {
+    if (language !== 'ar' && language !== 'en') throw new DomainError('INVALID_LANGUAGE', 'Unsupported notification language.');
+    return this.transactions.run(async tx => {
+      await tx.$executeRaw`INSERT INTO "NotificationSchedule" ("userId",settings)
+        VALUES (${userId}::uuid,jsonb_build_object('previewLanguage',${language}::text))
+        ON CONFLICT ("userId") DO UPDATE SET settings="NotificationSchedule".settings || excluded.settings,"updatedAt"=now()
+        WHERE "NotificationSchedule".settings->>'previewLanguage' IS DISTINCT FROM ${language}::text`;
+      return language;
+    }, {userId});
+  }
+
+  async detailed(userId: string) {
+    return this.transactions.run(async tx => {
+      const [row] = await tx.$queryRaw<{enabled:boolean}[]>`
+        SELECT settings @> '{"detailedPreviews":true}'::jsonb AS enabled
+        FROM "NotificationSchedule" WHERE "userId"=${userId}::uuid`;
+      return row?.enabled === true;
+    }, {userId});
+  }
+
+  async setDetailed(userId: string, enabled: boolean) {
+    return this.transactions.run(async tx => {
+      await tx.$executeRaw`INSERT INTO "NotificationSchedule" ("userId",settings)
+        VALUES (${userId}::uuid,jsonb_build_object('detailedPreviews',${enabled}::boolean))
+        ON CONFLICT ("userId") DO UPDATE SET settings="NotificationSchedule".settings || excluded.settings,"updatedAt"=now()`;
+      return enabled;
+    }, {userId});
+  }
+
+  // One query per household, with the same RLS context for inbox and delivery.
+  async previews(userId: string, householdId: string, ids: string[]) {
+    return this.transactions.run(async tx => {
+      const sources = await tx.$queryRaw<PreviewSource[]>`
+        SELECT n.id,n.type::text AS kind,coalesce(locale.code,'en') AS language,
+          coalesce(s.settings @> '{"detailedPreviews":true}'::jsonb,false) AS detailed,
+          coalesce(i."expiryEstimated",n.estimated) AS estimated,
+          coalesce((SELECT a.alias FROM "FoodAlias" a WHERE a."foodId"=f.id
+            AND a."languageId"=locale.id AND a."isPrimary" ORDER BY a.id LIMIT 1),f.name) AS food,
+          (timezone(coalesce(s.settings->>'zone',u.timezone),i."estimatedExpiryAt")::date
+            - timezone(coalesce(s.settings->>'zone',u.timezone),now())::date) AS days,
+          i.quantity::text,i.unit::text,p."mealType"::text AS period,p.servings::text,r.name AS recipe,
+          CASE WHEN n.type='SHOPPING_REMINDER' THEN (SELECT count(*)::int FROM "ShoppingListItem" si
+            JOIN "ShoppingList" sl ON sl.id=si."shoppingListId" WHERE sl.id=n."sourceId"
+              AND sl."householdId"=n."householdId" AND sl.status='ACTIVE' AND si.status='NEEDED') END AS needed,
+          CASE WHEN m.id IS NOT NULL THEN m."leftAt" IS NOT NULL END AS "leftHome"
+        FROM "Notification" n JOIN "User" u ON u.id=n."userId"
+        LEFT JOIN "Language" l ON l.id=u."preferredLanguageId"
+        LEFT JOIN "NotificationSchedule" s ON s."userId"=u.id
+        LEFT JOIN "Language" locale ON locale.code=coalesce(s.settings->>'previewLanguage',l.code,'en')
+        LEFT JOIN "InventoryItem" i ON n.type IN ('EXPIRY_SOON','EXPIRY_REVIEW','LOW_STOCK')
+          AND i.id=coalesce(n."sourceId",n."inventoryItemId") AND i."householdId"=n."householdId" AND i."archivedAt" IS NULL
+        LEFT JOIN "Food" f ON f.id=i."foodId" AND f."archivedAt" IS NULL
+        LEFT JOIN "PlannedMeal" p ON n.type='MEAL_REMINDER' AND p.id=n."sourceId" AND p."householdId"=n."householdId"
+        LEFT JOIN "Recipe" r ON r.id=p."recipeId" AND r."householdId" IS NULL AND r."createdByUserId" IS NULL AND r."archivedAt" IS NULL
+        LEFT JOIN "HouseholdMember" m ON n.type='MEMBER_CHANGED' AND m.id=n."sourceId" AND m."householdId"=n."householdId"
+        WHERE n."userId"=${userId}::uuid AND n."householdId"=${householdId}::uuid
+          AND n.id=ANY(${ids}::uuid[]) AND notification_visible(n.id)`;
+      return sources.map(source => ({id:source.id, detailed:source.detailed, text:preview(source)}));
+    }, {userId,householdId,readOnly:true});
+  }
+
+  private async decorate(userId: string, rows: NotificationRow[]) {
+    const copy = new Map<string, ReturnType<typeof preview>>();
+    for (const home of new Set(rows.map(n => n.householdId))) {
+      const ids = rows.filter(n => n.householdId === home).map(n => n.id);
+      for (const item of await this.previews(userId, home, ids)) copy.set(item.id, item.text);
+    }
+    return rows.filter(n => copy.has(n.id)).map(n => ({...n,...copy.get(n.id)!}));
+  }
 
   async settings(userId: string): Promise<ReminderSettings> {
     return this.transactions.run(async tx => {
@@ -43,7 +114,7 @@ export class NotificationService {
       const [zone] = await tx.$queryRaw<{name:string}[]>`SELECT name FROM pg_timezone_names WHERE name=${input.zone}`;
       if (!zone) throw fail();
       await tx.$executeRaw`INSERT INTO "NotificationSchedule" ("userId",settings) VALUES (${userId}::uuid,${JSON.stringify(normalized)}::jsonb)
-        ON CONFLICT ("userId") DO UPDATE SET settings=excluded.settings,"updatedAt"=now()`;
+        ON CONFLICT ("userId") DO UPDATE SET settings="NotificationSchedule".settings || excluded.settings,"updatedAt"=now()`;
       return input;
     }, {userId});
   }
@@ -55,12 +126,13 @@ export class NotificationService {
 
   async find(userId:string,id:string,sessionId?:string) {
     if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) || !sessionId) return null;
-    return this.transactions.run(async tx => {
+    const result = await this.transactions.run(async tx => {
       const [row]=await tx.$queryRaw<NotificationRow[]>`SELECT id,"householdId",type::text AS type,plan.*,"sourceId",estimated,"foodId","inventoryItemId","createdAt","readAt"
         FROM "Notification" n LEFT JOIN LATERAL notification_plan(n.id) plan ON true WHERE "userId"=${userId}::uuid AND id=${id}::uuid AND notification_visible(id)
         AND EXISTS(SELECT FROM "Session" WHERE id=${sessionId}::uuid AND "userId"=${userId}::uuid AND "revokedAt" IS NULL AND "expiresAt">now())`;
       return row ?? null;
     },{userId});
+    return result ? (await this.decorate(userId,[result]))[0] ?? null : null;
   }
 
   async unreadCount(userId: string): Promise<number> {
@@ -94,7 +166,7 @@ export class NotificationService {
   async visible(userId: string, first: number, after?: string) {
     if (!Number.isInteger(first) || first < 1 || first > 50) throw new DomainError('INVALID_PAGE_SIZE', 'first must be between 1 and 50.');
     const cursor = after ? decodeCursor(after) : null;
-    return this.transactions.run(async (tx) => {
+    const page = await this.transactions.run(async (tx) => {
       const rows = await tx.$queryRaw<Array<NotificationRow>>`
         SELECT id, "householdId", type::text AS type, "sourceId", estimated, "foodId", "inventoryItemId", "createdAt", "readAt"
         FROM "Notification" WHERE notification_visible(id) AND "userId" = ${userId}::uuid
@@ -104,16 +176,20 @@ export class NotificationService {
       const nodes = rows.slice(0, first);
       return { nodes, pageInfo: { hasNextPage, endCursor: nodes.length ? encodeCursor(nodes[nodes.length - 1]) : null } };
     }, { userId });
+    return {...page,nodes:await this.decorate(userId,page.nodes)};
   }
 
   async markRead(userId: string, id: string): Promise<NotificationRow> {
-    return this.transactions.run(async (tx) => {
+    const result = await this.transactions.run(async (tx) => {
       const rows = await tx.$queryRaw<NotificationRow[]>`
         UPDATE "Notification" SET "readAt" = COALESCE("readAt", now()) WHERE notification_visible(id) AND id = ${id}::uuid AND "userId" = ${userId}::uuid
         RETURNING id, "householdId", type::text AS type, "sourceId", estimated, "foodId", "inventoryItemId", "createdAt", "readAt"`;
       if (!rows.length) throw new DomainError('NOTIFICATION_NOT_FOUND', 'Notification not found.', 404);
       return rows[0];
     }, { userId });
+    const [item] = await this.decorate(userId,[result]);
+    if (!item) throw new DomainError('NOTIFICATION_NOT_FOUND', 'Notification not found.', 404);
+    return item;
   }
 
   async registerDevice(userId: string, platform: NotificationPlatform, pushToken: string, appVersion?: string, sessionId?: string) {

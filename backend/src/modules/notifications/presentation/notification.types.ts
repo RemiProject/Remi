@@ -10,6 +10,8 @@ registerEnumType(UserDevicePlatformEnum, { name: 'UserDevicePlatform' });
 
 @ObjectType()
 export class NotificationItemType {
+  @Field() title!: string;
+  @Field() body!: string;
   @Field(() => String, {nullable:true}) recipeId?: string;
   @Field(() => String, {nullable:true}) period?: string;
   @Field(() => String, {nullable:true}) portions?: string;

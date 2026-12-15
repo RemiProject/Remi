@@ -1,3 +1,4 @@
+import { NotificationService } from './notification.service.js';
 import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
 import { AppConfigService } from '@/platform/config/app-config.service.js';
 import { PrismaService } from '@/platform/db/prisma.service.js';
@@ -11,7 +12,7 @@ export class NotificationDeliveryWorker implements OnApplicationBootstrap, OnApp
   private stopping = false;
   private running: Promise<void> = Promise.resolve();
 
-  constructor(private readonly prisma: PrismaService, private readonly email: EmailDeliveryChannel, private readonly push: PushDeliveryChannel, private readonly config: AppConfigService) {}
+  constructor(private readonly prisma: PrismaService, private readonly email: EmailDeliveryChannel, private readonly push: PushDeliveryChannel, private readonly config: AppConfigService, private readonly notices: NotificationService) {}
 
   onApplicationBootstrap(): void { if (this.config.runsBackgroundJobs) this.schedule(); }
   async onApplicationShutdown(): Promise<void> {
@@ -46,6 +47,12 @@ export class NotificationDeliveryWorker implements OnApplicationBootstrap, OnApp
       const [allowed]=await this.prisma.$queryRaw<{ok:boolean}[]>`SELECT notification_allowed(${row.id}::uuid,${row.attempts}::int,${row.email}) AS ok`;
       if (!allowed?.ok) return;
       if (row.channel === 'PUSH') {
+        const [current] = await this.notices.previews(row.userId, row.householdId, [row.notificationId]);
+        if (!current) {
+          await finish('stale_source');
+          return;
+        }
+        row.preview = current;
         const [check] = await this.prisma.$queryRaw<{ok:boolean}[]>`SELECT push_claim_current(
           ${row.id}::uuid, ${row.deviceId}::uuid, ${row.userId}::uuid, ${row.pushToken}, ${row.attempts}::integer) AS ok`;
         if (!check?.ok) {

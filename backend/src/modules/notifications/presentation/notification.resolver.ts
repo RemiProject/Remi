@@ -13,6 +13,19 @@ import { ReminderSettings, NotificationChannelEnum, NotificationConnectionType, 
 export class NotificationResolver {
   constructor(private readonly service: NotificationService, private readonly events: NotificationEvents) {}
 
+  @Query(() => Boolean)
+  detailedNotificationPreviews(@Ctx() ctx: RequestContext) { return this.service.detailed(ctx.userId); }
+
+  @Mutation(() => Boolean)
+  setDetailedNotificationPreviews(@Ctx() ctx: RequestContext, @Args('enabled') enabled: boolean) {
+    return this.service.setDetailed(ctx.userId, enabled);
+  }
+
+  @Mutation(() => String)
+  setNotificationLanguage(@Ctx() ctx: RequestContext, @Args('language') language: string) {
+    return this.service.setLanguage(ctx.userId, language);
+  }
+
   @Query(() => ReminderSettings)
   reminderSettings(@Ctx() ctx: RequestContext) { return this.service.settings(ctx.userId); }
 

@@ -35,8 +35,8 @@ function Inbox(){
  const [push,setPush]=useState<PushState|null>(null);
  const [routeError,failed]=useState(false);
  const state=useKitchenData(async()=>{
-   const base=await kitchenRequest<{notificationBadge:{unreadCount:number};notificationPreferences:Preference[];reminderSettings:Settings}>(
-    `{notificationBadge{unreadCount} notificationPreferences{type channel isEnabled quietHoursStart quietHoursEnd} reminderSettings{${settingsFields}}}`,{},false);
+   const base=await kitchenRequest<{detailedNotificationPreviews:boolean;notificationBadge:{unreadCount:number};notificationPreferences:Preference[];reminderSettings:Settings}>(
+    `{detailedNotificationPreviews notificationBadge{unreadCount} notificationPreferences{type channel isEnabled quietHoursStart quietHoursEnd} reminderSettings{${settingsFields}}}`,{},false);
    const nodes:Notice[]=[];
    let after:string|null=null, more=false;
    for(let i=0;i<pages.current;i++){
@@ -73,8 +73,8 @@ function Inbox(){
    {!!data.notificationBadge.unreadCount && <Button variant="text" disabled={action.busy} label={copy('Mark all as read','تحديد الكل كمقروء')} onPress={()=>void action.run(async()=>{await kitchenRequest('mutation {markAllNotificationsRead}',{},false);refreshBadge();})}/>}
    {!data.nodes.length && <EmptyState title={copy('All caught up','لا توجد إشعارات جديدة')} description={copy('Updates will appear here.','ستظهر التحديثات هنا.')}/>}
    {data.nodes.map(n=><Card key={n.id}>
-    <View style={uiStyles.row}><Icon name={labels[n.type]?.[0]??'bell'}/><AppText variant="heading" style={{flex:1}}>{label(n.type)}</AppText></View>
-    {n.type.startsWith('EXPIRY') && <AppText>{n.estimated?copy('Estimated storage guidance only. Review the item.','تقدير لمدة التخزين فقط. راجع الصنف.'):copy('Check the recorded date against the package.','راجع التاريخ المسجل مع التاريخ على العبوة.')}</AppText>}
+    <View style={uiStyles.row}><Icon name={labels[n.type]?.[0]??'bell'}/><AppText variant="heading" style={{flex:1}}>{n.title}</AppText></View>
+    <AppText>{n.body}</AppText>
     <AppText muted variant="caption">{n.readAt?copy('Read','مقروء'):copy('● Unread','● غير مقروء')} · {new Date(n.createdAt).toLocaleString(language,{timeZone:data.reminderSettings.zone})}</AppText>
     <View style={uiStyles.wrap}>
     <Button label={n.type==='MEAL_REMINDER'?copy('Review planned meal','مراجعة الوجبة المخططة'):copy('Review','مراجعة')} variant="secondary" disabled={action.busy} onPress={()=>void action.run(async()=>{failed(false);try{await openNotice(n.id);}catch(e){failed(true);throw e;}})}/>
@@ -87,6 +87,17 @@ function Inbox(){
    <AppText>{push==='on'?copy('Device registered','تم تسجيل الجهاز'):push==='blocked'?copy('Permission blocked','الإذن محظور'):push==='unavailable'?copy('Push unavailable. Check system settings or provider setup.','الإرسال غير متاح. راجع إعدادات النظام أو مزود الإشعارات.'):copy('Allow system notifications to see updates outside Remi.','اسمح بإشعارات النظام لتصلك التحديثات خارج ريمي.')}</AppText>
    {push==='off' && <Button label={copy('Allow notifications','السماح بالإشعارات')} onPress={()=>void enablePush(true).then(setPush)}/>}
    <Button variant="secondary" label={copy('Open Settings','فتح الإعدادات')} onPress={()=>void Linking.openSettings()}/></Card>
+   {data && <Card>
+    <AppText variant="heading">{copy('Notification previews','معاينات الإشعارات')}</AppText>
+    <AppText>{data.detailedNotificationPreviews
+      ?copy('Detailed previews · Includes available food names, amounts and meal details.','معاينات مفصّلة · قد تظهر أسماء الأطعمة والكميات وتفاصيل الوجبات.')
+      :copy('Private previews · Shows the reason for each alert without item or meal details.','معاينات خاصة · يظهر سبب الإشعار دون تفاصيل الأصناف أو الوجبات.')}</AppText>
+    <AppText muted>{copy('Applies to all your devices. The push provider processes alert text. Details may appear in notifications and on the lock screen. Changes apply to future alerts.',
+      'يسري الاختيار على جميع أجهزتك. يعالج مزوّد الإشعارات نص الرسالة، وقد تظهر التفاصيل في لوحة الإشعارات وعلى شاشة القفل. ينطبق التغيير على الإشعارات القادمة.')}</AppText>
+    <Button variant="secondary" disabled={action.busy || state.loading}
+      label={data.detailedNotificationPreviews?copy('Use private previews','استخدام المعاينات الخاصة'):copy('Enable detailed previews','تفعيل المعاينات المفصّلة')}
+      onPress={()=>void action.run(()=>kitchenRequest('mutation Previews($enabled:Boolean!){setDetailedNotificationPreviews(enabled:$enabled)}',{enabled:!data.detailedNotificationPreviews},false))}/>
+   </Card>}
    {data && <ScheduleEditor initial={data.reminderSettings} reload={reload}/>}
    <SectionHeader title={copy('Delivery by category','التوصيل حسب الفئة')}/>
    <AppText muted>{copy('Push needs device permission. Email needs a verified address and a configured sender.','إشعارات الهاتف تحتاج إذنًا. البريد يحتاج عنوانًا موثّقًا وإعداد خدمة الإرسال.')}</AppText>

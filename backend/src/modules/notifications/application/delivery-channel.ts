@@ -1,3 +1,5 @@
+import { preview } from './preview.js';
+import type { NotificationKind } from './notification.factory.js';
 import { Injectable } from '@nestjs/common';
 import { createSign } from 'node:crypto';
 import { connect } from 'node:http2';
@@ -6,7 +8,8 @@ import { MailService } from '@/platform/mail/mail.service.js';
 
 export interface NotificationDeliveryInput {
   id: string; notificationId: string; userId: string; deviceId: string | null; channel: 'PUSH' | 'EMAIL';
-  pushToken: string | null; email: string; language: string; notificationType: string;
+  pushToken: string | null; email: string; language: string; notificationType: NotificationKind;
+  preview?: {detailed?:boolean; text:ReturnType<typeof preview>};
   foodId: string | null; inventoryItemId: string | null; householdId: string; attempts: number;
 }
 
@@ -20,15 +23,6 @@ export class NotificationProviderUnavailableError extends Error {
 }
 export class UnregisteredPushTokenError extends Error {}
 
-const copy: Record<string, { en: string; ar: string }> = {
-  EXPIRY_SOON: { en: 'Review a recorded date in your kitchen.', ar: 'راجع التاريخ المسجل لأحد أصناف مطبخك.' },
-  LOW_STOCK: { en: 'An item in your kitchen is running low.', ar: 'أحد أصناف مطبخك أوشك على النفاد.' },
-  RECOMMENDATION_READY: { en: 'A new kitchen recommendation is ready.', ar: 'هناك توصية جديدة لمطبخك.' },
-  SAFETY_REVIEW: { en: 'A kitchen item needs a safety review.', ar: 'يوجد صنف يحتاج إلى مراجعة السلامة.' },
-  PURCHASE_RECEIVED: { en: 'A purchase was added to your kitchen.', ar: 'تمت إضافة مشتريات إلى مطبخك.' },
-  MEMBER_CHANGED: { en: 'Your household membership changed.', ar: 'حدث تغيير في أعضاء المنزل.' },
-};
-
 export function androidChannel(kind:string) {
   if (kind==='ACCOUNT_SECURITY') return 'account';
   if (['MEAL_REMINDER','HYDRATION_REMINDER'].includes(kind)) return 'reminders';
@@ -36,7 +30,9 @@ export function androidChannel(kind:string) {
   return 'kitchen';
 }
 
-const pushCopy = { en: 'Remi', ar: 'ريمي' };
+function alertText(delivery: NotificationDeliveryInput) {
+  return delivery.preview?.text ?? preview({id:delivery.notificationId,kind:delivery.notificationType,language:delivery.language});
+}
 
 @Injectable()
 export class EmailDeliveryChannel implements DeliveryChannel {
@@ -44,9 +40,8 @@ export class EmailDeliveryChannel implements DeliveryChannel {
   constructor(private readonly mail: MailService) {}
   async send(delivery: NotificationDeliveryInput): Promise<void> {
     if (!this.mail.isConfigured) throw new NotificationProviderUnavailableError('smtp_not_configured');
-    const language = delivery.language === 'ar' ? 'ar' : 'en';
-    const message = copy[delivery.notificationType] ?? {en:'Open Remi to review a new update.',ar:'افتح ريمي لمراجعة تحديث جديد.'};
-    await this.mail.send({ to: delivery.email, template: 'notification', lang: language, vars: { message: message[language] } });
+    const message = alertText(delivery);
+    await this.mail.send({ to: delivery.email, template: 'notification', lang: delivery.language === 'ar' ? 'ar' : 'en', vars: { message: message.title+' — '+message.body } });
   }
 }
 
@@ -64,16 +59,15 @@ export class PushDeliveryChannel implements DeliveryChannel {
     if (!projectId || !clientEmail || !privateKey) throw new NotificationProviderUnavailableError('push_provider_not_configured');
 
     const token = await this.getAccessToken(clientEmail, privateKey, tokenUri);
-    const language = delivery.language === 'ar' ? 'ar' : 'en';
-    const message = pushCopy;
+    const message = alertText(delivery);
     const response = await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`, {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json; charset=utf-8' },
       body: JSON.stringify({ message: {
         token: delivery.pushToken,
-        notification: { title: message[language], body: language === 'ar' ? 'افتح التطبيق لعرض التفاصيل.' : 'Open the app to view details.' },
-        android: { ttl: '300s', notification: { channel_id: androidChannel(delivery.notificationType), tag: delivery.notificationId, visibility: 'PRIVATE' } },
-        data: { notificationId: delivery.notificationId, householdId: delivery.householdId },
+        notification: message,
+        android: { ttl: delivery.preview?.detailed ? '0s' : '300s', notification: { channel_id: androidChannel(delivery.notificationType), tag: delivery.notificationId, visibility: 'PRIVATE' } },
+        data: { notificationId: delivery.notificationId },
       } }),
       signal: AbortSignal.timeout(10_000),
     });
@@ -95,18 +89,17 @@ export class PushDeliveryChannel implements DeliveryChannel {
       const signature = createSign('SHA256').update(unsigned).sign({ key: privateKey.replace(/\\n/g, '\n'), dsaEncoding: 'ieee-p1363' }).toString('base64url');
       this.apnsJwt = { value: `${unsigned}.${signature}`, issuedAt: now };
     }
-    const language = delivery.language === 'ar' ? 'ar' : 'en';
-    const message = pushCopy;
+    const message = alertText(delivery);
     const payload = JSON.stringify({
-      aps: { alert: { title: message[language], body: language === 'ar' ? 'افتح التطبيق لعرض التفاصيل.' : 'Open the app to view details.' }, sound: 'default' },
-      notificationId: delivery.notificationId, householdId: delivery.householdId,
+      aps: { alert: message, sound: 'default' },
+      notificationId: delivery.notificationId,
     });
     // shortcut: one HTTP/2 connection per message; keep a pooled session once volume reaches many pushes a second.
     const { status, body } = await new Promise<{ status: number; body: string }>((resolve, reject) => {
       const session = connect(sandbox ? 'https://api.sandbox.push.apple.com' : 'https://api.push.apple.com');
       session.on('error', () => reject(new NotificationProviderUnavailableError('apns_temporarily_unavailable')));
       const request = session.request({ ':method': 'POST', ':path': `/3/device/${token}`, authorization: `bearer ${this.apnsJwt!.value}`,
-        'apns-topic': topic, 'apns-push-type': 'alert', 'apns-priority': '10', 'content-type': 'application/json' });
+        'apns-topic': topic, 'apns-push-type': 'alert', 'apns-priority': '10', 'apns-expiration': '0', 'content-type': 'application/json' });
       let status = 0, body = '';
       request.setTimeout(10_000, () => { request.close(); session.close(); reject(new NotificationProviderUnavailableError('apns_temporarily_unavailable')); });
       request.on('response', (headers) => { status = Number(headers[':status']); });
