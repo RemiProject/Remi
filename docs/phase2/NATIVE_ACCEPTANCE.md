@@ -1,5 +1,7 @@
 # Samsung evidence
 
+See [final closure](FINAL_CLOSURE.md) for the current build, emulator evidence and remaining Samsung checks. The report below describes the earlier Samsung baseline.
+
 The PNGs are physical crops from the isolated QA package and its launcher instances. The videos are real Android screen recordings cropped to the widget column. Times and counts can differ across sessions. Repeated drinks are developer inputs, not reported consumption.
 
 | Comparison | Water, Shopping, Kitchen | Meals, Nutrition |

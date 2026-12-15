@@ -1,5 +1,7 @@
 # Regression results
 
+See [final closure](FINAL_CLOSURE.md) for the current build, emulator evidence and remaining Samsung checks. The report below describes the earlier Samsung baseline.
+
 | Check | Outcome |
 |---|---|
 | Backend units | 514 passed across 57 files |

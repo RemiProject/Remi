@@ -1,5 +1,7 @@
 # Phase 2 · Remi Signature Widgets
 
+See [final closure](FINAL_CLOSURE.md) for the current build, emulator evidence and remaining Samsung checks. The report below describes the earlier Samsung baseline.
+
 **PARTIALLY COMPLETE**
 
 The stable Android QA build fixes the observed global pending-state flicker. Start with the [before recording](screens/before.mp4), [Water under delay](screens/waterSlow.mp4), [Shopping under delay](screens/shoppingSlow.mp4) and [interaction report](WIDGET_INTERACTION_STABILITY.md). Visual acceptance remains with the owner. No merge or production deployment.
