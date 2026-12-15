@@ -1,0 +1,17 @@
+# Native evidence | Galaxy SM-S948B, Android 17
+
+A physical device became authorized during the build. MuMu exited before Android started. No emulator result is claimed. The SDK had no AVD emulator executable. The registered app and the earlier qachecks package remain installed. All installs, updates, stops and launches targeted the separate phasezero package. Screenshots omit the system status bar and synthetic identity screens. No raw device log or signed-in identifiers are packaged.
+
+## Initial integrated APK 0faaac7
+
+SHA-256 8aea703db6640ba694e0dd222d5295a7c22d2bc186f6deb2395ba09288c1039c. Two synthetic identities and households were created by the API. Sign-in, onboarding skip, English dark interface, placeholder 0, manual Pantry before tomato selection, two pieces added and visible on cold restart. Three am start -W -S cold launches 1417/1367/1334 ms. Home and foreground HOT 37/36/31 ms. Nutrition deep link, planning screen, inbox, water +250 ml and Quick List entry observed. Arabic RTL and light Settings tested, then English and System restored.
+
+Disconnected the single reverse mapping and signed out. Warning correctly indicated uncertain server revocation. Restored mapping. Second identity had no previous Quick List, hydration or inventory. Cancelled deletion once then confirmed with the second disposable password. Device returned to login and PostgreSQL showed deletedAt set, zero non-revoked sessions and no inventory for that account. First account still had 250 ml and two pantry pieces. Offline exit did leave unrevoked sessions. Local sign-out is insufficient evidence of server revocation.
+
+## Final APK
+
+Installed as QA-only update from 25b9073, startup 1477 ms. Rebuilt at a70cbdeeb9d36ba5762ba61be3f542391bd41dd3 after backend changes. Device base.apk and final output match byte-for-byte by SHA-256. The corrected receipt privacy note was visible. The first typed tomato receipt could not match until migration 0053. Rechecked with the updated backend. The review showed 2 kg in Pantry and two existing pieces. Dropped the QA reverse tunnel during confirmation. Edits locked with a retry explanation. Restored the tunnel, retried and saw one successful addition. Independent SQL read showed one 2 kg batch plus the separate original two pieces. The manual barcode fallback matched the seeded water product to 600 ml and completed Add to kitchen. Camera remained ungranted. Opened recipe detail and cooking steps, used Android Back. No claim of actual cooking consumption.
+
+Two further cold launches 1447/1463 ms and HOT 30/26 ms succeeded. The inspected crash buffer had no phasezero entry. A pre-existing ReactHostImpl.onHostPause trace dated December 14 was present. The lifecycle mitigation remains in place and recurrence risk remains open. These checks used adb shell am start -W, am start -W -S, input keyevent 3 and 4, explicit remi-v4 links, logcat -d -b crash, pm path and shell sha256sum.
+
+Still outstanding on the final candidate are a complete two-account repeat, registered Google return, device registration and mail verification, hardware barcode and receipt OCR, permission and gallery return, camera activity recreation, OS memory eviction, full shopping and planning edits, meal and cooking persistence, bilingual workflow matrix, provider delivery, native speech fallback and iOS widget taps. No physical firmware or comprehensive lifecycle clearance.
