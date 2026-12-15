@@ -23,6 +23,6 @@ test('an unknown outcome resends the identical submission with the same key and 
   assert.match(add, /const \{ input, keys, missing \} = pending\.current;[\s\S]*receiveReceipt\(input\)/);
   assert.match(add, /receiptFailureOutcome\(failure\) === 'unknown'\) setLocked\(true\)/);
   assert.match(add, /else \{ pending\.current = null; key\.current = newKey\(\); setLocked\(false\); \}/, 'a refused submission may be edited and gets a new key');
-  assert.equal((screen.match(/disabled=\{busy \|\| locked\}/g) ?? []).length, 2, 'matched and unmatched rows are frozen while locked');
+  assert.equal((screen.match(/disabled=\{busy \|\| locked\}/g) ?? []).length, 3, 'matched rows, unmatched rows and restart are frozen while locked');
   for (const language of ['en', 'ar']) for (const key of ['saveFailed', 'saveRejected']) assert.ok(receiptReviewCopy[language][key], `${language}.${key}`);
 });

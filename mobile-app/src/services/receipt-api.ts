@@ -1,3 +1,4 @@
+import { getAuth } from './auth';
 import { kitchenRequest } from './kitchen-api';
 import type { ReceiptLineMatch, Storage } from '@/domain/receipt-review';
 import type { ReceiptUnit } from '@/domain/receipt-parser';
@@ -19,4 +20,9 @@ export interface ReceiveReceiptInput {
 /** Adds all confirmed lines in one transaction; repeating the same key adds nothing twice. */
 export async function receiveReceipt(input: ReceiveReceiptInput) {
   return (await kitchenRequest<{ receiveReceipt: { added: number; replayed: boolean; items: { foodId: string; inventoryItemId: string; quantity: string; unit: string }[] } }>(receiveMutation, { input })).receiveReceipt;
+}
+
+export async function receiveBoundReceipt(input: ReceiveReceiptInput, householdId: string) {
+  return (await getAuth().authenticatedGraphql<{ receiveReceipt: Awaited<ReturnType<typeof receiveReceipt>> }>(
+    receiveMutation, { input }, householdId)).receiveReceipt;
 }

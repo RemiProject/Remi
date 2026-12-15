@@ -1,7 +1,7 @@
 // Run only against a disposable, already migrated PostgreSQL instance and a local S3 test bucket.
 // Uses the real Nest routes, Argon2, session cookies, RLS and object store.
 import assert from 'node:assert/strict';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
@@ -80,6 +80,17 @@ try {
   url=await app.getUrl();
   const owner=await person(), peer=await person(), manager=await person('super_admin');
   const agent=await person('customer_support'), second=await person('customer_support');
+  const offline = await person();
+  const revoke = proof => graphql('mutation($proof:String!){revokeOfflineSession(proof:$proof)}',{proof});
+  const proofHash = createHash('sha256').update(offline.refresh).digest('hex');
+  const rotateOffline = refreshToken => graphql('mutation($r:String!){refreshAccessToken(input:{refreshToken:$r}){accessToken refreshToken}}',{r:refreshToken});
+  const successor=(await rotateOffline(offline.refresh)).refreshAccessToken;
+  assert.equal((await revoke('bad')).revokeOfflineSession,false);
+  await assert.rejects(rotateOffline(proofHash));
+  assert.equal((await revoke(proofHash)).revokeOfflineSession,true);
+  assert.equal((await revoke(proofHash)).revokeOfflineSession,true);
+  await assert.rejects(rotateOffline(successor.refreshToken));
+  await assert.rejects(graphql('query{me{id}}',{},successor.accessToken));
   const push = randomBytes(24).toString('hex');
   const registerDevice='mutation($p:String!){registerDevice(platform:ANDROID,pushToken:$p){id}}';
   const device = (await graphql(registerDevice,{p:push},peer.token)).registerDevice;
@@ -106,6 +117,12 @@ try {
   const current=async user=>(await admin.query('SELECT push_claim_current($1,$2,$3,$4,1) AS ok',[job,bound,user,push])).rows[0].ok;
   assert.equal(await current(owner.id),true);
   assert.equal(await current(peer.id),false);
+  const expire = await admin.query(`UPDATE "Session" SET "createdAt"=now()-interval '2 days', "expiresAt"=now()-interval '1 day'
+    WHERE "familyId"=(SELECT "sessionFamilyId" FROM "UserDevice" WHERE id=$1) RETURNING id`,[bound]);
+  assert.ok(expire.rowCount > 0);
+  assert.equal(await current(owner.id),false);
+  await admin.query(`UPDATE "Session" SET "expiresAt"=now()+interval '1 day' WHERE id = ANY($1::uuid[])`,[expire.rows.map(x=>x.id)]);
+  assert.equal(await current(owner.id),true);
   await graphql('mutation($id:String!){revokeDevice(id:$id)}',{id:bound},owner.token);
   assert.equal(await current(owner.id),false);
   const next=(await graphql(registerDevice,{p:push},peer.token)).registerDevice;

@@ -1,4 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { activeHouseholdKey, resolveActiveHousehold } from '@/services/active-household-service';
+import { getBackend } from '@/services/backend';
+import { getAuth } from '@/services/auth';
+import { pendingReceipt } from '@/services/pending-receipt';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Icon } from '@/components/ui/icon';
@@ -13,7 +18,7 @@ import { parseReceipt, type ReceiptParse } from '@/domain/receipt-parser';
 import { parseSpokenItems } from '@/domain/spoken-items';
 import { VoiceInput } from '@/components/voice-input';
 import { amountValid, buildReview, groupByCategory, probableExpiry, RECEIPT_UNITS, receiptFailureOutcome, submission, withFood, type ReceiptFoodOption, type ReviewLine, type Storage } from '@/domain/receipt-review';
-import { matchReceiptItems, receiveReceipt } from '@/services/receipt-api';
+import { matchReceiptItems, receiveBoundReceipt, type ReceiveReceiptInput } from '@/services/receipt-api';
 import { scanReceipt } from '@/services/receipt-ocr';
 import { uploadKitchenImage } from '@/services/intake-media';
 import { receiptReviewCopy } from '@/i18n/receipt-review';
@@ -67,6 +72,52 @@ function ReceiptBody() {
   const pending = useRef<{ input: Parameters<typeof receiveReceipt>[0]; keys: string[]; missing: string[] } | null>(null);
   const [locked, setLocked] = useState(false);
   const guard = useRef(false);
+  const { user } = useAuth();
+  const owner = user?.id;
+  const journal = useMemo(() => owner ? pendingReceipt(owner) : null, [owner]);
+  const [resume, setResume] = useState<ReceiveReceiptInput | null | undefined>();
+  const [readError, setReadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const household = useRef('');
+  const identity = useRef(getAuth().getIdentityRevision());
+  useEffect(() => {
+    let active = true;
+    if (owner && journal) {
+      void journal.read().then(async saved => {
+        const id = saved?.household ?? await AsyncStorage.getItem(activeHouseholdKey(getBackend().url, owner));
+        if (!active) return;
+        household.current = id ?? '';
+        setResume(saved?.input ?? null);
+      }).catch(() => { if (active) setReadError(true); });
+    }
+    return () => { active = false; };
+  }, [owner, journal, attempt]);
+  async function receiveReceipt(input: ReceiveReceiptInput) {
+    const auth = getAuth();
+    const check = () => {
+      if (identity.current !== auth.getIdentityRevision()) throw Error('Session changed');
+    };
+    check();
+    if (!journal || !owner) throw Error('Missing owner');
+    if (!household.current) household.current = (await resolveActiveHousehold(auth, AsyncStorage)).id;
+    check();
+    await journal.stage(household.current, input);
+    check();
+    const current = await auth.getIdentityContext();
+    if (current.userId !== owner) throw Error('Account changed');
+    const selected = await resolveActiveHousehold(auth, AsyncStorage);
+    check();
+    if (selected.id !== household.current) throw Error('Return to the original kitchen');
+    try {
+      const result = await receiveBoundReceipt(input, selected.id);
+      await journal.finish(input.idempotencyKey);
+      return result;
+    } catch (failure) {
+      if (receiptFailureOutcome(failure) === 'rejected') await journal.finish(input.idempotencyKey);
+      throw failure;
+    }
+  }
+
 
   const run = async (state: Busy, work: () => Promise<void>) => {
     if (guard.current) return;
@@ -85,6 +136,7 @@ function ReceiptBody() {
     if (!parse.items.length) { setNotice(t.noFood); setShowTyped(true); setTyped(text); return; }
     setBusy('matching');
     const matches = await matchReceiptItems(parse.items.map(item => item.name));
+    household.current = (await resolveActiveHousehold(getAuth(), AsyncStorage)).id;
     setLines(buildReview(parse, matches)); key.current = newKey(); pending.current = null; setLocked(false);
     setPhase({ name: 'review', parse });
   };
@@ -120,6 +172,25 @@ function ReceiptBody() {
   });
   const restart = () => { pending.current = null; setLocked(false); key.current = newKey(); setAddedSoFar(0); setPhase({ name: 'capture' }); setLines([]); setPhotoRef(undefined); setTyped(''); setShowTyped(purchaseMode); setNotice(''); setError(''); };
 
+  if (resume === undefined) return <StudioPanel tone="mint">
+    {readError ? <Button label={language === 'ar' ? 'إعادة المحاولة' : 'Retry'} onPress={() => { setReadError(false); setAttempt(x => x + 1); }} /> : <AppText>…</AppText>}
+  </StudioPanel>;
+  if (resume) return <StudioPanel tone="mint">
+    <AppText>{language === 'ar' ? 'إيصال سابق غير مؤكد. ارجع إلى نفس المطبخ وأعد إرساله بنفس الكميات.' : 'A previous receipt is unconfirmed. Return to the same kitchen and retry the original quantities.'}</AppText>
+    <AppText>{resume.items.map(item => item.amount + ' ' + item.unit).join(', ')}</AppText>
+    {!!error && <AppText>{error}</AppText>}
+    <Button disabled={!!busy} label={language === 'ar' ? 'تأكيد الإيصال' : 'Retry receipt'} onPress={() => void run('adding', async () => {
+      try {
+        const done = await receiveReceipt(resume);
+        setResume(null);
+        setPhase({ name: 'done', added: done.added, replayed: done.replayed });
+        await kitchen.retry().catch(() => undefined);
+      } catch (failure) {
+        if (receiptFailureOutcome(failure) === 'rejected') { setResume(null); setError(t.saveRejected); }
+        else setError(t.saveFailed);
+      }
+    })} />
+  </StudioPanel>;
   if (phase.name === 'done') return <StudioPanel tone="mint">
     <AppText variant="heading" accessibilityLiveRegion="polite">{phase.replayed ? t.alreadyAdded : t.added(phase.added)}</AppText>
     <View style={uiStyles.wrap}><Button label={t.openKitchen} onPress={() => router.replace('/kitchen')} /><Button label={t.another} variant="secondary" onPress={restart} /></View>
@@ -249,7 +320,7 @@ function ReviewView({ purchaseMode, parse, lines, setLines, busy, locked, adding
         style={{ minHeight: 52, padding: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: '#197443', opacity: busy || chosen === 0 ? 0.55 : 1 }}>
         <AppText variant="label" style={{ color: '#FFFFFF', textAlign: 'center' }}>{adding ? t.adding : chosen === 0 && missing.length ? t.enterAmounts : t.addAll(chosen)}</AppText>
       </Pressable>
-      <Button label={purchaseMode ? (language === 'ar' ? 'ابدأ قائمة جديدة' : 'Start a new list') : t.retake} variant="text" disabled={busy} onPress={onRestart} />
+      <Button label={purchaseMode ? (language === 'ar' ? 'ابدأ قائمة جديدة' : 'Start a new list') : t.retake} variant="text" disabled={busy || locked} onPress={onRestart} />
     </View>
   </>;
 }

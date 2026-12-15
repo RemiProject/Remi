@@ -160,6 +160,14 @@ export class AuthResolver {
   }
 
   @Throttle(AUTH_THROTTLE)
+  @Mutation(() => Boolean, { description: 'Revoke only the refresh family identified by a SHA-256 proof. No account data returned.' })
+  async revokeOfflineSession(@Args('proof') proof: string) {
+    if (!/^[a-f0-9]{64}$/.test(proof)) return false;
+    await this.commandBus.execute(new LogoutCommand(null, proof));
+    return true;
+  }
+
+  @Throttle(AUTH_THROTTLE)
   @UseGuards(GqlAuthGuard)
   @Mutation(() => Boolean, { description: 'Revoke the session for the given refresh token (this device).' })
   async logout(@Ctx() ctx: RequestContext, @Args('input') i: LogoutInput) {

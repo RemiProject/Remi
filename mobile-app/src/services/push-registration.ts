@@ -25,6 +25,8 @@ async function notificationsModule() {
 
 /** Registers this device's push token with the account. Asks for permission only when `ask` is true (a tap, never on launch). */
 export async function enablePush(ask: boolean): Promise<PushState> {
+  const auth = getAuth();
+  const revision = auth.getIdentityRevision();
   const Notifications = await notificationsModule();
   if (!Notifications) return 'unavailable';
   try {
@@ -32,7 +34,8 @@ export async function enablePush(ask: boolean): Promise<PushState> {
     if (!permission.granted && ask && permission.canAskAgain) permission = await Notifications.requestPermissionsAsync();
     if (!permission.granted) return permission.canAskAgain ? 'off' : 'blocked';
     const { data } = await Notifications.getDevicePushTokenAsync();
-    await getAuth().authenticatedGraphql(register, { platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID', pushToken: String(data), appVersion: Constants.expoConfig?.version ?? null });
+    if (auth.getIdentityRevision() !== revision) return 'unavailable';
+    await auth.authenticatedGraphql(register, { platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID', pushToken: String(data), appVersion: Constants.expoConfig?.version ?? null });
     return 'on';
   } catch {
     // A build without the push entitlement, or no network: reminders stay in the app.

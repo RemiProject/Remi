@@ -287,3 +287,48 @@ test('a Google proof for a different linked account says so instead of blaming a
   assert.equal(await refused().deleteAccount({ password: 'test-password' }), 'credentials');
   for (const language of ['en', 'ar']) assert.ok(messages[language].deleteGoogleWrongAccount);
 });
+
+test('offline logout journals only a digest, survives restart and cannot replay another session', async () => {
+  const { revocationJournal } = require('../src/services/revocation-journal.ts');
+  const mem = new Map();
+  const h = harness([{data:{login:tokens(1)}},{data:{login:tokens(2)}},{data:{revokeOfflineSession:true}}]);
+  h.storage.revocations = revocationJournal(async k=>mem.get(k),async(k,v)=>{mem.set(k,v)});
+  await login(h);
+  const stale=h.stored();
+  h.net.offline=true;
+  await assert.rejects(h.auth.logout());
+  assert.equal(h.stored(),null);
+  assert.doesNotMatch([...mem.values()].join(''), /test-refresh|test-access/);
+  await h.storage.write(stale);
+  const restored=h.make();
+  await assert.rejects(restored.me());
+  h.net.offline=false;
+  await restored.login({identifier:'next',password:'fixture'});
+  await restored.retryRevocations();
+  assert.equal(h.calls.at(-1).variables.proof,require('crypto').createHash('sha256').update(tokens(1).refreshToken).digest('hex'));
+  assert.match(h.stored(),/test-refresh-2/);
+  assert.deepEqual([...mem.values()],['[]']);
+});
+
+test('receipt journal restores exact input across restart and rejects cross-scope or modified retries',async()=>{
+  const {receiptJournal}=require('../src/services/receipt-journal.ts');
+  const m=new Map(), store={read:async k=>m.get(k),save:async(k,v)=>m.set(k,v),remove:async k=>m.delete(k)};
+  const a=()=>receiptJournal(store,'api','a');
+  const input={idempotencyKey:'key1',items:[{foodId:'food',amount:'2',unit:'GRAM',storageLocation:'FRIDGE'}]};
+  await a().stage('home',input);
+  assert.deepEqual(await a().read(),{household:'home',input});
+  assert.equal(await receiptJournal(store,'api','b').read(),null);
+  assert.equal(await receiptJournal(store,'other','a').read(),null);
+  await assert.rejects(a().stage('other',input));
+  await assert.rejects(a().stage('home',{...input,idempotencyKey:'key2'}));
+  await a().stage('home',input);
+  await a().finish('unrelated');
+  assert.ok(await a().read());
+  await a().finish('key1');
+  assert.equal(await a().read(),null);
+});
+
+test('experimental widget registration and snapshot writes are disabled',()=>{
+  assert.ok(!JSON.stringify(require('../app.json').expo.plugins).includes('expo-widgets'));
+  assert.doesNotMatch(fs.readFileSync('src/services/remi-widget.ts','utf8'),/updateSnapshot/);
+});

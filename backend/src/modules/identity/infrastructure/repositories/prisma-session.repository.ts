@@ -35,10 +35,13 @@ export class PrismaSessionRepository implements SessionRepository {
   }
 
   async revokeFamily(tx: Tx, familyId: string): Promise<void> {
-    await tx.$executeRaw`
-      UPDATE "Session"
-      SET "revokedAt" = now()
-      WHERE "familyId" = ${familyId}::uuid AND "revokedAt" IS NULL`;
+    // A concurrent rotation can commit a successor while UPDATE waits on its parent.
+    // Repeat with a fresh read-committed snapshot until no live row remains.
+    let changed: number;
+    do {
+      changed = await tx.$executeRaw`UPDATE "Session" SET "revokedAt" = now()
+        WHERE "familyId" = ${familyId}::uuid AND "revokedAt" IS NULL`;
+    } while (changed > 0);
   }
 
   async revokeById(tx: Tx, userId: string, sessionId: string): Promise<boolean> {

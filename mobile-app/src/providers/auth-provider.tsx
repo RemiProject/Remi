@@ -11,13 +11,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
     // Signing out or deleting the account also removes the offline copies of that account's kitchen.
     const { logout, deleteAccount } = auth;
     auth.logout = async () => { await logout(); await offlineCache.clear(); };
-    auth.deleteAccount = async (proof) => { const key = await deleteAccount(proof); if (!key) await offlineCache.clear(); return key; };
+    auth.deleteAccount = async (proof) => { const owner = auth.getSnapshot().user?.id; const key = await deleteAccount(proof); if (!key) { await offlineCache.clear(); if (owner) await import('@/services/pending-receipt').then(m => m.pendingReceipt(owner).purge()).catch(() => undefined); } return key; };
     return auth;
   });
   useEffect(() => {
+    const retry = () => { void getAuth().retryRevocations().catch(() => undefined); };
     void store.restore();
-    const subscription = AppState.addEventListener('change', state => { if (state === 'active') void store.restore(); });
-    return () => subscription.remove();
+    retry();
+    const timer = setInterval(() => { if (AppState.currentState === 'active') retry(); }, 30000);
+    const subscription = AppState.addEventListener('change', state => { if (state === 'active') { void store.restore(); retry(); } });
+    return () => { clearInterval(timer); subscription.remove(); };
   }, [store]);
   // Keep this device's push token on the signed-in account; permission is only asked from Notifications.
   const userId = useSyncExternalStore(store.subscribe, () => store.getSnapshot().user?.id ?? null, () => null);

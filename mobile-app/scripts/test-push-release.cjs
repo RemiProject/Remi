@@ -9,7 +9,7 @@ function loadPush({ executionEnvironment = 'standalone', notifications }) {
   const fake = id => {
     if (id === 'expo-constants') return { __esModule: true, default: { executionEnvironment, appOwnership: null, expoConfig: { version: '4.0.0' } } };
     if (id === 'react-native') return { Platform: { OS: 'android' } };
-    if (id === './auth') return { getAuth: () => ({ authenticatedGraphql: async (_query, variables) => { registered.push(variables.pushToken); } }) };
+    if (id === './auth') return { getAuth: () => ({ getIdentityRevision: () => 1, authenticatedGraphql: async (_query, variables) => { registered.push(variables.pushToken); } }) };
     if (id === 'expo-notifications') return notifications;
     throw new Error(`unexpected ${id}`);
   };
