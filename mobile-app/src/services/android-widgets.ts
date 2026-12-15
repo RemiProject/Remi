@@ -54,7 +54,16 @@ export async function configure(options:Options,locale:string) {
     undo:unchanged?s.undo:undefined,checked:unchanged?s.checked:undefined})) throw Error('stale');
   await refreshWidgets();
 }
-async function perform(s:State,op:Operation,data:Data|undefined,day:string) {
+// Preflight reads only the protected source of the command. Keep the full
+// authorized query after the mutation so recovery can publish a coherent snapshot.
+type Prior = { hydrationRecords?:Data['hydrationRecords']; shoppingLists?:Data['shoppingLists'] };
+function preflight(op:Operation,day:string,home:string) {
+  if(op.cmd==='undo')return getAuth().authenticatedGraphql<Prior>(
+    'query WidgetRecord($day:String!){hydrationRecords(from:$day,to:$day){id amountMl}}',{day},home);
+  return getAuth().authenticatedGraphql<Prior>(
+    'query WidgetList{shoppingLists{id status items{id status revision}}}',{},home);
+}
+async function perform(s:State,op:Operation,data:Prior|undefined,day:string) {
   const auth=getAuth();
   if(op.cmd==='drink' && op.amount===s.options?.amount && [150,250,500].includes(op.amount??0)){
     if(op.day!==day || localDay(s.zone!,new Date(op.time))!==day) return false;
@@ -62,12 +71,12 @@ async function perform(s:State,op:Operation,data:Data|undefined,day:string) {
       'mutation WidgetDrink($input:LogHydrationInputType!){logHydration(input:$input){id}}',
       {input:{amountMl:op.amount,drankAt:new Date(op.time).toISOString(),idempotencyKey:op.key}});
     s.undo=result.logHydration.id;
-  }else if(op.cmd==='undo' && data && op.id && op.id===s.undo){
+  }else if(op.cmd==='undo' && data?.hydrationRecords && op.day===day && op.id && op.id===s.undo){
     const record=data.hydrationRecords.find(r=>r.id===op.id);
     if(record && record.amountMl!==op.amount) return false;
     if(record) await auth.authenticatedGraphql('mutation WidgetUndo($id:String!){removeHydration(id:$id)}',{id:op.id});
     delete s.undo;
-  }else if(op.cmd==='check' && data && op.list && op.list===s.options?.list && op.revision && ['PURCHASED','NEEDED'].includes(op.status??'')){
+  }else if(op.cmd==='check' && data?.shoppingLists && op.list && op.list===s.options?.list && op.revision && ['PURCHASED','NEEDED'].includes(op.status??'')){
     const row=data.shoppingLists.find(l=>l.id===op.list && l.status==='ACTIVE')?.items.find(i=>i.id===op.id);
     if(!row) return false;
     if(row.status!==op.status){
@@ -121,7 +130,7 @@ async function update(locale?:string){
     if(op){
       // A drink needs only identity, day and dose. Undo and shopping must
       // revalidate the confirmed record/list locally before submitting.
-      const prior=op.cmd==='drink'?undefined:await measure('preflight',load);
+      const prior=op.cmd==='drink'?undefined:await measure('preflight',()=>preflight(op,day,ctx.home));
       if(!current(s,ctx.revision))return;
       sent=true;
       acknowledged=await measure('mutation',()=>perform(s,op,prior,day));

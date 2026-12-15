@@ -87,7 +87,7 @@ internal class Bento(
         val retry=phase in listOf("waiting","ambiguous","retryable")
         val label=when(phase) {
             "executing"->t("Saving…","جارٍ الحفظ…")
-            "waiting"->t("Offline · Retry","اتصال · أعد")
+            "waiting"->t("Offline · Retry","أعد المحاولة")
             "terminal"->t("Not saved","لم يُحفظ")
             else->t("Retry","أعد المحاولة")
         }

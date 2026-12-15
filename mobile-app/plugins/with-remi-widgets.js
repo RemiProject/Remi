@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { withAndroidManifest, withDangerousMod, withMainApplication } = require('expo/config-plugins');
+const { withAndroidManifest, withAppBuildGradle, withDangerousMod, withMainApplication } = require('expo/config-plugins');
 const types = { Water:'الماء', Shopping:'التسوق', Kitchen:'المطبخ', Meals:'الوجبات', Nutrition:'التغذية' };
 const pkg = 'com.remi.widgets.';
 module.exports = function widgets(config) {
@@ -31,6 +31,11 @@ module.exports = function widgets(config) {
     }
     return c;
   });
+  if(config.android?.package==='com.remi.cookbook.v4.phasezero')withAppBuildGradle(config,c=>{
+    const runner="android.defaultConfig.testInstrumentationRunner = 'com.remi.widgets.test.WidgetReplay'";
+    if(!c.modResults.contents.includes(runner))c.modResults.contents+='\n'+runner+'\n';
+    return c;
+  });
   return withDangerousMod(config,['android',async c=>{
     const main=path.join(c.modRequest.platformProjectRoot,'app/src/main');
     function put(file,data){
@@ -39,6 +44,9 @@ module.exports = function widgets(config) {
       fs.writeFileSync(full,data);
     }
     const root=path.join(c.modRequest.projectRoot,'native-widgets');
+    if(c.android.package==='com.remi.cookbook.v4.phasezero'){
+      put('../androidTest/java/com/remi/widgets/test/WidgetReplay.kt',fs.readFileSync(path.join(root,'androidTest/WidgetReplay.kt')));
+    }
     for(const file of fs.readdirSync(root).filter(f=>f.endsWith('.kt')))
       put('java/com/remi/widgets/'+file,fs.readFileSync(path.join(root,file),'utf8').replaceAll('APP_NAMESPACE',c.android.package));
     for(const ar of [false,true]){

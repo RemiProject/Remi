@@ -84,6 +84,11 @@ object Tiles {
         val data = cipher.iv + cipher.doFinal(state.toString().toByteArray(Charsets.UTF_8))
         if (!store(c).edit().putString("state",Base64.encodeToString(data,Base64.NO_WRAP)).commit()) return false
         if(changed.isNotEmpty()) render(c,state,changed)
+        val was=old.optJSONObject("pending")
+        if(was!=null && !state.has("pending") && state.optString("result")=="confirmed" &&
+            was.optString("generation")==state.optString("generation")){
+            timing("confirmed",was.optLong("attempt",was.optLong("time")))
+        }
         return true
     }
     @Synchronized fun clear(c: Context) {
@@ -94,25 +99,53 @@ object Tiles {
     private const val JOB=23031
     private var running=false
     private var again=false
-    @Synchronized fun enqueue(c:Context) {
+    private var directAgain=false
+    @Synchronized fun enqueue(c:Context,direct:Boolean=false) {
         val scheduler=c.getSystemService(JobScheduler::class.java)
-        if(running){again=true;return}
+        if(running){
+            again=true
+            directAgain=directAgain || direct
+            return
+        }
+        // Scheduling the same ID again stops a running job. Reuse the pending
+        // delivery instead, including a system retry with backoff.
         if(scheduler.getPendingJob(JOB)!=null)return
-        val status=scheduler.schedule(JobInfo.Builder(JOB,ComponentName(c,WidgetJob::class.java))
-            .setOverrideDeadline(0).build())
-        if(status!=JobScheduler.RESULT_SUCCESS)interrupted(c)
+        fun submit(expedited:Boolean):Boolean {
+            val extras=android.os.PersistableBundle().apply{
+                putLong("scheduled",android.os.SystemClock.elapsedRealtime())
+            }
+            val builder=JobInfo.Builder(JOB,ComponentName(c,WidgetJob::class.java))
+                .setExtras(extras)
+                .setBackoffCriteria(10000L,JobInfo.BACKOFF_POLICY_EXPONENTIAL)
+            if(expedited && android.os.Build.VERSION.SDK_INT>=31)builder.setExpedited(true)
+            else builder.setOverrideDeadline(0)
+            return try {
+                scheduler.schedule(builder.build())==JobScheduler.RESULT_SUCCESS
+            }catch(_:IllegalStateException){false}
+        }
+        if(direct && android.os.Build.VERSION.SDK_INT>=31 && submit(true))return
+        if(!submit(false))interrupted(c)
     }
-    @Synchronized fun started(c:Context){
+    @Synchronized fun started(c:Context,params:JobParameters){
         running=true
         val op=read(c).optJSONObject("pending")
-        if(op!=null)timing("dispatch",op.optLong("attempt",op.optLong("time")))
+        if(op!=null){
+            timing("attempt_age",op.optLong("attempt",op.optLong("time")))
+            if(APP_NAMESPACE.BuildConfig.DEBUG){
+                val delay=android.os.SystemClock.elapsedRealtime()-params.extras.getLong("scheduled")
+                val expedited=android.os.Build.VERSION.SDK_INT>=31 && params.isExpeditedJob
+                android.util.Log.i("RemiWidgetTime",(if(expedited)"expedited" else "ordinary")+"="+delay)
+            }
+        }
     }
-    @Synchronized fun finished(c:Context,stopped:Boolean):Boolean {
+    @Synchronized fun finished(c:Context,stopped:Boolean) {
         running=false
         val more=again
+        val direct=directAgain
         again=false
+        directAgain=false
         if(stopped || !more)interrupted(c)
-        return more
+        if(more && !stopped)android.os.Handler(c.mainLooper).post { enqueue(c,direct) }
     }
     private fun interrupted(c:Context){
         val s=read(c)
@@ -182,13 +215,24 @@ object Tiles {
         val provider=AppWidgetManager.getInstance(c).getAppWidgetInfo(id)?.provider ?: return null
         return types.firstOrNull { provider==ComponentName(c,it) }?.simpleName
     }
+    private fun busy(c:Context,state:JSONObject) {
+        val ar=state.optString("locale")=="ar"
+        val label=if(ar)"انتظر اكتمال الحفظ ثم اضغط مجددًا" else "Wait for this save, then tap again"
+        android.widget.Toast.makeText(c,label,android.widget.Toast.LENGTH_SHORT).show()
+    }
     @Synchronized fun action(c:Context, uri:Uri) {
         val start=System.currentTimeMillis()
         val state=read(c)
         val widget=uri.getQueryParameter("w")?.toIntOrNull() ?: return
-        val type=kind(c,widget) ?:return
+        val type=kind(c,widget) ?:run {
+            if(APP_NAMESPACE.BuildConfig.DEBUG)android.util.Log.i("RemiWidgetTime","removed_instance=1")
+            return
+        }
         val token=state.optJSONObject("bindings")?.optString(type) ?:return
-        if(uri.scheme!="remi-v4" || uri.host!="widget-open" || uri.getQueryParameter("r")!=token || token.isBlank()) return
+        if(uri.scheme!="remi-v4" || uri.host!="widget-open" || uri.getQueryParameter("r")!=token || token.isBlank()){
+            if(APP_NAMESPACE.BuildConfig.DEBUG)android.util.Log.i("RemiWidgetTime","stale_binding=1")
+            return
+        }
         val slot=uri.getQueryParameter("i")?.toIntOrNull() ?: return
         val options=state.optJSONObject("options") ?:return
         if(!options.optBoolean("visible"))return
@@ -196,15 +240,20 @@ object Tiles {
         if(slot==-2){
             // Dedicated retry intent can never mint a new mutation.
             if(pending!=null){
-                if(operation(state,type)==null || pending.optString("phase")=="executing")return
+                if(operation(state,type)==null)return
+                if(pending.optString("phase")=="executing"){
+                    busy(c,state)
+                    // A job may have been lost to process death or a reboot.
+                    if(!running)enqueue(c,true)
+                    return
+                }
                 pending.put("phase","executing").put("attempt",start)
                 if(!save(c,state,state.getString("rev")))return
             }
         }else {
             if(slot !in 0..5)return
             if(pending!=null){
-                val ar=state.optString("locale")=="ar"
-                android.widget.Toast.makeText(c,if(ar)"أكمل الحفظ السابق أولاً" else "Finish the current save first",android.widget.Toast.LENGTH_SHORT).show()
+                busy(c,state)
                 return
             }
             if(!current(state)){render(c,state); enqueue(c);return}
@@ -222,7 +271,7 @@ object Tiles {
             if(!save(c,state,state.getString("rev")))return
         }
         timing("receive",start)
-        enqueue(c)
+        enqueue(c,true)
     }
 }
 

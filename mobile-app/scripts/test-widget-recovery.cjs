@@ -139,3 +139,72 @@ test('native renderer uses scoped operations and only updates changed bindings',
  assert.match(view,/optString\("id"\)==op.optString\("id"\)/);
  assert.match(native,/scheduler.getPendingJob\(JOB\)!=null/);
 });
+
+test('undo preflight reads only hydration and refuses to act in another account day',async()=>{
+ for(const day of ['today','yesterday']){
+   const {auth,api,state}=sandbox();
+   Object.assign(state(),{undo:'confirmed',pending:{cmd:'undo',id:'confirmed',day,time:1720000000000,amount:250,key:'undo'}});
+   const send=auth.authenticatedGraphql;
+   let removes=0;
+   auth.authenticatedGraphql=async(q,v)=>{
+     if(q.includes('WidgetRecord')){
+       assert.doesNotMatch(q,/mealPlans|kitchenAlerts|shoppingLists/);
+       return {hydrationRecords:[{id:'confirmed',amountMl:250}]};
+     }
+     if(q.includes('WidgetUndo')){removes++;return {removeHydration:true};}
+     return send(q,v);
+   };
+   await api.refreshWidgets();
+   assert.equal(removes,day==='today'?1:0);
+   assert.equal(state().result,day==='today'?'confirmed':'terminal');
+ }
+});
+test('shopping preflight rejects a conflicting foreground change and reconciles an already applied status',async()=>{
+ for(const status of ['NEEDED','PURCHASED']){
+   const {auth,api,state}=sandbox();
+   state().options.list='list';
+   Object.assign(state(),{pending:{cmd:'check',status:'PURCHASED',revision:'old',id:'item',list:'list',day:'today',key:'check'}});
+   const send=auth.authenticatedGraphql;
+   let writes=0;
+   auth.authenticatedGraphql=async(q,v)=>{
+     if(q.includes('WidgetList')){
+       assert.doesNotMatch(q,/hydrationRecords|mealPlans|nutrition/i);
+       return {shoppingLists:[{id:'list',status:'ACTIVE',items:[{id:'item',revision:'changed',status}]}]};
+     }
+     if(q.includes('WidgetShop'))writes++;
+     return send(q,v);
+   };
+   await api.refreshWidgets();
+   assert.equal(writes,0);
+   assert.equal(state().result,status==='NEEDED'?'terminal':'confirmed');
+ }
+});
+test('deliberate retry at day rollover cannot create yesterday’s pending drink',async()=>{
+ const {api,state,payloads}=sandbox();
+ state().pending.day='yesterday';
+ state().pending.phase='ambiguous';
+ await api.refreshWidgets();
+ assert.deepEqual(payloads,[]);
+ assert.equal(state().failure.key,'one');
+ assert.equal(state().pending,undefined);
+ assert.equal(state().result,'terminal');
+});
+test('privacy withdrawal invalidates pending writes before an offline identity read',async()=>{
+ const {api,state,auth}=sandbox();
+ state().cards={Water:{total:1000}};
+ auth.getIdentityContext=async()=>{throw Error('offline');};
+ await api.configure({...state().options,visible:false},'en');
+ assert.deepEqual(state(),{rev:'cleared'});
+});
+test('isolated action receiver keeps one operation and requests expedited execution only for a tap',()=>{
+ const native=fs.readFileSync('native-widgets/Tiles.kt','utf8');
+ assert.match(native,/direct && android.os.Build.VERSION.SDK_INT>=31 && submit\(true\)/);
+ assert.match(native,/if\(!submit\(false\)\)interrupted\(c\)/);
+ assert.match(native,/busy\(c,state\)/);
+ assert.match(native,/params.extras.getLong\("scheduled"\)/);
+ const probe=fs.readFileSync('native-widgets/androidTest/WidgetReplay.kt','utf8');
+ assert.match(probe,/FLAG_NO_CREATE/);
+ assert.match(probe,/existing.send\(\)[\s\S]*existing.send\(\)/);
+ assert.match(probe,/FLAG_DEBUGGABLE/);
+ assert.doesNotMatch(native,/qa-widget-replay|WidgetReplay/);
+});

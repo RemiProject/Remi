@@ -49,7 +49,7 @@ class WidgetJob:JobService(), HeadlessJsTaskEventListener {
     }
     override fun onStartJob(params:JobParameters):Boolean {
         began=System.currentTimeMillis()
-        Tiles.started(this)
+        Tiles.started(this,params)
         active=params
         val host=(application as ReactApplication).reactHost ?:run { Tiles.finished(this,true); active=null;return false }
         val ctx=host.currentReactContext
@@ -66,6 +66,9 @@ class WidgetJob:JobService(), HeadlessJsTaskEventListener {
         return true
     }
     override fun onStopJob(params:JobParameters):Boolean {
+        if(active?.jobId!=params.jobId)return false
+        if(APP_NAMESPACE.BuildConfig.DEBUG && android.os.Build.VERSION.SDK_INT>=31)
+            android.util.Log.i("RemiWidgetTime","stop_reason="+params.stopReason)
         tasks?.removeTaskEventListener(this)
         active=null
         Tiles.finished(this,true)
@@ -75,10 +78,9 @@ class WidgetJob:JobService(), HeadlessJsTaskEventListener {
     override fun onHeadlessJsTaskFinish(taskId:Int) {
         if(taskId==this.taskId) {
             tasks?.removeTaskEventListener(this)
-            val more=Tiles.finished(this,false)
+            Tiles.finished(this,false)
             active?.let { jobFinished(it,false) }
             active=null
-            if(more)android.os.Handler(mainLooper).post { Tiles.enqueue(this) }
         }
     }
 }
