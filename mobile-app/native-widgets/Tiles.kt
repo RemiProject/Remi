@@ -1,18 +1,14 @@
 package com.remi.widgets
 
-import APP_NAMESPACE.R
 import android.app.*
 import android.app.job.*
 import android.appwidget.*
 import android.content.*
-import android.graphics.*
 import android.net.Uri
 import android.os.Bundle
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
-import android.view.View
-import android.widget.RemoteViews
 import org.json.JSONObject
 import java.security.KeyStore
 import java.text.SimpleDateFormat
@@ -27,7 +23,6 @@ private fun nonce() = UUID.randomUUID().toString()
 // the render nonce, making older intents and outstanding responses inert.
 object Tiles {
     private val types = listOf(Water::class.java, Shopping::class.java, Kitchen::class.java, Meals::class.java, Nutrition::class.java)
-    private val buttons = intArrayOf(R.id.widget_button0,R.id.widget_button1,R.id.widget_button2,R.id.widget_button3)
     private fun store(c: Context) = c.getSharedPreferences(ALIAS, Context.MODE_PRIVATE)
     private fun key(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
