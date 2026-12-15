@@ -13,6 +13,7 @@ import { newFoodLog, submitFoodLog, type FoodLogInput } from '@/services/food-lo
 import { operationKey } from '@/services/kitchen-api';
 import { matchReceiptItems, receiveReceipt } from '@/services/receipt-api';
 import { useRemyTheme } from '@/theme/provider';
+import { barcodeAmountValid, barcodeReviewBlocker, barcodeReviewMessages } from '@/domain/barcode-review';
 import { radii, spacing } from '@/theme/tokens';
 import { IntakeShell, intakeError } from './intake-shell';
 import { StudioPanel } from '@/components/add-studio/add-studio-ui';
@@ -66,7 +67,7 @@ function ScanBody() {
     catch (failure) { setError(intakeError(failure, language)); }
     finally { setBusy(false); }
   };
-  const valid = /^\d+(?:\.\d{1,3})?$/.test(amount.trim()) && Number(amount) > 0;
+  const valid = barcodeAmountValid(amount);
 
   if (phase.name === 'done') return <StudioPanel tone="mint">
     <AppText variant="heading" accessibilityLiveRegion="polite">{phase.text}</AppText>
@@ -99,6 +100,9 @@ function ScanBody() {
       return c(`Logged ${amount} ${unitWord(logUnit)} of ${product.name}.`, `سُجّل ${amount} ${unitWord(logUnit)} من ${product.nameAr ?? product.name}.`);
     });
     const unit = forLog ? logUnit : kitchenUnit;
+    const review = barcodeReviewMessages[ar ? 'ar' : 'en'];
+    const blocker = barcodeReviewBlocker({ foodChosen: !!food, amount });
+    // Identity, then the match, amount and actions, then the long label: the confirm button is never pushed below the fold by nutrition rows.
     return <>
       <Card style={{ gap: spacing.sm }}>
         <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -109,13 +113,7 @@ function ScanBody() {
           </View>
         </View>
         <AppText variant="caption" muted>{[product.brand, product.packageSize && product.packageUnit ? `${Number(product.packageSize)} ${unitWord(product.packageUnit)}` : null, product.barcode].filter(Boolean).join(' · ')}</AppText>
-        {label ? <View accessibilityLabel={c('Nutrition label', 'الملصق الغذائي')} style={{ gap: 0 }}>
-          <AppText variant="label" style={{ marginTop: spacing.sm }}>{c('Label', 'الملصق')} · {per}</AppText>
-          {rows.filter(([, value]) => value !== null).map(([name, value, suffix], index) => <View key={name} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 36, alignItems: 'center', borderTopWidth: index ? 1 : 0, borderColor: colors.divider }}>
-            <AppText>{name}</AppText><AppText variant="label" style={{ fontVariant: ['tabular-nums'] }}>{Math.round(value! * 10) / 10} {suffix}</AppText>
-          </View>)}
-          {label.source && <AppText variant="caption" muted>{c(`Label values from ${label.source}.`, `قيم الملصق من ${label.source}.`)}</AppText>}
-        </View> : <AppText muted>{c("This product's label isn't on file. Nutrition comes from the food it's matched to.", 'ملصق هذا المنتج غير متوفر. تأتي القيم الغذائية من الطعام المطابق له.')}</AppText>}
+        {!food && <AppText variant="label" accessibilityLiveRegion="polite">{review.packageFound}</AppText>}
       </Card>
       <Card style={{ gap: spacing.sm }}>
         <AppText variant="label">{c('In Remi this is', 'في ريمي هذا')}</AppText>
@@ -125,17 +123,28 @@ function ScanBody() {
           <Button label={c('Find', 'بحث')} variant="secondary" disabled={!searchText.trim() || busy} onPress={() => { void search(); }} /></View>
         {product.match.confidence === 'MEDIUM' && food?.foodId === product.match.food?.foodId && <AppText variant="caption" muted>{c('Check this match before adding.', 'تحقّق من المطابقة قبل الإضافة.')}</AppText>}
         <View style={[uiStyles.row, { alignItems: 'flex-end', gap: 8 }]}>
-          <Button label="−" variant="secondary" disabled={busy || !valid} onPress={() => setAmount(String(Math.max(0, Math.round((Number(amount) - 1) * 1000) / 1000)))} />
+          <Button label="−" accessibilityLabel={c('Decrease amount', 'إنقاص الكمية')} variant="secondary" disabled={busy || !valid} onPress={() => setAmount(String(Math.max(0, Math.round((Number(amount) - 1) * 1000) / 1000)))} />
           <View style={{ flex: 1 }}><FormField label={forLog ? c(`How much did you have (${unitWord(unit)})`, `كم تناولت (${unitWord(unit)})`) : c(`Amount to add (${unitWord(unit)})`, `الكمية المضافة (${unitWord(unit)})`)} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" /></View>
-          <Button label="+" variant="secondary" disabled={busy} onPress={() => setAmount(String(Math.round(((valid ? Number(amount) : 0) + 1) * 1000) / 1000))} />
+          <Button label="+" accessibilityLabel={c('Increase amount', 'زيادة الكمية')} variant="secondary" disabled={busy} onPress={() => setAmount(String(Math.round(((valid ? Number(amount) : 0) + 1) * 1000) / 1000))} />
         </View>
         {error !== '' && <AppText accessibilityRole="alert">{error}</AppText>}
+        {blocker && !busy && <AppText variant="caption" muted accessibilityLiveRegion="polite">{review[blocker]}</AppText>}
         <View style={uiStyles.wrap}>
-          <Button label={busy ? c('Saving…', 'جارٍ الحفظ…') : forLog ? c('Log as eaten', 'سجّل كمأكول') : c('Add to kitchen', 'أضف إلى المطبخ')} disabled={busy || !food || !valid} onPress={() => { void (forLog ? log() : addToKitchen()); }} />
-          <Button label={forLog ? c('Add to kitchen instead', 'أضف إلى المطبخ بدلًا') : c('Log as eaten', 'سجّل كمأكول')} variant="secondary" disabled={busy || !food || !valid}
+          <Button label={busy ? c('Saving…', 'جارٍ الحفظ…') : forLog ? c('Log as eaten', 'سجّل كمأكول') : c('Add to kitchen', 'أضف إلى المطبخ')} disabled={busy || blocker !== null} onPress={() => { void (forLog ? log() : addToKitchen()); }} />
+          {/* Only switches what the primary action does, so it never waits for a match or amount. */}
+          <Button label={forLog ? c('Add to kitchen instead', 'أضف إلى المطبخ بدلًا') : c('Log as eaten', 'سجّل كمأكول')} variant="secondary" disabled={busy}
             onPress={() => { if (forLog) { setAmount(product.packageSize ?? '1'); router.setParams({ for: 'kitchen' }); } else { setAmount(String(label?.servingG ?? 100)); router.setParams({ for: 'log' }); } }} />
         </View>
         <Button label={c('Scan another', 'مسح منتج آخر')} variant="text" onPress={again} />
+      </Card>
+      <Card style={{ gap: spacing.sm }}>
+        {label ? <View accessibilityLabel={c('Nutrition label', 'الملصق الغذائي')} style={{ gap: 0 }}>
+          <AppText variant="label" style={{ marginTop: spacing.sm }}>{c('Label', 'الملصق')} · {per}</AppText>
+          {rows.filter(([, value]) => value !== null).map(([name, value, suffix], index) => <View key={name} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 36, alignItems: 'center', borderTopWidth: index ? 1 : 0, borderColor: colors.divider }}>
+            <AppText>{name}</AppText><AppText variant="label" style={{ fontVariant: ['tabular-nums'] }}>{Math.round(value! * 10) / 10} {suffix}</AppText>
+          </View>)}
+          {label.source && <AppText variant="caption" muted>{c(`Label values from ${label.source}.`, `قيم الملصق من ${label.source}.`)}</AppText>}
+        </View> : <AppText muted>{c("This product's label isn't on file. Nutrition comes from the food it's matched to.", 'ملصق هذا المنتج غير متوفر. تأتي القيم الغذائية من الطعام المطابق له.')}</AppText>}
       </Card>
     </>;
   }
