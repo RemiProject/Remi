@@ -278,3 +278,12 @@ test('a lost deletion response checks the session before offering another destru
     assert.equal(await store.deleteAccount({ challenge: 'test-challenge', idToken: 'test-id-token' }), 'deleteGoogleRestart', code);
   }
 });
+
+test('a Google proof for a different linked account says so instead of blaming an email or password', async () => {
+  const { AuthStore } = require('../src/repositories/auth-store.ts');
+  const messages = require('../src/i18n/auth.ts').authMessages;
+  const refused = () => new AuthStore(() => ({ deleteAccount: async () => { throw new BackendError('x', 401, ['INVALID_CREDENTIALS']); }, me: async () => user }));
+  assert.equal(await refused().deleteAccount({ challenge: 'test-challenge', idToken: 'test-id-token' }), 'deleteGoogleWrongAccount');
+  assert.equal(await refused().deleteAccount({ password: 'test-password' }), 'credentials');
+  for (const language of ['en', 'ar']) assert.ok(messages[language].deleteGoogleWrongAccount);
+});

@@ -71,7 +71,9 @@ export class AuthStore {
     this.publish({ busy: true, error: null });
     try { await this.service().deleteAccount(proof); this.publish({ user: null, ready: true }); return null; }
     catch (error) {
-      const key = deletionErrorKey(error);
+      let key = deletionErrorKey(error);
+      // With Google proof, INVALID_CREDENTIALS means the chosen Google account is not the one linked here.
+      if (key === 'credentials' && 'challenge' in proof) key = 'deleteGoogleWrongAccount';
       // A lost response can hide a completed deletion. Check the session before offering another destructive confirmation.
       if (key === 'connectionError' || key === 'serverError') {
         try { await this.service().me(); }
