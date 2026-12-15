@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { AppState, PermissionsAndroid, Platform, Pressable, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { AppText } from '@/components/ui/core';
+import { AppText, Button } from '@/components/ui/core';
 import { useLanguage } from '@/providers/language-provider';
 import { feedback } from '@/services/feedback';
 import { speech, speechLocale } from '@/services/speech';
@@ -10,6 +10,9 @@ import { useRemyTheme } from '@/theme/provider';
 import { palette, spacing } from '@/theme/tokens';
 
 let nextSession = 0;
+/** Locales this phone could not recognize during this app session (no language pack, or no on-device recognizer).
+ * Remembered so the next visit leads with typing instead of a microphone that fails the same way again. */
+const unavailableLocales = new Set<string>();
 
 type State = 'asking' | 'idle' | 'listening' | 'finishing' | 'denied' | 'failed';
 
@@ -39,6 +42,7 @@ export function VoiceInput({ prompt, example, disabled, onResult }: { prompt: st
       active.current = null;
       const text = event.text.trim();
       setReason(event.reason ?? '');
+      if (event.reason === 'language') unavailableLocales.add(locale.current);
       if (event.reason === 'cancelled') { setState('idle'); return; }
       if (event.reason === 'denied') { setState('denied'); return; }
       setState(text && event.reason === 'ok' ? 'idle' : 'failed');
@@ -74,7 +78,8 @@ export function VoiceInput({ prompt, example, disabled, onResult }: { prompt: st
       if (android) await engine.start(locale.current, id);
       else await engine.start(locale.current);
     } catch {
-      if (active.current?.id === id) { active.current = null; setState('failed'); }
+      // start() rejects when the phone offers no on-device recognizer for this locale; retrying cannot fix that.
+      if (active.current?.id === id) { active.current = null; unavailableLocales.add(locale.current); setReason('unavailable'); setState('failed'); }
     }
   };
   const stop = async () => {
@@ -100,6 +105,8 @@ export function VoiceInput({ prompt, example, disabled, onResult }: { prompt: st
     ? (ar ? 'النص غير مكتمل. راجعه وصحّحه قبل المتابعة.' : 'Partial result. Check and correct the text before continuing.')
     : reason === 'language'
       ? (ar ? 'نزّل لغة التعرّف على الكلام على الجهاز أو اكتب يدويًا.' : 'Download the on-device speech language or type instead.')
+      : reason === 'unavailable'
+        ? (ar ? 'لم يبدأ التعرّف على الكلام على هذا الهاتف. اكتب يدويًا أو حاول مجددًا.' : "Speech recognition didn't start on this phone. Type instead, or try again.")
       : reason === 'network'
         ? (ar ? 'تعذّر الاتصال. حاول مجددًا أو اكتب يدويًا.' : 'Connection failed. Retry or type instead.')
         : (ar ? 'تعذّر التعرّف على الكلام. حاول مجددًا أو اكتب يدويًا.' : 'Could not recognize speech. Retry or type instead.');
@@ -107,6 +114,17 @@ export function VoiceInput({ prompt, example, disabled, onResult }: { prompt: st
   // White on pink while listening; otherwise the theme's text-on-primary (dark text on lemon in dark mode).
   const ink = listening ? '#FFFFFF' : colors.onPrimary;
   const label = listening ? (ar ? 'إنهاء التحدث' : 'Done talking') : state === 'finishing' ? (ar ? 'جارٍ الفهم…' : 'Understanding…') : prompt;
+  // Once this locale is known to be missing, typing leads and speech stays one small tap away.
+  if (state !== 'listening' && state !== 'finishing' && state !== 'asking' && unavailableLocales.has(locale.current)) {
+    const arabicSpeech = locale.current.startsWith('ar');
+    return <View style={{ gap: spacing.xs }}>
+      <AppText variant="caption" muted accessibilityLiveRegion="polite">{arabicSpeech
+        ? (ar ? 'التعرّف على الكلام بالعربية غير متاح على هذا الهاتف الآن. اكتب بدلًا من ذلك، أو نزّل اللغة من إعدادات الهاتف.' : "Arabic speech isn't available on this phone right now. Type instead, or download it in the phone's settings.")
+        : (ar ? 'التعرّف على الكلام بالإنجليزية غير متاح على هذا الهاتف الآن. اكتب بدلًا من ذلك.' : "Speech isn't available on this phone right now. Type instead.")}</AppText>
+      <Button variant="text" label={ar ? 'جرّب التحدث مجددًا' : 'Try speech again'} disabled={disabled}
+        onPress={() => { unavailableLocales.delete(locale.current); void start(); }} />
+    </View>;
+  }
   return <View style={{ gap: spacing.sm }}>
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: waiting, disabled: disabled || waiting }}
       disabled={disabled || waiting} onPress={() => { void (listening ? stop() : start()); }}

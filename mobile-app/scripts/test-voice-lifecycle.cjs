@@ -10,12 +10,12 @@ const code = ts.transpileModule(source, { compilerOptions: {
   jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
 } }).outputText;
 
-function mount(permission = async () => 'granted') {
+function mount(permission = async () => 'granted', { startFails = false } = {}) {
   const hooks = [], starts = [], stops = [], cancels = [], drafts = [];
   let index, cleanup, emit;
   const speech = {
     addListener(name, cb) { emit = cb; return { remove() {} }; },
-    async start(locale, id) { starts.push(id); },
+    async start(locale, id) { starts.push(id); if (startFails) throw new Error('no on-device recognizer'); },
     async stop(id) { stops.push(id); },
     async cancel(id) { cancels.push(id); },
   };
@@ -48,7 +48,7 @@ function mount(permission = async () => 'granted') {
     index = 0;
     return component.VoiceInput({ onResult: text => drafts.push(text) }).children;
   };
-  return { starts, stops, cancels, drafts, close: () => cleanup(), press: () => render()[0].onPress(),
+  return { starts, stops, cancels, drafts, render, close: () => cleanup(), press: () => render()[0].onPress(),
     alert: () => render().find(child => child?.accessibilityRole === 'alert')?.children,
     send: (id, text, reason, isFinal = true) => emit({ id, text, reason, isFinal }) };
 }
@@ -92,4 +92,27 @@ test('empty network failures preserve the draft and incomplete speech requires c
   h.send(h.starts[1], 'partial', 'timeout');
   assert.match(h.alert(), /Partial result/);
   assert.deepEqual(h.drafts, ['partial']);
+});
+
+test('a missing speech language is remembered: typing leads and speech stays one tap away', async () => {
+  const h = mount();
+  h.press(); await flush();
+  h.send(h.starts[0], '', 'language');
+  const [note, retry] = h.render();
+  assert.match(note.children, /isn't available on this phone/);
+  assert.equal(retry.label, 'Try speech again');
+  assert.equal(retry.variant, 'text', 'the retry is a small text action, not the large microphone');
+  assert.deepEqual(h.drafts, [], 'nothing is invented as a draft');
+  retry.onPress(); await flush();
+  assert.equal(h.starts.length, 2, 'retrying is still possible');
+  assert.equal(typeof h.render()[0].onPress, 'function', 'the microphone returns while a retry is running');
+});
+
+test('a phone whose recognizer cannot start says so instead of asking for endless retries', async () => {
+  const h = mount(undefined, { startFails: true });
+  h.press(); await flush();
+  const [note, retry] = h.render();
+  assert.match(note.children, /Type instead/);
+  assert.equal(retry.label, 'Try speech again');
+  assert.deepEqual(h.drafts, []);
 });
