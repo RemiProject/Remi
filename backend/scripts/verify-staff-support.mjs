@@ -173,6 +173,12 @@ try {
   await api(route,a,403);
   await admin.query('UPDATE "AdminStaff" SET status=$1,"suspendedAt"=now() WHERE "userId"=$2',['SUSPENDED',second.id]);
   await api(route,b,401);
+  await admin.query('UPDATE "AdminStaff" SET status=$1,"suspendedAt"=NULL WHERE "userId"=$2',['ACTIVE',second.id]);
+  await api(route,b,401);
+  const resumed = await login(second);
+  await admin.query('UPDATE "AdminStaff" SET "mfaRequired"=true WHERE "userId"=$1',[second.id]);
+  await admin.query('UPDATE "AdminStaff" SET "mfaRequired"=false WHERE "userId"=$1',[second.id]);
+  await api(route,resumed,401);
   await api('auth/logout',m,204,{},'POST');
   await api(route,m,401);
   await assert.rejects(graphql('mutation{deleteAccount(input:{password:"bad"})}',{},owner.token),/INVALID_PASSWORD/);
