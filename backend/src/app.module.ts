@@ -49,7 +49,7 @@ import { TenancyModule } from './platform/tenancy/tenancy.module.js';
       useFactory: (c: AppConfigService) => ({
         pinoHttp: {
           level: c.env.LOG_LEVEL,
-          redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-admin-csrf"]', 'res.headers["set-cookie"]'],
+          redact: ['req.body', 'req.query', 'req.url', 'req.headers.authorization', 'req.headers.cookie', 'req.headers["x-admin-csrf"]', 'res.headers["set-cookie"]'],
           autoLogging: { ignore: (req: any) => req.url?.startsWith('/health') },
         },
       }),

@@ -19,12 +19,15 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     await this.$connect();
 
     if (this.config.env.NODE_ENV === 'production') {
-      const [role] = await this.$queryRaw<Array<{ name: string; superuser: boolean; bypassRls: boolean }>>`
-        SELECT current_user AS name, r.rolsuper AS superuser, r.rolbypassrls AS "bypassRls"
-        FROM pg_roles r WHERE r.rolname = current_user`;
-      if (role.superuser || role.bypassRls) {
+      const [role] = await this.$queryRaw<Array<{ name: string; superuser: boolean; bypassRls: boolean; privileged: boolean }>>`
+        SELECT current_user AS name, r.rolsuper AS superuser, r.rolbypassrls AS "bypassRls",
+          (login.rolsuper OR login.rolbypassrls OR login.rolcreaterole OR login.rolcreatedb OR login.rolreplication
+           OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication
+           OR EXISTS (SELECT FROM pg_tables WHERE schemaname='public' AND tableowner IN (current_user,session_user))) AS privileged
+        FROM pg_roles r JOIN pg_roles login ON login.rolname=session_user WHERE r.rolname = current_user`;
+      if (role.superuser || role.bypassRls || role.privileged) {
         await this.$disconnect();
-        throw new Error(`Unsafe PostgreSQL runtime role "${role.name}": production DATABASE_URL must not use a superuser or BYPASSRLS role.`);
+        throw new Error(`Unsafe PostgreSQL runtime role "${role.name}": production DATABASE_URL must not use an owner or privileged login or role.`);
       }
     }
   }

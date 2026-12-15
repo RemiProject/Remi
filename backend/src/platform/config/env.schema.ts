@@ -3,6 +3,14 @@ import { z } from 'zod';
 const bool = z.enum(['true', 'false']).transform((v) => v === 'true');
 const optionalString = z.string().optional().transform((v) => (v === '' ? undefined : v));
 
+function secureUrl(value: string, originOnly = false): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password && !url.hash &&
+      !url.search && !url.hostname.includes('*') && (!originOnly || value === url.origin);
+  } catch { return false; }
+}
+
 export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -92,6 +100,22 @@ export const envSchema = z
     THROTTLE_UPLOAD_LIMIT: z.coerce.number().int().positive().default(20),
   })
   .refine((e) => !e.SMTP_HOST || !!e.MAIL_FROM, { message: 'MAIL_FROM is required when SMTP_HOST is set', path: ['MAIL_FROM'] })
+  .superRefine((e, ctx) => {
+    if (e.NODE_ENV !== 'production') return;
+    const reject = (key: string, message: string) => ctx.addIssue({ code: 'custom', path: [key], message });
+    for (const key of ['APP_BASE_URL','WEB_BASE_URL','S3_PUBLIC_ENDPOINT','S3_ENDPOINT','EMBEDDING_API_URL','FCM_TOKEN_URI'] as const) {
+      const value = e[key];
+      if (value && !secureUrl(value)) reject(key, 'Use an HTTPS URL without credentials or query parameters');
+    }
+    if (!e.CORS_ORIGINS.split(',').every(value => secureUrl(value.trim(), true))) {
+      reject('CORS_ORIGINS', 'List explicit HTTPS origins');
+    }
+    if (e.JWT_ACCESS_SECRET === e.JWT_REFRESH_SECRET) reject('JWT_REFRESH_SECRET', 'Use distinct signing secrets');
+    if (!e.EMAIL_VERIFICATION_REQUIRED) reject('EMAIL_VERIFICATION_REQUIRED', 'Require verified email');
+    if (e.ADMIN_DATABASE_URL && [e.DATABASE_URL, e.DATABASE_URL_MIGRATOR].includes(e.ADMIN_DATABASE_URL)) {
+      reject('ADMIN_DATABASE_URL', 'Use separate staff credentials');
+    }
+  })
   .refine((e) => e.NODE_ENV !== 'production' || !!e.EMAIL_VERIFICATION_CODE_SECRET, {
     message: 'Email verification code secret is required in production', path: ['EMAIL_VERIFICATION_CODE_SECRET'],
   })
