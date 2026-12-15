@@ -15,7 +15,7 @@ export interface CurrentUser {
 }
 interface Session { accessToken: string; refreshToken: string; expiresAt: number }
 export interface AuthStorage {
-  invalidateWidgets?(): void;
+  invalidateWidgets?(reason?:'signedOut'|'disabled'|'expired'): void;
   refreshWidgets?(): void;
   revocations?: ReturnType<typeof import('./revocation-journal').revocationJournal>;
   read(): Promise<string | null>;
@@ -74,8 +74,8 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
     queue = result.catch(() => undefined);
     return result;
   }
-  async function clear({ rotation = false }: { rotation?: boolean } = {}) {
-    if (!rotation) { identityRevision++; cachedUser = null; storage.invalidateWidgets?.(); }
+  async function clear({ rotation = false, expired = false }: { rotation?: boolean; expired?:boolean } = {}) {
+    if (!rotation) { identityRevision++; cachedUser = null; storage.invalidateWidgets?.(expired?'expired':'signedOut'); }
     session = null;
     loaded = true;
     try { await storage.clear(); }
@@ -129,7 +129,7 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
     // Request start is conservative: network time does not extend server token lifetime.
     const next = { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken,
       expiresAt: requestedAt + tokens.expiresInSeconds * 1000 };
-    if (!rotation) { cachedUser = null; storage.invalidateWidgets?.(); }
+    if (!rotation) { cachedUser = null; storage.invalidateWidgets?.('disabled'); }
     try { await storage.write(JSON.stringify({ version: 1, backendUrl, session: next, user: cachedUser })); }
     catch {
       await clear();
@@ -155,7 +155,7 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
     } catch (error) {
       // Rotation's temporary clear preserves identity only if replacement succeeds.
       // Invalid tokens/save failures may already have incremented through clear().
-      if (identityRevision === previousRevision) { identityRevision++; storage.invalidateWidgets?.(); }
+      if (identityRevision === previousRevision) { identityRevision++; storage.invalidateWidgets?.('expired'); }
       throw error;
     }
   }
@@ -204,7 +204,7 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
       // This also handles late 401 responses arriving after that refresh finished.
       if (current !== initial.current) return current;
       if (initial.refreshed) {
-        await clear();
+        await clear({expired:true});
         throw signedOut();
       }
       await refreshForRequest();
@@ -214,7 +214,7 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
     catch (error) {
       if (!unauthenticated(error)) throw error;
       await serial(async () => {
-        if (initial.revision === identityRevision && session === retrySession) await clear();
+        if (initial.revision === identityRevision && session === retrySession) await clear({expired:true});
       });
       throw signedOut();
     }
@@ -322,7 +322,7 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
           try {
             return await remember((await client.graphql<{ me: CurrentUser }>(authOperations.me, {}, requireSession())).me);
           } catch (retryError) {
-            if (unauthenticated(retryError)) await clear();
+            if (unauthenticated(retryError)) await clear({expired:true});
             throw retryError;
           }
         }

@@ -9,7 +9,7 @@ import { buildCards, localDay, type Kind,type Cards, type Data, type Options, ty
 
 export type Operation=Row & {key:string; time:number; day:string; type?:Kind; widget?:number; generation?:string; owner?:string; home?:string; phase?:'executing'|'waiting'|'retryable'|'ambiguous'|'terminal'};
 export type State={version:1;generation:string; rev:string; owner?:string; home?:string; zone?:string; day?:string; at?:number;
-  options?:Options; locale?:string; cards?:Cards; undo?:string; checked?:string; bindings?:Partial<Record<Kind,string>>; pending?:Operation; failure?:Operation; result?:'confirmed'|'terminal'; offline?:boolean; noHome?:boolean; error?:boolean};
+  access?:string; alternate?:Cards; options?:Options; locale?:string; cards?:Cards; undo?:string; checked?:string; bindings?:Partial<Record<Kind,string>>; pending?:Operation; failure?:Operation; result?:'confirmed'|'terminal'; offline?:boolean; noHome?:boolean; error?:boolean};
 export function snapshot():State {return JSON.parse(tiles?.read()??'{"version":1,"rev":"empty","generation":"none"}');}
 const query=`query WidgetData($day:String!,$home:String!,$nutrition:Boolean!){
   hydrationPreference{targetMl}
@@ -24,7 +24,7 @@ type Identity={me:{id:string;timezone:string};myHouseholds:{household:{id:string
 async function context(){
   const auth=getAuth();
   const identity=await auth.getIdentityContext();
-  const {me,myHouseholds}=await auth.authenticatedGraphql<Identity>('{me{id timezone} myHouseholds{household{id}}}');
+  const {me,myHouseholds}=await measure('identity_network',()=>auth.authenticatedGraphql<Identity>('{me{id timezone} myHouseholds{household{id}}}'));
   const saved=await AsyncStorage.getItem(activeHouseholdKey(identity.backendUrl,me.id));
   const home=saved??(myHouseholds.length===1?myHouseholds[0].household.id:null);
   if(!home || me.id!==identity.userId || !myHouseholds.some(h=>h.household.id===home)) return null;
@@ -36,17 +36,29 @@ function current(s:State,revision:number) {
 function commit(s:State) {
   return tiles?.save(JSON.stringify(s),s.rev);
 }
+function reset(reason:'disabled'|'noHome'|'expired'|'unavailable'){
+  if(tiles?.reset)tiles.reset(reason);
+  else tiles?.clear();
+}
 export async function configure(options:Options,locale:string) {
   if(!tiles) return;
   const before=snapshot();
+  const old=before.options;
+  if(tiles.appearance && options.visible && old?.visible && old.amount===options.amount &&
+    old.detail===options.detail && old.nutrition===options.nutrition && old.list===options.list &&
+    options.appearance){
+    tiles.appearance(options.appearance);
+    return;
+  }
   if(before.pending && options.visible && !(before.options?.detail && !options.detail || before.options?.nutrition && !options.nutrition)) throw Error('pending');
   // Consent withdrawal must also work offline, before any network read.
-  if(!options.visible){ tiles.clear(); return; }
+  if(!options.visible){ reset('disabled'); return; }
   if(before.options && (before.options.detail&&!options.detail || before.options.nutrition&&!options.nutrition)){
-    if(!commit({...before,options,cards:undefined,at:undefined,pending:undefined,failure:undefined,generation:tiles.generation()})) tiles.clear();
+    if(!commit({...before,options,cards:undefined,alternate:undefined,at:undefined,pending:undefined,failure:undefined,generation:tiles.generation()})) tiles.clear();
   }
   const s=snapshot();
   const ctx=await context();
+  if(!ctx && snapshot().rev===s.rev)reset('noHome');
   if(!ctx || !current(s,ctx.revision)) throw Error('scope');
   const unchanged=s.home===ctx.home && s.owner===ctx.owner;
   const reuse=unchanged && s.options?.list===options.list && s.options?.amount===options.amount;
@@ -102,7 +114,7 @@ function authorized(s:State,op:Operation){
 async function update(locale?:string){
   if(!tiles) return;
   const s=snapshot();
-  if(!s.options?.visible && !locale)return;
+  if(!s.options?.visible)return;
   const op=s.pending;
   let sent=false;
   let acknowledged=false;
@@ -110,12 +122,11 @@ async function update(locale?:string){
     const ctx=await measure('auth',context);
     if(snapshot().rev!==s.rev)return;
     if(!ctx){
-      tiles.clear();
-      commit({...snapshot(),locale,noHome:true});
+      reset('noHome');
       return;
     }
     if(s.owner && (ctx.owner!==s.owner || ctx.home!==s.home) || op && !authorized(s,op)){
-      tiles.clear();
+      reset('disabled');
       return;
     }
     if(!current(s,ctx.revision))return;
@@ -142,7 +153,11 @@ async function update(locale?:string){
     if(!current(s,ctx.revision))return;
     const lists=data.shoppingLists.filter(l=>l.status==='ACTIVE');
     if(!s.options.list && lists.length===1)s.options.list=lists[0].id;
+    const projectionStart=Date.now();
     s.cards=buildCards(data,s.options,day,s.locale,s.undo,s.checked);
+    // Only localized, consent-filtered projections are cached, never the raw response.
+    s.alternate=buildCards(data,s.options,day,s.locale==='ar'?'en':'ar',s.undo,s.checked);
+    tiles.duration?.('projection',Date.now()-projectionStart);
     s.at=Date.now();s.day=day;
     delete s.pending;delete s.error;delete s.offline;
     if(op)s.result=acknowledged?'confirmed':'terminal';
@@ -153,7 +168,7 @@ async function update(locale?:string){
     const codes=problem?.codes??[];
     if((e as {code?:string})?.code==='NO_SESSION' || problem?.status===401 || problem?.status===403 ||
       codes.some(k=>/UNAUTH|FORBIDDEN|MEMBERSHIP|ACCESS_DENIED|SESSION|HOUSEHOLD_NOT_FOUND/.test(k))){
-      tiles.clear();
+      reset(problem?.status===403 || codes.some(k=>/FORBIDDEN|MEMBERSHIP|ACCESS_DENIED|HOUSEHOLD_NOT_FOUND/.test(k))?'noHome':'expired');
       return;
     }
     const offline=connectivity.isOffline();
@@ -176,6 +191,9 @@ async function update(locale?:string){
 let active:Promise<void>|undefined;
 let requested=false;
 let language:string|undefined;
+export function widgetStarted(dispatched:number){
+  tiles?.duration?.('js_start',Date.now()-dispatched);
+}
 export function refreshWidgets(locale?:string){
   if(locale==='ar'||locale==='en')language=locale;
   requested=true;
@@ -193,6 +211,8 @@ export function refreshWidgets(locale?:string){
 }
 export async function openWidget(r:string,w:number,i:number){
   const kind=tiles?.kind(w), s=snapshot();
+  if(kind && r && s.bindings?.[kind]===r && i===-1 && (s.noHome || s.access==='noHome'))
+    return {pathname:'/feature',params:{feature:'household'}} as const;
   if(!kind || !r || s.bindings?.[kind]!==r || !s.options?.visible || !s.cards || !s.at || Date.now()-s.at>3600000) return;
   const valid=(revision:number)=>{const now=snapshot();return now.generation===s.generation && now.bindings?.[kind]===r && getAuth().getIdentityRevision()===revision;};
   const ctx=await context();

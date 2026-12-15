@@ -20,8 +20,11 @@ class WidgetModule(private val c:ReactApplicationContext):ReactContextBaseJavaMo
         val mgr=android.appwidget.AppWidgetManager.getInstance(c)
         return mgr.isRequestPinAppWidgetSupported && mgr.requestPinAppWidget(android.content.ComponentName(c,type),null,null)
     }
+    @ReactMethod(isBlockingSynchronousMethod=true) fun reset(reason:String):Boolean { Tiles.clear(c,reason);return true }
+    @ReactMethod fun present(language:String,theme:String,signedIn:Boolean)=Tiles.present(c,language,theme,signedIn)
+    @ReactMethod(isBlockingSynchronousMethod=true) fun appearance(value:String):Boolean { Tiles.appearance(c,value);return true }
     @ReactMethod fun duration(stage:String,ms:Double){
-        if(APP_NAMESPACE.BuildConfig.DEBUG && stage in listOf("auth","preflight","mutation","refresh"))
+        if(APP_NAMESPACE.BuildConfig.DEBUG && stage in listOf("auth","preflight","mutation","refresh","js_start","identity_network","projection"))
             android.util.Log.i("RemiWidgetTime",stage+"="+ms.toLong())
     }
     @ReactMethod(isBlockingSynchronousMethod=true) fun read():String=Tiles.read(c).toString()
@@ -35,17 +38,36 @@ class WidgetModule(private val c:ReactApplicationContext):ReactContextBaseJavaMo
 // foreground application. It never reads or duplicates session credentials.
 class WidgetJob:JobService(), HeadlessJsTaskEventListener {
     private var active:JobParameters?=null
+    private val main=android.os.Handler(android.os.Looper.getMainLooper())
+    private var waitingHost:ReactHost?=null
+    private var listener:ReactInstanceEventListener?=null
+    private fun detach(){
+        listener?.let { waitingHost?.removeReactInstanceEventListener(it) }
+        listener=null
+        waitingHost=null
+        main.removeCallbacks(startTimeout)
+    }
+    // Bound context initialization too. The headless timeout only starts after this step.
+    private val startTimeout=Runnable {
+        val job=active ?:return@Runnable
+        detach()
+        active=null
+        Tiles.finished(this,true)
+        jobFinished(job,false)
+    }
     private var began=0L
     private var cold=false
     private var taskId=-1
     private var tasks:HeadlessJsTaskContext?=null
     private fun runTask(ctx:ReactContext,job:JobParameters) {
         if(active!==job) return
+        detach()
         Tiles.timing(if(cold)"runtime_cold" else "runtime_warm",began)
         val t=HeadlessJsTaskContext.getInstance(ctx)
         tasks=t
         t.addTaskEventListener(this)
-        taskId=t.startTask(HeadlessJsTaskConfig("RemiWidget",Arguments.createMap(),45000,true))
+        val input=Arguments.createMap().apply{putDouble("dispatched",System.currentTimeMillis().toDouble())}
+        taskId=t.startTask(HeadlessJsTaskConfig("RemiWidget",input,45000,true))
     }
     override fun onStartJob(params:JobParameters):Boolean {
         began=System.currentTimeMillis()
@@ -55,12 +77,14 @@ class WidgetJob:JobService(), HeadlessJsTaskEventListener {
         val ctx=host.currentReactContext
         cold=ctx==null
         if(ctx!=null) runTask(ctx,params) else {
-            host.addReactInstanceEventListener(object:ReactInstanceEventListener{
+            waitingHost=host
+            listener=object:ReactInstanceEventListener{
                 override fun onReactContextInitialized(context:ReactContext) {
-                    host.removeReactInstanceEventListener(this)
-                    android.os.Handler(mainLooper).post { runTask(context,params) }
+                    main.post { runTask(context,params) }
                 }
-            })
+            }
+            host.addReactInstanceEventListener(listener!!)
+            main.postDelayed(startTimeout,30000)
             host.start()
         }
         return true
@@ -69,6 +93,7 @@ class WidgetJob:JobService(), HeadlessJsTaskEventListener {
         if(active?.jobId!=params.jobId)return false
         if(APP_NAMESPACE.BuildConfig.DEBUG && android.os.Build.VERSION.SDK_INT>=31)
             android.util.Log.i("RemiWidgetTime","stop_reason="+params.stopReason)
+        detach()
         tasks?.removeTaskEventListener(this)
         active=null
         Tiles.finished(this,true)

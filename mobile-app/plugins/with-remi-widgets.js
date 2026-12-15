@@ -29,6 +29,12 @@ module.exports = function widgets(config) {
       if(next===src) throw Error('React package list not found');
       c.modResults.contents=next;
     }
+    const recover='com.remi.widgets.Tiles.recover(this)';
+    if(!c.modResults.contents.includes(recover))c.modResults.contents=c.modResults.contents.replace('super.onCreate()', 'super.onCreate()\n    '+recover);
+    const changed='super.onConfigurationChanged(newConfig)';
+    const callback='com.remi.widgets.Tiles.configurationChanged(this, newConfig)';
+    if(!c.modResults.contents.includes(changed)) throw Error('Application configuration callback missing');
+    if(!c.modResults.contents.includes(callback)) c.modResults.contents=c.modResults.contents.replace(changed,changed+'\n    '+callback);
     return c;
   });
   if(config.android?.package==='com.remi.cookbook.v4.phasezero')withAppBuildGradle(config,c=>{

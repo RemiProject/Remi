@@ -104,22 +104,22 @@ module.exports=function generate(put){
    const icon=img('icon',kind,'21dp');
    const name=txt('name','title',water?'white':shop?'market':'text',gap(7)+' '+weight,'0dp');
    const add=frame('add',img('',shop?'basketplus':'plus','32dp','32dp',bg(shop?'green_disk':'blue_disk')+' android:padding="5dp" android:layout_gravity="center"'),'',control,control);
-   const heading=box('top',icon+name+(!idle && (shop||kitchen)?add:!idle && !water?arrow('arrow'):''),mid,fill,!idle && (shop||kitchen)?'44dp':'30dp');
+   const heading=box('top',icon+name+(!idle && (shop||kitchen)?add:!idle && !water?arrow('arrow'):''),mid,fill,!idle && (shop||kitchen)?control:'30dp');
    let body;
    if(idle){
     body=root(col('top',img('',kind,'28dp')+spacer(10)+txt('name','title',water?'white':'text')+spacer(6)+txt('value','primary',water?'sky':'subtle','',fill,auto,4),mid,fill,fill));
    }else if(water){
-    const amount=txt('amount','primary','night',center+' '+bg('lemon'),fill,'38dp');
-    const drink=frame('drink',amount.replace('android:gravity','android:layout_gravity="center" android:gravity'),'',small?fill:'108dp',control);
+    const amount=txt('amount','primary','night',center+' '+bg('lemon'),fill,'40dp',2);
+    const drink=frame('drink',amount.replace('android:gravity','android:layout_gravity="center" android:gravity'),weight,'0dp',control);
     const undo=frame('undo',img('','undo','38dp','38dp',bg('ghost')+' android:padding="8dp" android:layout_gravity="center"'),gap(4),control,control);
     const intake=box('',txt('metric','display','white','',auto)+txt('unit','title','sky',gap(5),auto),'android:gravity="bottom"');
     const goal=txt('goal','secondary','sky');
     const bar=box('progress',img('bar','','0dp','7dp',weight+' android:scaleType="fitXY"')+txt('ratio','secondary','white',gap(8),auto),mid,fill,'24dp');
-    const left=flex('dial',heading+grow('reading',intake+goal+spacer(4,'gap')+bar,mid)+box('actions',drink+(small?'':undo),mid),mid);
+    const left=flex('dial',heading+grow('reading',intake+goal+spacer(4,'gap')+bar,mid)+box('actions',drink+undo,mid),mid);
     body=root(box('',left+(small?'':img('glass','', '0dp',fill,'android:layout_weight="0.53" android:scaleType="fitCenter"')),'',fill,fill));
    }else if(shop){
     const metric=box('total',txt('metric','display','market','',auto)+txt('left','secondary','market',gap(8),auto),'android:gravity="bottom"',fill,auto);
-    const rows=rep(preview?3:4,i=>box('line'+i,img('mark'+i,'blank','21dp')+txt('label'+i,'primary','text','android:gravity="start|center_vertical" '+gap(10)+' '+weight,'0dp')+txt('sub'+i,'secondary','subtle',gap(4),auto),mid+' '+weight,fill,'0dp'));
+    const rows=rep(preview?3:4,i=>box('line'+i,img('mark'+i,'blank','21dp')+txt('label'+i,'primary','text','android:gravity="start|center_vertical" '+gap(8)+' '+weight,'0dp',auto,2)+txt('sub'+i,'secondary','subtle',gap(4),auto),mid+' '+weight,fill,'0dp'));
     body=root(heading+metric+grow('rows',rows)+(!preview?txt('more','meta','market'):''));
    }else if(kitchen){
     const blocks=Array.from({length:2},(_,i)=>{
@@ -156,6 +156,8 @@ module.exports=function generate(put){
    }
    const nameKey=preview?'preview_'+kind:idle?'idle_'+kind:small?'bento_'+(water?'compact':kind+'_small'):'bento_'+kind;
    put('res/layout/'+nameKey+suffix+'.xml',body);
+   // Let the launcher re-inflate the right colors even if the app process has died.
+   if(!preview)put('res/'+(dark?'layout-night':'layout')+'/'+nameKey+'_system.xml',body);
   }
  }
 };

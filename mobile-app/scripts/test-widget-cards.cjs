@@ -93,3 +93,33 @@ test('Signature renderer covers both themes, compact, privacy, live and picker r
  }
  for(const name of Object.keys(files)) assert.match(name,/^[a-z0-9/_.-]+$/);
 });
+
+test('system theme qualifiers select matching layouts and both Water sizes reserve Undo first',()=>{
+ const files={};require('../plugins/widget-layouts')((name,xml)=>files[name]=xml);
+ for(const type of ['water','compact','kitchen','shopping','nutrition','meals']){
+   const name='bento_'+type;
+   assert.equal(files['res/layout/'+name+'_system.xml'],files['res/layout/'+name+'.xml']);
+   assert.equal(files['res/layout-night/'+name+'_system.xml'],files['res/layout/'+name+'_dark.xml']);
+   if(type==='water'||type==='compact'){
+     const xml=files['res/layout/'+name+'.xml'];
+     assert.match(xml,/widget_drink"[^>]*layout_width="0dp"[^>]*layout_weight="1"/);
+     assert.match(xml,/widget_undo"[^>]*layout_width="48dp"/);
+     assert.ok(xml.indexOf('widget_drink')<xml.indexOf('widget_undo'));
+   }
+ }
+});
+test('localized widget projections keep identical command ordering and exclude private data in both languages',()=>{
+ for(const detail of [true,false]){
+   const options={...defaults,visible:true,detail,list:'basket'};
+   const project=language=>buildCards(data,options,date,language);
+   const en=project('en'),ar=project('ar');
+   for(const type of Object.keys(en)){
+     const actions=card=>card.rows.map(({cmd,id,revision,route,status})=>({cmd,id,revision,route,status}));
+     assert.deepEqual(actions(en[type]),actions(ar[type]));
+     if(!detail)for(const card of [en[type],ar[type]])for(const row of card.rows){
+       assert.ok(!row.food && !row.recipe && !row.title);
+     }
+   }
+   assert.notEqual(en.Water.rows[0].label,ar.Water.rows[0].label);
+ }
+});

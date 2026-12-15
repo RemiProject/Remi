@@ -22,6 +22,33 @@ private fun nonce() = UUID.randomUUID().toString()
 object Tiles {
     private val types = listOf(Water::class.java, Shopping::class.java, Kitchen::class.java, Meals::class.java, Nutrition::class.java)
     private fun store(c: Context) = c.getSharedPreferences(ALIAS, Context.MODE_PRIVATE)
+    // No account data in this file. Presentation never competes with a write's CAS.
+    private fun style(c:Context)=c.getSharedPreferences("remi.widget.presentation",Context.MODE_PRIVATE)
+    private val themes=setOf("system","light","dark")
+    @Synchronized fun present(c:Context,language:String,theme:String,signedIn:Boolean) {
+        if(language !in setOf("en","ar") || theme !in themes)return
+        val prefs=style(c)
+        val changed=prefs.getString("locale",null)!=language || prefs.getString("app",null)!=theme
+        if(changed)prefs.edit().putString("locale",language).putString("app",theme).apply()
+        val s=read(c)
+        if(signedIn && !s.has("owner") && !s.has("noHome") && s.optString("access") !in setOf("disabled","noHome","unavailable","expired")){
+            clear(c,"disabled")
+        }else if(changed)render(c,s)
+    }
+    @Synchronized fun appearance(c:Context,value:String){
+        if(value !in themes || style(c).getString("override",null)==value)return
+        style(c).edit().putString("override",value).apply()
+        render(c)
+    }
+    private var configuration:List<Any>?=null
+    @Synchronized fun configurationChanged(c:Context,cfg:android.content.res.Configuration){
+        val next=listOf(cfg.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK,
+            cfg.densityDpi,cfg.fontScale,cfg.orientation,cfg.locales.toLanguageTags())
+        if(next==configuration)return
+        configuration=next
+        // No mutation, token rotation or backend request on a presentation event.
+        render(c)
+    }
     private fun key(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
@@ -38,7 +65,10 @@ object Tiles {
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,bytes,0,12))
                 val state = JSONObject(String(cipher.doFinal(bytes,12,bytes.size-12),Charsets.UTF_8))
-                if (state.optInt("version")==1) return state
+                if (state.optInt("version")==1) {
+                    style(c).getString("override",null)?.let{state.optJSONObject("options")?.put("appearance",it)}
+                    return state
+                }
             }
         } catch (_: Exception) { store(c).edit().clear().commit() }
         return JSONObject().put("version",1).put("rev","empty").put("generation","none")
@@ -55,8 +85,7 @@ object Tiles {
         val card=if(visible && current(s))s.optJSONObject("cards")?.optJSONObject(type) else null
         val local=if(visible)operation(s,type) else null
         return listOf(s.optString("generation"),s.optString("owner"),s.optString("home"),
-            s.optString("day"),s.optString("locale"),s.optString("zone"),s.optBoolean("noHome"),
-            prefs?.optString("appearance"),c.resources.configuration.uiMode,visible,
+            s.optString("day"),s.optString("zone"),s.optBoolean("noHome"),s.optString("access"),visible,
             card?.toString(),local?.toString(),card==null && s.has("at"),
             card==null && s.optBoolean("offline"),card==null && s.optBoolean("error"))
     }
@@ -91,9 +120,10 @@ object Tiles {
         }
         return true
     }
-    @Synchronized fun clear(c: Context) {
+    @Synchronized fun clear(c: Context,reason:String="signedOut") {
+        style(c).edit().remove("override").apply()
         store(c).edit().clear().commit()
-        val blank=read(c).put("generation",nonce())
+        val blank=read(c).put("generation",nonce()).put("access",reason)
         try { save(c,blank,"empty") } catch (_: Exception) { render(c,blank) }
     }
     private const val JOB=23031
@@ -147,6 +177,10 @@ object Tiles {
         if(stopped || !more)interrupted(c)
         if(more && !stopped)android.os.Handler(c.mainLooper).post { enqueue(c,direct) }
     }
+    // Process death loses the in-memory task. Never keep its executing marker on relaunch.
+    @Synchronized fun recover(c:Context){
+        if(!running && store(c).contains("state"))interrupted(c)
+    }
     private fun interrupted(c:Context){
         val s=read(c)
         val op=s.optJSONObject("pending") ?:return
@@ -163,25 +197,35 @@ object Tiles {
     @Synchronized fun render(c:Context, s:JSONObject=read(c),changed:Set<String>?=null,ids:IntArray?=null) {
         val start=System.currentTimeMillis()
         val manager=AppWidgetManager.getInstance(c)
-        val ar=s.optString("locale",Locale.getDefault().language)=="ar"
+        val prefs=style(c)
+        val language=prefs.getString("locale",s.optString("locale",Locale.getDefault().language))
+        val ar=language=="ar"
+        val cards=if(s.has("alternate") && language!=s.optString("locale"))s.optJSONObject("alternate") else s.optJSONObject("cards")
+        val appearance=prefs.getString("override",null) ?: s.optJSONObject("options")?.optString("appearance","")?.takeIf{it in themes}
+            ?: prefs.getString("app","system")
         fun t(en:String,arabic:String)=if(ar) arabic else en
         for((idx,type) in types.withIndex()) {
             if(changed!=null && type.simpleName !in changed)continue
             for(id in manager.getAppWidgetIds(ComponentName(c,type))) {
             if(ids!=null && id !in ids)continue
             val opts=manager.getAppWidgetOptions(id)
-            val width=opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,180)
-            val height=opts.getInt(if(c.resources.configuration.orientation==2) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,140)
+            val landscape=c.resources.configuration.orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            val width=opts.getInt(if(landscape)AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,180)
+            val height=opts.getInt(if(landscape)AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,140)
             val local=operation(s,type.simpleName)
             val enabled=s.optJSONObject("options")?.optBoolean("visible")==true
             val privateMode=!enabled || idx==4 && s.optJSONObject("options")?.optBoolean("nutrition")!=true
-            val card=if(!privateMode && current(s)) s.optJSONObject("cards")?.optJSONObject(type.simpleName) else null
+            val card=if(!privateMode && current(s)) cards?.optJSONObject(type.simpleName) else null
             val fallback=when {
-                s.optBoolean("noHome")->t("Choose a household","اختر منزلًا")
+                s.optBoolean("noHome") || s.optString("access")=="noHome"->t("Choose a household","اختر منزلًا")
+                s.optString("access")=="disabled"->t("Widgets hidden · Settings","الأدوات مخفية · الإعدادات")
+                s.optString("access")=="expired"->t("Session expired · Sign in","انتهت الجلسة · سجّل الدخول")
+                s.optString("access")=="unavailable"->t("Temporarily unavailable","غير متاح مؤقتًا")
                 !s.has("owner")->t("Sign in to Remi","سجّل الدخول")
-                privateMode->t("Hidden","المعلومات مخفية")
+                !enabled->t("Widgets hidden · Settings","الأدوات مخفية · الإعدادات")
+                privateMode->t("Nutrition hidden · Settings","التغذية مخفية · الإعدادات")
                 s.optBoolean("offline")->t("Offline","غير متصل")
-                s.has("error")->t("Update failed","تعذّر التحديث")
+                s.has("error")->t("Temporarily unavailable","غير متاح مؤقتًا")
                 s.has("at")->t("Out of date","بيانات قديمة")
                 else->t("Updating…","جارٍ التحديث…")
             }
@@ -193,19 +237,18 @@ object Tiles {
                     .setClassName(c.packageName,c.packageName+".MainActivity")
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),flags)
             }
-            val dark=when(s.optJSONObject("options")?.optString("appearance")){
+            val dark=when(appearance){
                 "light"->false
                 "dark"->true
                 else->c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
             }
             val retry=!privateMode && s.has("owner") && card==null && (s.has("at") || s.has("error"))
             val message=when {
-                privateMode && s.has("owner")->t("Private · Settings","خاص · الإعدادات")
                 retry->fallback+t(" · Retry"," · أعد المحاولة")
                 else->fallback
             }
-            val v=Bento(c,idx,ar,width,height,dark,s.optString("zone"),::link)
-                .render(card,retry,message,if(privateMode)null else local)
+            val v=Bento(c,idx,ar,width,height,dark,s.optString("zone"),appearance=="system",::link)
+                .render(card,retry,message,if(privateMode)null else local,s.optJSONObject("options")?.optBoolean("detail")==true)
             manager.updateAppWidget(id,v)
             }
         }
@@ -216,7 +259,7 @@ object Tiles {
         return types.firstOrNull { provider==ComponentName(c,it) }?.simpleName
     }
     private fun busy(c:Context,state:JSONObject) {
-        val ar=state.optString("locale")=="ar"
+        val ar=style(c).getString("locale",state.optString("locale"))=="ar"
         val label=if(ar)"انتظر اكتمال الحفظ ثم اضغط مجددًا" else "Wait for this save, then tap again"
         android.widget.Toast.makeText(c,label,android.widget.Toast.LENGTH_SHORT).show()
     }
@@ -242,12 +285,23 @@ object Tiles {
             if(pending!=null){
                 if(operation(state,type)==null)return
                 if(pending.optString("phase")=="executing"){
-                    busy(c,state)
-                    // A job may have been lost to process death or a reboot.
-                    if(!running)enqueue(c,true)
+                    if(running || start-pending.optLong("attempt",pending.optLong("time")) in 0L..11999L){
+                        busy(c,state)
+                        if(!running)enqueue(c,true)
+                        return
+                    }
+                    // Keep Android's backoff and the original operation. A foreground
+                    // refresh may reconcile through the same guarded JS path.
+                    pending.put("phase","ambiguous")
+                    if(save(c,state,state.getString("rev")))enqueue(c,true)
                     return
                 }
-                pending.put("phase","executing").put("attempt",start)
+                val deferred=c.getSystemService(JobScheduler::class.java).getPendingJob(JOB)!=null
+                pending.put("phase",if(deferred)"ambiguous" else "executing").put("attempt",start)
+                if(deferred){
+                    val msg=if(style(c).getString("locale",state.optString("locale"))=="ar")"إعادة المحاولة معلّقة. افتح ريمي للتحقق" else "Retry pending. Open Remi to check"
+                    android.widget.Toast.makeText(c,msg,android.widget.Toast.LENGTH_LONG).show()
+                }
                 if(!save(c,state,state.getString("rev")))return
             }
         }else {
@@ -283,7 +337,8 @@ open class RemiProvider: AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(c:Context,m:AppWidgetManager,id:Int,opts:Bundle) { Tiles.render(c,ids=intArrayOf(id)) }
     override fun onReceive(c:Context,intent:Intent) {
         super.onReceive(c,intent)
-        if(intent.action in listOf(Intent.ACTION_DATE_CHANGED,Intent.ACTION_TIME_CHANGED,Intent.ACTION_TIMEZONE_CHANGED,Intent.ACTION_LOCALE_CHANGED,Intent.ACTION_BOOT_COMPLETED)){
+        if(intent.action==Intent.ACTION_LOCALE_CHANGED && this is Water) Tiles.render(c)
+        if(this is Water && intent.action in listOf(Intent.ACTION_DATE_CHANGED,Intent.ACTION_TIME_CHANGED,Intent.ACTION_TIMEZONE_CHANGED,Intent.ACTION_BOOT_COMPLETED)){
             Tiles.render(c)
             Tiles.enqueue(c)
         }

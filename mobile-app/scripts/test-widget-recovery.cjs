@@ -208,3 +208,58 @@ test('isolated action receiver keeps one operation and requests expedited execut
  assert.match(probe,/FLAG_DEBUGGABLE/);
  assert.doesNotMatch(native,/qa-widget-replay|WidgetReplay/);
 });
+
+test('local widget appearance does not authenticate, consume an intent or cancel an ambiguous operation',async()=>{
+ const {api,state,auth,tiles,payloads}=sandbox();
+ state().pending.phase='ambiguous';
+ const before=JSON.stringify(state()),styles=[];
+ tiles.appearance=theme=>styles.push(theme);
+ auth.getIdentityContext=async()=>assert.fail('unexpected identity request');
+ for (const appearance of ['dark','light','system']) await api.configure({...state().options,appearance},'ar');
+ assert.deepEqual(styles,['dark','light','system']);
+ assert.equal(JSON.stringify(state()),before);
+ assert.equal(payloads.length,0);
+});
+test('a failed detail downgrade clears both localized snapshots before network access',async()=>{
+ const {api,state,auth,tiles}=sandbox();
+ Object.assign(state(),{cards:{Shopping:{value:'private'}},alternate:{Shopping:{value:'private'}},at:234});
+ tiles.generation=()=>'new';
+ auth.getIdentityContext=async()=>{throw Error('offline')};
+ await assert.rejects(api.configure({...state().options,detail:false},'ar'));
+ for(const key of ['cards','alternate','at','pending'])assert.equal(state()[key],undefined);
+});
+test('hidden, expired and missing household have separate recovery states',async()=>{
+ for(const reason of ['disabled','expired','noHome']){
+   const {api,state,auth,tiles}=sandbox();
+   let actual;
+   tiles.reset=value=>{actual=value;tiles.clear()};
+   if(reason==='disabled')await api.configure({...state().options,visible:false},'en');
+   else {
+     auth.authenticatedGraphql=async()=>{if(reason==='expired')throw {code:'NO_SESSION'};return {me:{id:'a'},myHouseholds:[]}};
+     await api.refreshWidgets();
+   }
+   assert.equal(actual,reason);assert.equal(state().pending,undefined);
+ }
+});
+test('household recovery is accessible only from the matching launcher instance binding',async()=>{
+ const {api,state,tiles}=sandbox();tiles.kind=()=> 'Water';
+ Object.assign(state(),{access:'noHome',bindings:{Water:'present'},options:undefined});
+ assert.equal(await api.openWidget('stale',1,-1),undefined);
+ assert.equal((await api.openWidget('present',1,-1)).params.feature,'household');
+});
+test('the same confirmed dataset yields both projections from a single network read',async()=>{
+ const {api,state,auth}=sandbox();delete state().pending;
+ const run=auth.authenticatedGraphql;let reads=0;
+ auth.authenticatedGraphql=async(q,v)=>{if(q.includes('WidgetData'))reads++;return run(q,v)};
+ await api.refreshWidgets('ar');
+ assert.equal(reads,1);assert.ok(state().cards);assert.ok(state().alternate);
+});
+test('process startup and interrupted jobs retain a retry path even before React starts',()=>{
+ const native=fs.readFileSync('native-widgets/Tiles.kt','utf8');
+ const job=fs.readFileSync('native-widgets/WidgetJob.kt','utf8');
+ assert.match(native,/fun recover[\s\S]*?interrupted\(c\)/);
+ assert.match(native,/if\(deferred\)"ambiguous"/);
+ assert.match(job,/postDelayed\(startTimeout/);
+ assert.match(job,/removeCallbacks\(startTimeout/);
+ assert.match(job,/removeReactInstanceEventListener/);
+});

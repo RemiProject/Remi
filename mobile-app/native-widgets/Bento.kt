@@ -16,9 +16,16 @@ import kotlin.math.roundToInt
 internal class Bento(
     private val c:Context, private val kind:Int, private val ar:Boolean,
     private val width:Int, private val height:Int, private val dark:Boolean,
-    private val zone:String, private val link:(Int,Boolean)->PendingIntent
+    private val zone:String, private val system:Boolean, private val link:(Int,Boolean)->PendingIntent
 ) {
-    private val compact=width < (if(kind==4) 245 else 224) || c.resources.configuration.fontScale>1.25 && width<300
+    // The dial gets 1/1.53 of the width left after the outer insets.
+    private val scale=c.resources.configuration.fontScale
+    private val dialWidth=(width-32)/1.53
+    private val compact=when(kind){
+        0 -> dialWidth < 52 + 84 * scale.coerceAtLeast(1f)
+        4 -> width < 245 || scale>1.25 && width<300
+        else -> width < 224 || scale>1.25 && width<300
+    }
     private val locale=if(ar) Locale.forLanguageTag("ar-EG") else Locale.US
     private fun t(en:String,arabic:String)=if(ar) arabic else en
     private fun n(v:Number)=NumberFormat.getInstance(locale).apply { isGroupingUsed=false }.format(v)
@@ -40,11 +47,11 @@ internal class Bento(
     private fun icon(key:String)=resource("drawable","sig_"+key+"_icon"+suffix)
     private val short=height<186 || c.resources.configuration.fontScale>1.15
     private val key=listOf("water","shopping","kitchen","meals","nutrition")[kind]
-    private fun layout(name:String)=RemoteViews(c.packageName,resource("layout",name+suffix)).also {
+    private fun layout(name:String)=RemoteViews(c.packageName,resource("layout",name+if(system)"_system" else suffix)).also {
         it.setInt(R.id.widget_root,"setLayoutDirection",if(ar) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
     }
 
-    fun render(card:JSONObject?,retry:Boolean,message:String,op:JSONObject?):RemoteViews {
+    fun render(card:JSONObject?,retry:Boolean,message:String,op:JSONObject?,details:Boolean):RemoteViews {
         val rows=card?.optJSONArray("rows")?:JSONArray()
         val empty=card!=null && when(kind){
             1->!card.has("total") && rows.length()==0
@@ -70,6 +77,11 @@ internal class Bento(
             show(R.id.widget_add,slot!=null)
             if(slot!=null)bind(R.id.widget_add,slot,false,rows.getJSONObject(slot).getString("label"))
         }
+        if(!details && kind in 1..3){
+            val privateLabel=t("Details hidden","التفاصيل مخفية")
+            text(R.id.widget_name,title+" · "+privateLabel,if(compact)12 else 14)
+            v.setContentDescription(R.id.widget_top,title+" · "+privateLabel)
+        }
         when(kind){
             0->water(card,rows)
             1->shopping(card,rows)
@@ -86,21 +98,22 @@ internal class Bento(
         val phase=op.optString("phase","ambiguous")
         val retry=phase in listOf("waiting","ambiguous","retryable")
         val label=when(phase) {
-            "executing"->t("Saving…","جارٍ الحفظ…")
+            "executing"->t("Pending","قيد الانتظار")
             "waiting"->t("Offline · Retry","أعد المحاولة")
             "terminal"->t("Not saved","لم يُحفظ")
             else->t("Retry","أعد المحاولة")
         }
         val description=when(phase){
+            "executing"->t("Pending. Tap to check or retry","قيد الانتظار. اضغط للتحقق أو إعادة المحاولة")
             "waiting"->t("Waiting for connection · Retry","في انتظار الاتصال · أعد المحاولة")
             "retryable","ambiguous"->t("Couldn’t confirm · Retry","تعذّر التأكيد · أعد المحاولة")
             else->label
         }
         if(kind==0){
             val undo=op.optString("cmd")=="undo"
-            text(R.id.widget_amount,if(undo && phase=="executing")t("Undoing…","جارٍ التراجع…") else label,12)
+            text(R.id.widget_amount,if(phase=="executing")t("Pending · Retry","انتظار · إعادة") else label,if(width<185 || scale>1.2)10 else 12)
             bind(R.id.widget_drink,if(phase=="terminal")-1 else -2,phase!="terminal",description)
-            if(!compact && undo)bind(R.id.widget_undo,if(retry || phase=="executing")-2 else -1,phase!="terminal",description)
+            if(undo)bind(R.id.widget_undo,if(retry || phase=="executing")-2 else -1,phase!="terminal",description)
         }else if(kind==1){
             val slots=(0 until rows.length()).filter{rows.getJSONObject(it).has("cmd")}
             val i=slots.indexOfFirst{rows.getJSONObject(it).optString("id")==op.optString("id")}
@@ -135,18 +148,20 @@ internal class Bento(
         }
         if(!compact){
             v.setImageViewBitmap(R.id.widget_glass,Ink.glass(progress))
-            show(R.id.widget_undo,rows.length()>1)
-            if(rows.length()>1)bind(R.id.widget_undo,1,true,rows.getJSONObject(1).getString("label"))
         }
+        show(R.id.widget_undo,rows.length()>1)
+        if(rows.length()>1)bind(R.id.widget_undo,1,true,rows.getJSONObject(1).getString("label"))
         val label="+"+n(amount)+" "+ml
-        text(R.id.widget_amount,label)
+        text(R.id.widget_amount,label,if(compact && (width<188 || scale>1.25))11 else 14)
         bind(R.id.widget_drink,0,true,t("Add ","أضف ")+n(amount)+" "+ml)
     }
 
     private fun shopping(card:JSONObject,rows:JSONArray){
         val slots=(0 until rows.length()).filter {rows.getJSONObject(it).has("cmd")}
         val count=card.optInt("total")
-        val limit=when {height>=286->4; height>=212 && !short->3; height>=174->2;else->1}
+        val available=height-20-48-(36*scale).roundToInt()
+        val rowHeight=maxOf(48,(38*scale).roundToInt())
+        val limit=((available-if(slots.size*rowHeight>available) (16*scale).roundToInt() else 0)/rowHeight).coerceIn(1,4)
         text(R.id.widget_metric,if(card.has("total"))n(count) else "",if(short)24 else 31)
         val remaining=if(count==0)t("left · All done","متبقية · تم التسوق") else t("left to buy","متبقية")
         text(R.id.widget_left,if(card.has("total"))remaining else card.optString("value"),if(compact)11 else 13)
@@ -171,7 +186,8 @@ internal class Bento(
             text(id("sub"+i),row.optString("qty"))
             show(id("sub"+i),width>=205 && row.optString("qty").length<=12)
             v.setImageViewResource(id("mark"+i),icon(if(done)"tick" else "blank"))
-            bind(line,slot,true,row.getString("label"))
+            val action=if(done)t("Uncheck ","إلغاء تحديد ") else t("Check ","تحديد ")
+            bind(line,slot,true,action+row.optString("food")+" "+row.optString("qty"))
         }
     }
 

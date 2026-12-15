@@ -23,6 +23,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     result.android = { ...result.android, package: 'com.remi.cookbook.v4.phasezero', googleServicesFile };
     result.extra = { ...result.extra, qaPushConfigured: !!googleServicesFile };
   }
+  if (process.env.REMI_ORIGINAL_GOOGLE_SERVICES) {
+    if (process.env.REMI_QA_ANDROID === '1' || result.android?.package !== 'com.remi.cookbook.v4')
+      throw new Error('Original Firebase configuration requires the original Remi Android package.');
+    result.android = { ...result.android, googleServicesFile: process.env.REMI_ORIGINAL_GOOGLE_SERVICES };
+    result.plugins = [...(result.plugins ?? []), './plugins/with-original-firebase.js'];
+  }
   // Android Credential Manager autolinks. The optional config plugin requires Firebase or iOS setup.
   result.plugins = [...(result.plugins ?? []), './plugins/with-embedded-android.js', './plugins/with-remi-widgets.js'];
   // Expo applies expo-notifications even when it is left out of the plugin list, so remove its entitlement instead.
