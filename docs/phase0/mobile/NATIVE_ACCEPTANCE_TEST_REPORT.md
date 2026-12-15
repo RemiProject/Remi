@@ -12,8 +12,8 @@
 |---|---|
 | Physical device | None |
 | Emulator | None |
-| Simulated (Node harnesses, Java unit test) | 696 tests: 695 pass, 0 fail, 1 skipped |
-| Build | Review APK build (see `APK_BUILD_REPORT.md`) |
+| Simulated (Node harnesses, Java unit test) | 698 tests: 697 pass, 0 fail, 1 skipped |
+| Build | Review APK **not produced** (see `APK_BUILD_REPORT.md`) |
 
 ## Plan to execute when a device is available
 

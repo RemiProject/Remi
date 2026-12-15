@@ -10,6 +10,6 @@
 8. **iOS widget snapshot.** It is not cleared on sign-out (see `WIDGETS_HANDOVER.md`). It is iOS-only and could not be built or verified on this Windows host.
 9. **Remaining advisories.** 8 moderate (glob, minimatch: build or lint only; css-what: not imported). No Gradle or CocoaPods advisory scan was run.
 10. **Arabic content.** 33 meaning-changing steps were corrected. The rest of the catalogue has not been reviewed by a culinary editor.
-11. **Performance.** No device measurements this session. APK and bundle sizes come from the build only (`MOBILE_PERFORMANCE_BASELINE.md`).
+11. **Performance and APK.** No device measurements, and no review APK was produced (Windows path-length failure; `APK_BUILD_REPORT.md`).
 12. **Accessibility.** TalkBack, 200 % text, contrast and reduced motion were not verified on a device. No WCAG claim.
 13. **Not implemented by design.** Notifications product work, widgets, Product Memory, Receipt Plus, Family Live, AI Agent and any other roadmap feature.

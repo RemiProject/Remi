@@ -23,7 +23,7 @@ No Android AppWidget or Glance implementation exists. The Android build compiles
 - **Stale data.** The snapshot has no timestamp. A day-old snapshot looks current. Phase 2 must add an "as of" time and day rollover.
 - **Health privacy.** Calories and streak appear on the lock screen (accessory families) with no preference to hide them.
 - **Duplicate actions.** None possible (read-only).
-- **Build stability.** The Android build compiled `expo-widgets` without errors in this session's APK build (see `APK_BUILD_REPORT.md`). iOS was not built (Windows host).
+- **Build stability.** `expo-widgets` reached CMake in this session's Android attempts but was caught by the same path-length failure as other native modules (see `APK_BUILD_REPORT.md`). iOS was not built (Windows host).
 
 ## Phase 2 prerequisites
 

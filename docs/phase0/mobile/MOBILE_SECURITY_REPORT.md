@@ -19,7 +19,7 @@ Static review plus regression tests. No production probing, no real accounts and
   - The new Quick List binding, push release and cache generations extend this to device-local state.
   - The app has no general offline mutation queue (registry R026: "No universal offline mutation replay"), so no queued server write can replay under another account.
 - **Speech.** On-device only (`createOnDeviceSpeechRecognizer`, `EXTRA_PREFER_OFFLINE`). No cloud fallback, no paid AI dependency.
-- **Deep links.** `+native-intent.ts` and the widget URL `remi-cookbook://nutrition` open in-app screens only, with no credential-bearing parameters. Verifying them on a device is pending.
+- **Deep links.** `+native-intent.ts` and the widget URL `remi-v4://nutrition` (corrected in `fba0c3f`) open in-app screens only, with no credential-bearing parameters. Verifying them on a device is pending.
 - **Export file.** Written to the cache directory, shared, then deleted in `finally`, with a visible error if deletion fails (existing).
 
 ## Open items
@@ -27,7 +27,7 @@ Static review plus regression tests. No production probing, no real accounts and
 | Item | Owner | Note |
 |---|---|---|
 | Revoked `UserDevice` rows still block another user re-registering the same token (`ON CONFLICT … WHERE userId = EXCLUDED.userId`) | Codex | The client mitigation normally yields a new token, but the server rule should allow takeover of revoked rows |
-| HTTP base URL accepted for development builds | Release | The review APK points at loopback `127.0.0.1:3102` for adb-reverse QA. Release builds need HTTPS only |
+| HTTP base URL accepted for development builds | Release | The intended review APK configuration points at loopback `127.0.0.1:3102` for adb-reverse QA. Release builds need HTTPS only |
 | Development signing on the review APK | Release | Expected for a review build, not for distribution |
 | Android auto-backup of AsyncStorage (offline cache, Quick List) | Mobile, next phase | Review `allowBackup` / `dataExtractionRules` before release; not changed here to avoid altering the registered package's backup behaviour without approval |
 | Cached health data minimisation | Mobile, next phase | Offline cache stores what screens load, including nutrition views |

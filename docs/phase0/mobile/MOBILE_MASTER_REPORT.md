@@ -6,7 +6,7 @@
 |---|---|
 | Branch / worktree | `fix/phase0-mobile` in `D:\Remi-Phase0-Mobile` |
 | Common baseline | `b497c412021f69dff0fb82b0ca1c107679de54fd` |
-| Last code commit (APK source) | `fba0c3f` (see `APK_BUILD_REPORT.md` for the full SHA the APK was built from) |
+| Last code commit | `fba0c3f6472364fc7fa3cdf6101e856c1b2def8a` |
 | Final branch SHA | The commit that adds this report (see the handover message); docs only after `fba0c3f` |
 | Backend reference | Codex `fix/phase0-backend` at `255113e` (contract, migrations 0046–0051) |
 | Merges | None. `main` and PR 40 untouched |
@@ -34,21 +34,22 @@ The issue register lists 18 entries (M-001 to M-018). 14 are fixed (M-018 is not
 |---|---|---|
 | Type check | `pnpm.cmd typecheck` | Clean |
 | Lint | `pnpm.cmd lint` | Clean (0 errors, 0 warnings) |
-| Unit, component, API-client, offline, Java lifecycle | `node --test scripts/test-*.cjs` (70 files, same as CI) | **697 tests: 696 pass, 0 fail, 1 skipped** (live-backend test gated by `REMY_TEST_API_URL`). Baseline was 673 (672 pass, 1 skipped) |
+| Unit, component, API-client, offline, Java lifecycle | `node --test scripts/test-*.cjs` (71 files, same as CI) | **698 tests: 697 pass, 0 fail, 1 skipped** (live-backend test gated by `REMY_TEST_API_URL`). Baseline was 673 (672 pass, 1 skipped) |
 | Expo Go push guard | `node scripts/test-push-expo-go.mjs` | Pass |
 | Advisories | `pnpm.cmd audit` | 8 moderate (was 36) |
-| Native Android build | `scripts/build-embedded-android.ps1` | See `APK_BUILD_REPORT.md` |
+| Native Android build | `scripts/build-embedded-android.ps1` | **Not produced**: Windows path-length limit in this worktree (see `APK_BUILD_REPORT.md`) |
 | Physical device | — | **Not run (no device)** |
 
 New or extended test files: `test-auth`, `test-arabic-catalog`, `test-backend-add-food`, `test-barcode-review`, `test-offline-cache`, `test-push-release`, `test-shopping`, `test-voice-lifecycle`, `test-receipt-retry`, `test-widget-link`. No test was deleted, weakened or skipped. Existing shopping tests were bound to one test account because the store now requires an account (documented in the test).
 
 ## Blockers and residual risks
 
-1. **No device:** native acceptance A–L, lifecycle matrix, performance measurements, TalkBack and screen sizes (`NATIVE_ACCEPTANCE_TEST_REPORT.md`).
-2. **Google deletion end to end:** needs Codex's server and registered-package OAuth with a QA identity on an authorized installation.
-3. **Lifecycle assertion:** mitigated, root cause unconfirmed.
-4. **Backend follow-ups:** M-014 (revoked push rows block re-registration) and M-015 (optional storage hint).
-5. **Remaining moderate advisories:** build and lint only, or not imported.
+1. **No review APK:** the native build fails on Windows path length from this worktree path; options in `APK_BUILD_REPORT.md`.
+2. **No device:** native acceptance A–L, lifecycle matrix, performance measurements, TalkBack and screen sizes (`NATIVE_ACCEPTANCE_TEST_REPORT.md`).
+3. **Google deletion end to end:** needs Codex's server and registered-package OAuth with a QA identity on an authorized installation.
+4. **Lifecycle assertion:** mitigated, root cause unconfirmed.
+5. **Backend follow-ups:** M-014 (revoked push rows block re-registration) and M-015 (optional storage hint).
+6. **Remaining moderate advisories:** build and lint only, or not imported.
 
 ## Documents
 
