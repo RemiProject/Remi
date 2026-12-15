@@ -1,7 +1,6 @@
-import type { BackendAddStockInput, BackendAddStockResult, BackendUnit } from '../domain/backend-inventory';
+import type { BackendAddStockInput, BackendAddStockResult, BackendStorageLocation, BackendUnit } from '../domain/backend-inventory';
 import { formatDecimal, parseDecimal } from '../domain/inventory-decimal';
 import { toBackendStorage, toBackendUnit, toMobileStorage, toMobileUnit } from '../domain/inventory-enum-adapters';
-import type { BackendStorageLocation } from '../domain/backend-inventory';
 import { inventoryEndOfDay } from '../domain/inventory-day';
 import { isCalendarDate, type StorageId, type UnitId } from '../domain/inventory';
 import { getActiveHouseholdRevision, resolveActiveHousehold, type ActiveHouseholdStorage } from './active-household-service';
