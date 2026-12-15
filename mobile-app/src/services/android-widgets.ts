@@ -5,11 +5,11 @@ import { getAuth } from './auth';
 import { activeHouseholdKey } from './active-household-service';
 import { BackendError } from './backend-core';
 import { tiles } from './widget-bridge';
-import { buildCards, localDay, type Cards, type Data, type Options, type Row } from '../domain/widget-cards';
+import { buildCards, localDay, type Kind,type Cards, type Data, type Options, type Row } from '../domain/widget-cards';
 
-export type Operation=Row & {key:string; time:number; day:string};
+export type Operation=Row & {key:string; time:number; day:string; type?:Kind; widget?:number; generation?:string; owner?:string; home?:string; phase?:'executing'|'waiting'|'retryable'|'ambiguous'|'terminal'};
 export type State={version:1;generation:string; rev:string; owner?:string; home?:string; zone?:string; day?:string; at?:number;
-  options?:Options; locale?:string; cards?:Cards; undo?:string; checked?:string; pending?:Operation; offline?:boolean; noHome?:boolean; error?:boolean};
+  options?:Options; locale?:string; cards?:Cards; undo?:string; checked?:string; bindings?:Partial<Record<Kind,string>>; pending?:Operation; failure?:Operation; result?:'confirmed'|'terminal'; offline?:boolean; noHome?:boolean; error?:boolean};
 export function snapshot():State {return JSON.parse(tiles?.read()??'{"version":1,"rev":"empty","generation":"none"}');}
 const query=`query WidgetData($day:String!,$home:String!,$nutrition:Boolean!){
   hydrationPreference{targetMl}
@@ -43,17 +43,18 @@ export async function configure(options:Options,locale:string) {
   // Consent withdrawal must also work offline, before any network read.
   if(!options.visible){ tiles.clear(); return; }
   if(before.options && (before.options.detail&&!options.detail || before.options.nutrition&&!options.nutrition)){
-    if(!commit({...before,options,cards:undefined,at:undefined,pending:undefined,generation:tiles.generation()})) tiles.clear();
+    if(!commit({...before,options,cards:undefined,at:undefined,pending:undefined,failure:undefined,generation:tiles.generation()})) tiles.clear();
   }
   const s=snapshot();
   const ctx=await context();
   if(!ctx || !current(s,ctx.revision)) throw Error('scope');
   const unchanged=s.home===ctx.home && s.owner===ctx.owner;
-  if(!commit({version:1,generation:tiles.generation(),rev:s.rev,owner:ctx.owner,home:ctx.home,options,locale,
+  const reuse=unchanged && s.options?.list===options.list && s.options?.amount===options.amount;
+  if(!commit({...(reuse?s:{}),version:1,generation:tiles.generation(),rev:s.rev,owner:ctx.owner,home:ctx.home,options,locale,
     undo:unchanged?s.undo:undefined,checked:unchanged?s.checked:undefined})) throw Error('stale');
   await refreshWidgets();
 }
-async function perform(s:State,op:Operation,data:Data,day:string) {
+async function perform(s:State,op:Operation,data:Data|undefined,day:string) {
   const auth=getAuth();
   if(op.cmd==='drink' && op.amount===s.options?.amount && [150,250,500].includes(op.amount??0)){
     if(op.day!==day || localDay(s.zone!,new Date(op.time))!==day) return false;
@@ -61,12 +62,12 @@ async function perform(s:State,op:Operation,data:Data,day:string) {
       'mutation WidgetDrink($input:LogHydrationInputType!){logHydration(input:$input){id}}',
       {input:{amountMl:op.amount,drankAt:new Date(op.time).toISOString(),idempotencyKey:op.key}});
     s.undo=result.logHydration.id;
-  }else if(op.cmd==='undo' && op.id && op.id===s.undo){
+  }else if(op.cmd==='undo' && data && op.id && op.id===s.undo){
     const record=data.hydrationRecords.find(r=>r.id===op.id);
     if(record && record.amountMl!==op.amount) return false;
     if(record) await auth.authenticatedGraphql('mutation WidgetUndo($id:String!){removeHydration(id:$id)}',{id:op.id});
     delete s.undo;
-  }else if(op.cmd==='check' && op.list && op.list===s.options?.list && op.revision && ['PURCHASED','NEEDED'].includes(op.status??'')){
+  }else if(op.cmd==='check' && data && op.list && op.list===s.options?.list && op.revision && ['PURCHASED','NEEDED'].includes(op.status??'')){
     const row=data.shoppingLists.find(l=>l.id===op.list && l.status==='ACTIVE')?.items.find(i=>i.id===op.id);
     if(!row) return false;
     if(row.status!==op.status){
@@ -78,67 +79,119 @@ async function perform(s:State,op:Operation,data:Data,day:string) {
   }else return false;
   return true;
 }
+async function measure<T>(stage:string,run:()=>Promise<T>){
+  const start=Date.now();
+  try{return await run();}
+  finally{tiles?.duration?.(stage,Date.now()-start);}
+}
+function authorized(s:State,op:Operation){
+  // Old v1 pending writes were scoped only by the encrypted snapshot.
+  if(op.generation===undefined)return op.type===undefined;
+  return op.generation===s.generation && op.owner===s.owner && op.home===s.home &&
+    op.type===(op.cmd==='check'?'Shopping':'Water') && !!op.key && !!op.widget;
+}
 async function update(locale?:string){
   if(!tiles) return;
   const s=snapshot();
-  if(!s.options?.visible && !locale) return;
+  if(!s.options?.visible && !locale)return;
+  const op=s.pending;
+  let sent=false;
+  let acknowledged=false;
   try{
-    const ctx=await context();
-    if(snapshot().rev!==s.rev) return;
+    const ctx=await measure('auth',context);
+    if(snapshot().rev!==s.rev)return;
     if(!ctx){
       tiles.clear();
       commit({...snapshot(),locale,noHome:true});
       return;
     }
-    if(s.owner && (ctx.owner!==s.owner || ctx.home!==s.home)){
+    if(s.owner && (ctx.owner!==s.owner || ctx.home!==s.home) || op && !authorized(s,op)){
       tiles.clear();
       return;
     }
-    if(!current(s,ctx.revision)) return;
-    delete s.noHome;delete s.offline;
+    if(!current(s,ctx.revision))return;
+    delete s.noHome;
     s.locale=locale==='ar'||locale==='en'?locale:s.locale==='ar'?'ar':'en';
     s.owner=ctx.owner; s.home=ctx.home; s.zone=ctx.zone;
     if(!s.options?.visible){commit(s);return;}
     const day=localDay(ctx.zone,new Date());
     const variables={day,home:ctx.home,nutrition:s.options.nutrition};
     const load=()=>getAuth().authenticatedGraphql<Data>(query,variables,ctx.home);
-    let data=await load();
-    if(!current(s,ctx.revision)) return;
-    if(s.pending){
-      const confirmed=await perform(s,s.pending,data,day);
-      if(!current(s,ctx.revision)) return;
-      delete s.pending;
-      if(!confirmed){s.error=true;delete s.cards;commit(s);return;}
-      DeviceEventEmitter.emit('remi-widget-change');
-      data=await load();
+    delete s.failure;
+    if(op){
+      // A drink needs only identity, day and dose. Undo and shopping must
+      // revalidate the confirmed record/list locally before submitting.
+      const prior=op.cmd==='drink'?undefined:await measure('preflight',load);
+      if(!current(s,ctx.revision))return;
+      sent=true;
+      acknowledged=await measure('mutation',()=>perform(s,op,prior,day));
+      if(!current(s,ctx.revision))return;
+      if(!acknowledged)s.failure={...op,phase:'terminal'};
+      else DeviceEventEmitter.emit('remi-widget-change');
     }
-    if(!current(s,ctx.revision)) return;
+    const data=await measure('refresh',load);
+    if(!current(s,ctx.revision))return;
     const lists=data.shoppingLists.filter(l=>l.status==='ACTIVE');
-    if(!s.options.list && lists.length===1) s.options.list=lists[0].id;
+    if(!s.options.list && lists.length===1)s.options.list=lists[0].id;
     s.cards=buildCards(data,s.options,day,s.locale,s.undo,s.checked);
-    s.at=Date.now();s.day=day;delete s.error;
+    s.at=Date.now();s.day=day;
+    delete s.pending;delete s.error;delete s.offline;
+    if(op)s.result=acknowledged?'confirmed':'terminal';
     commit(s);
   }catch(e){
-    if(snapshot().rev!==s.rev) return;
-    if((e as {code?:string})?.code==='NO_SESSION'){ tiles.clear();return; }
-    if(e instanceof BackendError && e.codes.length>0 && !e.codes.some(k=>/INTERNAL|UNAVAILABLE|TIMEOUT|THROTTLE/.test(k))) delete s.pending;
-    delete s.cards; s.offline=connectivity.isOffline(); s.error=true; commit(s);
+    if(snapshot().rev!==s.rev)return;
+    const problem=e instanceof BackendError?e:undefined;
+    const codes=problem?.codes??[];
+    if((e as {code?:string})?.code==='NO_SESSION' || problem?.status===401 || problem?.status===403 ||
+      codes.some(k=>/UNAUTH|FORBIDDEN|MEMBERSHIP|ACCESS_DENIED|SESSION|HOUSEHOLD_NOT_FOUND/.test(k))){
+      tiles.clear();
+      return;
+    }
+    const offline=connectivity.isOffline();
+    if(op){
+      const refused=!acknowledged && codes.length>0 && !codes.some(k=>/INTERNAL|UNAVAILABLE|TIMEOUT|THROTTLE/.test(k));
+      if(refused || s.failure){
+        s.failure={...op,phase:'terminal'};
+        s.result='terminal';
+        delete s.pending;
+      }else{
+        op.phase=sent?'ambiguous':offline?'waiting':'retryable';
+      }
+    }
+    // Transient failures never advance the validity deadline or erase confirmed data.
+    s.offline=offline;
+    s.error=true;
+    commit(s);
   }
 }
-let queue=Promise.resolve();
+let active:Promise<void>|undefined;
+let requested=false;
+let language:string|undefined;
 export function refreshWidgets(locale?:string){
-  queue=queue.then(()=>update(locale)).catch(()=>undefined);
-  return queue;
+  if(locale==='ar'||locale==='en')language=locale;
+  requested=true;
+  if(!active)active=(async()=>{
+    try{
+      while(requested){
+        requested=false;
+        const selected=language;
+        language=undefined;
+        await update(selected);
+      }
+    }finally{active=undefined;}
+  })().catch(()=>undefined);
+  return active;
 }
 export async function openWidget(r:string,w:number,i:number){
   const kind=tiles?.kind(w), s=snapshot();
-  if(!kind || s.rev!==r || !s.options?.visible || !s.cards || !s.at || Date.now()-s.at>3600000) return;
+  if(!kind || !r || s.bindings?.[kind]!==r || !s.options?.visible || !s.cards || !s.at || Date.now()-s.at>3600000) return;
+  const valid=(revision:number)=>{const now=snapshot();return now.generation===s.generation && now.bindings?.[kind]===r && getAuth().getIdentityRevision()===revision;};
   const ctx=await context();
-  if(!ctx || s.owner!==ctx.owner || s.home!==ctx.home || !current(s,ctx.revision)) return;
+  if(!ctx || s.owner!==ctx.owner || s.home!==ctx.home || !valid(ctx.revision)) return;
   const day=localDay(ctx.zone,new Date());
   if(day!==s.day) return;
   const fresh=await getAuth().authenticatedGraphql<Data>(query,{home:ctx.home,day,nutrition:s.options.nutrition},ctx.home);
-  if(!current(s,ctx.revision)) return;
+  if(!valid(ctx.revision)) return;
   const row=s.cards[kind].rows[i];
   if(i!==-1 && (!row || row.cmd)) return;
   if(row?.route==='settings') return;

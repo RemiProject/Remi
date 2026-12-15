@@ -44,7 +44,7 @@ internal class Bento(
         it.setInt(R.id.widget_root,"setLayoutDirection",if(ar) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
     }
 
-    fun render(card:JSONObject?,retry:Boolean,message:String):RemoteViews {
+    fun render(card:JSONObject?,retry:Boolean,message:String,op:JSONObject?):RemoteViews {
         val rows=card?.optJSONArray("rows")?:JSONArray()
         val empty=card!=null && when(kind){
             1->!card.has("total") && rows.length()==0
@@ -53,18 +53,18 @@ internal class Bento(
             4->!card.has("metrics")
             else->false
         }
-        if(card==null || retry || empty && kind!=2){
+        if(card==null || empty && kind!=2){
             v=layout("idle_"+key)
             text(R.id.widget_name,title)
             text(R.id.widget_value,if(empty && !retry)card!!.optString("value") else message)
-            bind(R.id.widget_top,if(retry)0 else -1,retry)
+            bind(R.id.widget_top,if(retry)-2 else -1,retry)
             return v
         }
         v=layout(if(!compact)"bento_"+key else if(kind==0)"bento_compact" else "bento_"+key+"_small")
         text(R.id.widget_name,title,if(compact)14 else 16)
         show(R.id.widget_icon,!compact || width>=184)
         bind(R.id.widget_root,-1)
-        if(ar && kind>=3)v.setFloat(id("arrow"),"setScaleX",-1f)
+        if(ar && kind>=3)v.setImageViewResource(id("arrow"),icon("back"))
         if(kind==1 || kind==2) {
             val slot=(0 until rows.length()).firstOrNull {rows.getJSONObject(it).has("route") && rows.getJSONObject(it).optString("route") in listOf("addItem","add","shopping","settings")}
             show(R.id.widget_add,slot!=null)
@@ -77,7 +77,39 @@ internal class Bento(
             3->meals(rows)
             4->nutrition(card)
         }
+        if(op!=null)annotate(op,rows)
         return v
+    }
+
+    // A pending write never chooses a different layout. Retain all confirmed numbers.
+    private fun annotate(op:JSONObject,rows:JSONArray) {
+        val phase=op.optString("phase","ambiguous")
+        val retry=phase in listOf("waiting","ambiguous","retryable")
+        val label=when(phase) {
+            "executing"->t("Saving…","جارٍ الحفظ…")
+            "waiting"->t("Offline · Retry","اتصال · أعد")
+            "terminal"->t("Not saved","لم يُحفظ")
+            else->t("Retry","أعد المحاولة")
+        }
+        val description=when(phase){
+            "waiting"->t("Waiting for connection · Retry","في انتظار الاتصال · أعد المحاولة")
+            "retryable","ambiguous"->t("Couldn’t confirm · Retry","تعذّر التأكيد · أعد المحاولة")
+            else->label
+        }
+        if(kind==0){
+            val undo=op.optString("cmd")=="undo"
+            text(R.id.widget_amount,if(undo && phase=="executing")t("Undoing…","جارٍ التراجع…") else label,12)
+            bind(R.id.widget_drink,if(phase=="terminal")-1 else -2,phase!="terminal",description)
+            if(!compact && undo)bind(R.id.widget_undo,if(retry || phase=="executing")-2 else -1,phase!="terminal",description)
+        }else if(kind==1){
+            val slots=(0 until rows.length()).filter{rows.getJSONObject(it).has("cmd")}
+            val i=slots.indexOfFirst{rows.getJSONObject(it).optString("id")==op.optString("id")}
+            if(i !in 0..3)return
+            val sub=id("sub"+i)
+            show(sub,true)
+            text(sub,label,11)
+            bind(id("line"+i),if(phase=="terminal")-1 else -2,phase!="terminal",description)
+        }
     }
 
     private fun water(card:JSONObject,rows:JSONArray){
@@ -149,18 +181,19 @@ internal class Bento(
             val row=rows.getJSONObject(i)
             val count=row.optInt("count")
             show(id("line"+i),!empty || i==0)
-            text(id("count"+i),n(count),if(compact || short)27 else 36)
+            text(id("count"+i),n(count),if(compact || short)25 else if(ar)30 else 36)
             show(id("count"+i),!empty)
             val label=if(empty)t("No items to review","لا أصناف للمراجعة") else if(i==0)t("Expiry","الصلاحية") else t("Low stock","مخزون قليل")
-            text(id("label"+i),label,if(compact)13 else 14)
+            text(id("label"+i),label,if(compact || ar)13 else 14)
             val info=row.optString("summary")
             val source=info.split(" · ").getOrNull(1).orEmpty()
             val sub=if(i==0 && count>0)listOf(source,row.optString("food")).filter{it.isNotEmpty()}.joinToString(if(compact)" · " else "\n") else info
-            text(id("sub"+i),sub,if(compact)11 else 12)
+            text(id("sub"+i),sub,if(compact || ar)11 else 12)
             show(id("sub"+i),!empty && (!compact || !short && sub.isNotBlank()))
             if(!compact){
-                show(id("mark"+i),!short)
-                show(id("gap"+i),!short)
+                val glyph=!short && (!ar || height>=248)
+                show(id("mark"+i),glyph)
+                show(id("gap"+i),glyph)
             }
             bind(id("line"+i),i,false,if(empty)label else row.getString("label")+" "+info)
         }
@@ -176,7 +209,7 @@ internal class Bento(
         val first=if(compact)focus else (focus-limit+1).coerceAtLeast(0)
         val catalog=c.assets.open("remi_catalog.json").bufferedReader().use { JSONObject(it.readText()) }
         for(i in 0 until if(compact)1 else 5){
-            if(ar && !compact)v.setFloat(id("chev"+i),"setScaleX",-1f)
+            if(ar && !compact)v.setImageViewResource(id("chev"+i),icon("back"))
             val tile=id("tile"+i)
             val slot=first+i
             show(tile,slot<rows.length() && i<limit)

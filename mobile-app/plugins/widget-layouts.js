@@ -45,9 +45,9 @@ const paths={
  blank:'M22,12 A10,10 0,1 1,2 12 A10,10 0,1 1,22 12 Z',
  tick:'M22,12 A10,10 0,1 1,2 12 A10,10 0,1 1,22 12 Z M7,12 L10.5,15.5 L17,8.5',
  leaf:'M4,17 Q0,6 21,3 Q22,22 7,19 M3,22 Q8,14 15,10',
- arrow:'M9,6 L15,12 L9,18'
+ back:'M15,6 L9,12 L15,18',arrow:'M9,6 L15,12 L9,18'
 };
-const iconTones={water:'sky',shopping:'market',kitchen:'accent',meals:'accent',nutrition:'pink',undo:'white',clock:'amber',stock:'accent',blank:'market',tick:'market',leaf:'market',arrow:'subtle',plus:'accent',basketplus:'market'};
+const iconTones={water:'sky',shopping:'market',kitchen:'accent',meals:'accent',nutrition:'pink',undo:'white',clock:'amber',stock:'accent',blank:'market',tick:'market',leaf:'market',back:'subtle',arrow:'subtle',plus:'accent',basketplus:'market'};
 const headings={
  water:['Hydration','شرب الماء'],shopping:['Shopping','التسوق'],kitchen:['Kitchen','المطبخ'],
  meals:['Today’s meals','وجبات اليوم'],nutrition:['Nutrition','التغذية']
@@ -82,7 +82,7 @@ module.exports=function generate(put){
   for(const k of Object.keys(headings))shape(k,k,space.outer,k==='water'?(dark?'#116AC6':'#1286E5'):null);
   for(const k of ['lemon','ghost','blue_disk','green_disk'])shape(k,k,28);
   for(const [k,tone] of Object.entries(iconTones)){
-    put('res/drawable/sig_'+k+'_icon'+suffix+'.xml','<vector '+ns+' '+ 'android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="'+(k==='arrow'||k==='undo')+'"><path android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.85" android:strokeColor="'+color(tone)+'" android:pathData="'+(paths[k]||paths.plus)+'"/></vector>');
+    put('res/drawable/sig_'+k+'_icon'+suffix+'.xml','<vector '+ns+' '+ 'android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="'+(k==='undo')+'"><path android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeWidth="1.85" android:strokeColor="'+color(tone)+'" android:pathData="'+(paths[k]||paths.plus)+'"/></vector>');
   }
   for(const kind of Object.keys(headings))for(const variant of ['wide','small','idle','preview']){
    if(dark && variant==='preview')continue;
@@ -126,7 +126,7 @@ module.exports=function generate(put){
      const tone=i?'accent':'amber';
      const glyph=img('mark'+i,i?'stock':'clock','18dp');
      const count=txt('count'+i,'display',tone,'',auto);
-     const label=txt('label'+i,'primary','text');
+     const label=txt('label'+i,'primary','text','',fill,auto,2);
      const sub=txt('sub'+i,'secondary','subtle',small?'':'android:minLines="2"',fill,auto,2);
      if(small)return box('line'+i,count+flex('',label+sub,mid+' '+gap(8)),weight+' '+mid,fill,'0dp');
      return flex('line'+i,glyph+spacer(6,'gap'+i)+count+spacer(4)+label+spacer(4)+sub,mid+(i?' '+gap(14):''));

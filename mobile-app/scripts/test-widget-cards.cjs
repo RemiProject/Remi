@@ -59,7 +59,7 @@ test('native prebuild produces all layout variants with explicit actions and app
  const native=fs.readFileSync('native-widgets/Tiles.kt','utf8');
  assert.match(native,/FLAG_IMMUTABLE/);
  assert.match(native,/AES\/GCM\/NoPadding/);
- assert.match(native,/getQueryParameter\("r"\)!=state/);
+ assert.match(native,/getQueryParameter\("r"\)!=token/);
  assert.doesNotMatch(native,/refreshToken|accessToken|pushToken/);
 });
 

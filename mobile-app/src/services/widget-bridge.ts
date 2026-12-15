@@ -1,7 +1,7 @@
 import { NativeModules, Platform } from 'react-native';
 import type { Kind } from '../domain/widget-cards';
 
-type Bridge = {pin(kind:string):boolean;read():string; save(state:string,expected:string):boolean; clear():boolean; generation():string; kind(id:number):Kind|null};
+type Bridge = {duration?(stage:string,ms:number):void;pin(kind:string):boolean;read():string; save(state:string,expected:string):boolean; clear():boolean; generation():string; kind(id:number):Kind|null};
 export const tiles:Bridge|undefined=Platform.OS==='android'?NativeModules.RemiTiles:undefined;
 export function invalidateTiles(){ tiles?.clear(); }
 let timeout:ReturnType<typeof setTimeout>|undefined;

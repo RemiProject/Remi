@@ -20,6 +20,10 @@ class WidgetModule(private val c:ReactApplicationContext):ReactContextBaseJavaMo
         val mgr=android.appwidget.AppWidgetManager.getInstance(c)
         return mgr.isRequestPinAppWidgetSupported && mgr.requestPinAppWidget(android.content.ComponentName(c,type),null,null)
     }
+    @ReactMethod fun duration(stage:String,ms:Double){
+        if(APP_NAMESPACE.BuildConfig.DEBUG && stage in listOf("auth","preflight","mutation","refresh"))
+            android.util.Log.i("RemiWidgetTime",stage+"="+ms.toLong())
+    }
     @ReactMethod(isBlockingSynchronousMethod=true) fun read():String=Tiles.read(c).toString()
     @ReactMethod(isBlockingSynchronousMethod=true) fun save(value:String,expected:String):Boolean=Tiles.save(c,JSONObject(value),expected)
     @ReactMethod(isBlockingSynchronousMethod=true) fun clear():Boolean { Tiles.clear(c); return true }
@@ -31,19 +35,25 @@ class WidgetModule(private val c:ReactApplicationContext):ReactContextBaseJavaMo
 // foreground application. It never reads or duplicates session credentials.
 class WidgetJob:JobService(), HeadlessJsTaskEventListener {
     private var active:JobParameters?=null
+    private var began=0L
+    private var cold=false
     private var taskId=-1
     private var tasks:HeadlessJsTaskContext?=null
     private fun runTask(ctx:ReactContext,job:JobParameters) {
         if(active!==job) return
+        Tiles.timing(if(cold)"runtime_cold" else "runtime_warm",began)
         val t=HeadlessJsTaskContext.getInstance(ctx)
         tasks=t
         t.addTaskEventListener(this)
         taskId=t.startTask(HeadlessJsTaskConfig("RemiWidget",Arguments.createMap(),45000,true))
     }
     override fun onStartJob(params:JobParameters):Boolean {
+        began=System.currentTimeMillis()
+        Tiles.started(this)
         active=params
-        val host=(application as ReactApplication).reactHost ?: return false
+        val host=(application as ReactApplication).reactHost ?:run { Tiles.finished(this,true); active=null;return false }
         val ctx=host.currentReactContext
+        cold=ctx==null
         if(ctx!=null) runTask(ctx,params) else {
             host.addReactInstanceEventListener(object:ReactInstanceEventListener{
                 override fun onReactContextInitialized(context:ReactContext) {
@@ -58,14 +68,17 @@ class WidgetJob:JobService(), HeadlessJsTaskEventListener {
     override fun onStopJob(params:JobParameters):Boolean {
         tasks?.removeTaskEventListener(this)
         active=null
-        return false
+        Tiles.finished(this,true)
+        return Tiles.read(this).has("pending")
     }
     override fun onHeadlessJsTaskStart(taskId:Int) {}
     override fun onHeadlessJsTaskFinish(taskId:Int) {
         if(taskId==this.taskId) {
             tasks?.removeTaskEventListener(this)
+            val more=Tiles.finished(this,false)
             active?.let { jobFinished(it,false) }
             active=null
+            if(more)android.os.Handler(mainLooper).post { Tiles.enqueue(this) }
         }
     }
 }

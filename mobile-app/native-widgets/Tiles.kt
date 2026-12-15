@@ -19,8 +19,6 @@ import javax.crypto.spec.GCMParameterSpec
 private const val ALIAS = "remi.launcher.v1"
 private fun nonce() = UUID.randomUUID().toString()
 
-// There is a single process, including the JobService. Every commit replaces
-// the render nonce, making older intents and outstanding responses inert.
 object Tiles {
     private val types = listOf(Water::class.java, Shopping::class.java, Kitchen::class.java, Meals::class.java, Nutrition::class.java)
     private fun store(c: Context) = c.getSharedPreferences(ALIAS, Context.MODE_PRIVATE)
@@ -45,14 +43,47 @@ object Tiles {
         } catch (_: Exception) { store(c).edit().clear().commit() }
         return JSONObject().put("version",1).put("rev","empty").put("generation","none")
     }
+    // The storage revision protects the entire encrypted document. Intent revisions
+    // protect individual card types so a Water write cannot invalidate Shopping.
+    private fun operation(s:JSONObject,type:String):JSONObject? {
+        val op=s.optJSONObject("pending") ?: s.optJSONObject("failure") ?: return null
+        return op.takeIf { it.optString("type",if(it.optString("cmd")=="check") "Shopping" else "Water")==type }
+    }
+    private fun signature(c:Context,s:JSONObject,type:String):List<Any?> {
+        val prefs=s.optJSONObject("options")
+        val visible=prefs?.optBoolean("visible")==true && (type!="Nutrition" || prefs.optBoolean("nutrition"))
+        val card=if(visible && current(s))s.optJSONObject("cards")?.optJSONObject(type) else null
+        val local=if(visible)operation(s,type) else null
+        return listOf(s.optString("generation"),s.optString("owner"),s.optString("home"),
+            s.optString("day"),s.optString("locale"),s.optString("zone"),s.optBoolean("noHome"),
+            prefs?.optString("appearance"),c.resources.configuration.uiMode,visible,
+            card?.toString(),local?.toString(),card==null && s.has("at"),
+            card==null && s.optBoolean("offline"),card==null && s.optBoolean("error"))
+    }
+    fun timing(event:String,start:Long) {
+        if(APP_NAMESPACE.BuildConfig.DEBUG)android.util.Log.i("RemiWidgetTime",event+"="+(System.currentTimeMillis()-start))
+    }
     @Synchronized fun save(c: Context, state: JSONObject, expected: String): Boolean {
-        if (read(c).optString("rev") != expected) return false
-        state.put("rev",nonce())
+        val old=read(c)
+        if(old.optString("rev")!=expected) return false
+        val bindings=JSONObject()
+        val changed=mutableSetOf<String>()
+        for(type in types.map{it.simpleName}){
+            val token=old.optJSONObject("bindings")?.optString(type)
+            // Refresh a card that could still be on the launcher after the hour boundary.
+            val expired=old.has("at") && !current(old) && !old.optBoolean("expired")
+            if(token.isNullOrEmpty() || expired || signature(c,old,type)!=signature(c,state,type)){
+                changed.add(type)
+                bindings.put(type,nonce())
+            }else bindings.put(type,token)
+        }
+        state.put("expired",state.has("at") && !current(state))
+        state.put("bindings",bindings).put("rev",nonce())
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE,key())
         val data = cipher.iv + cipher.doFinal(state.toString().toByteArray(Charsets.UTF_8))
         if (!store(c).edit().putString("state",Base64.encodeToString(data,Base64.NO_WRAP)).commit()) return false
-        render(c,state)
+        if(changed.isNotEmpty()) render(c,state,changed)
         return true
     }
     @Synchronized fun clear(c: Context) {
@@ -60,28 +91,58 @@ object Tiles {
         val blank=read(c).put("generation",nonce())
         try { save(c,blank,"empty") } catch (_: Exception) { render(c,blank) }
     }
-    fun enqueue(c: Context) {
+    private const val JOB=23031
+    private var running=false
+    private var again=false
+    @Synchronized fun enqueue(c:Context) {
         val scheduler=c.getSystemService(JobScheduler::class.java)
-        scheduler.schedule(JobInfo.Builder(23031,ComponentName(c,WidgetJob::class.java))
+        if(running){again=true;return}
+        if(scheduler.getPendingJob(JOB)!=null)return
+        val status=scheduler.schedule(JobInfo.Builder(JOB,ComponentName(c,WidgetJob::class.java))
             .setOverrideDeadline(0).build())
+        if(status!=JobScheduler.RESULT_SUCCESS)interrupted(c)
+    }
+    @Synchronized fun started(c:Context){
+        running=true
+        val op=read(c).optJSONObject("pending")
+        if(op!=null)timing("dispatch",op.optLong("attempt",op.optLong("time")))
+    }
+    @Synchronized fun finished(c:Context,stopped:Boolean):Boolean {
+        running=false
+        val more=again
+        again=false
+        if(stopped || !more)interrupted(c)
+        return more
+    }
+    private fun interrupted(c:Context){
+        val s=read(c)
+        val op=s.optJSONObject("pending") ?:return
+        if(op.optString("phase","executing")=="executing"){
+            op.put("phase","ambiguous")
+            save(c,s,s.getString("rev"))
+        }
     }
     private fun current(s: JSONObject): Boolean {
         val zone = TimeZone.getTimeZone(s.optString("zone","UTC"))
         val day=SimpleDateFormat("yyyy-MM-dd",Locale.US).apply { timeZone=zone }.format(Date())
         return day==s.optString("day") && System.currentTimeMillis()-s.optLong("at") in 0L..3600000L
     }
-    @Synchronized fun render(c:Context, s:JSONObject=read(c)) {
+    @Synchronized fun render(c:Context, s:JSONObject=read(c),changed:Set<String>?=null,ids:IntArray?=null) {
+        val start=System.currentTimeMillis()
         val manager=AppWidgetManager.getInstance(c)
         val ar=s.optString("locale",Locale.getDefault().language)=="ar"
         fun t(en:String,arabic:String)=if(ar) arabic else en
-        for((idx,type) in types.withIndex()) for(id in manager.getAppWidgetIds(ComponentName(c,type))) {
+        for((idx,type) in types.withIndex()) {
+            if(changed!=null && type.simpleName !in changed)continue
+            for(id in manager.getAppWidgetIds(ComponentName(c,type))) {
+            if(ids!=null && id !in ids)continue
             val opts=manager.getAppWidgetOptions(id)
             val width=opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,180)
             val height=opts.getInt(if(c.resources.configuration.orientation==2) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,140)
-            val pending=s.has("pending")
+            val local=operation(s,type.simpleName)
             val enabled=s.optJSONObject("options")?.optBoolean("visible")==true
             val privateMode=!enabled || idx==4 && s.optJSONObject("options")?.optBoolean("nutrition")!=true
-            val card=if(!privateMode && current(s) && !s.has("error")) s.optJSONObject("cards")?.optJSONObject(type.simpleName) else null
+            val card=if(!privateMode && current(s)) s.optJSONObject("cards")?.optJSONObject(type.simpleName) else null
             val fallback=when {
                 s.optBoolean("noHome")->t("Choose a household","اختر منزلًا")
                 !s.has("owner")->t("Sign in to Remi","سجّل الدخول")
@@ -92,7 +153,7 @@ object Tiles {
                 else->t("Updating…","جارٍ التحديث…")
             }
             fun link(slot:Int,action:Boolean):PendingIntent {
-                val uri=Uri.parse("remi-v4://widget-open?r="+s.getString("rev")+"&w="+id+"&i="+slot)
+                val uri=Uri.parse("remi-v4://widget-open?r="+(s.optJSONObject("bindings")?.optString(type.simpleName)?:s.getString("rev"))+"&w="+id+"&i="+slot)
                 val flags=PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 if(action) return PendingIntent.getBroadcast(c,id,Intent(c,Action::class.java).setData(uri),flags)
                 return PendingIntent.getActivity(c,id,Intent(Intent.ACTION_VIEW,uri)
@@ -105,41 +166,62 @@ object Tiles {
                 else->c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
             }
             val retry=!privateMode && s.has("owner") && card==null && (s.has("at") || s.has("error"))
-            val operation=when(s.optJSONObject("pending")?.optString("cmd")){
-                "drink"->t("Water log pending","تسجيل الماء معلّق")
-                "undo"->t("Undo pending","التراجع معلّق")
-                else->t("List update pending","تعديل القائمة معلّق")
-            }
             val message=when {
                 privateMode && s.has("owner")->t("Private · Settings","خاص · الإعدادات")
-                pending->(if(s.optBoolean("offline")) t("Offline · ","غير متصل · ") else "")+operation+t(" · Retry"," · أعد المحاولة")
                 retry->fallback+t(" · Retry"," · أعد المحاولة")
                 else->fallback
             }
             val v=Bento(c,idx,ar,width,height,dark,s.optString("zone"),::link)
-                .render(card,pending && !privateMode || retry,message)
+                .render(card,retry,message,if(privateMode)null else local)
             manager.updateAppWidget(id,v)
+            }
         }
+        timing("render_"+(changed?.joinToString("_")?:"host"),start)
     }
     fun kind(c:Context,id:Int):String? {
         val provider=AppWidgetManager.getInstance(c).getAppWidgetInfo(id)?.provider ?: return null
         return types.firstOrNull { provider==ComponentName(c,it) }?.simpleName
     }
     @Synchronized fun action(c:Context, uri:Uri) {
+        val start=System.currentTimeMillis()
         val state=read(c)
-        if (uri.scheme!="remi-v4" || uri.host!="widget-open" || uri.getQueryParameter("r")!=state.optString("rev")) return
-        val type=kind(c,uri.getQueryParameter("w")?.toIntOrNull() ?: return) ?: return
+        val widget=uri.getQueryParameter("w")?.toIntOrNull() ?: return
+        val type=kind(c,widget) ?:return
+        val token=state.optJSONObject("bindings")?.optString(type) ?:return
+        if(uri.scheme!="remi-v4" || uri.host!="widget-open" || uri.getQueryParameter("r")!=token || token.isBlank()) return
         val slot=uri.getQueryParameter("i")?.toIntOrNull() ?: return
-        if(slot !in 0..5 || state.optJSONObject("options")?.optBoolean("visible")!=true) return
-        val row=state.optJSONObject("cards")?.optJSONObject(type)?.optJSONArray("rows")?.optJSONObject(slot)
-        if(!state.has("pending") && !state.has("error") && current(state) && row!=null) {
+        val options=state.optJSONObject("options") ?:return
+        if(!options.optBoolean("visible"))return
+        val pending=state.optJSONObject("pending")
+        if(slot==-2){
+            // Dedicated retry intent can never mint a new mutation.
+            if(pending!=null){
+                if(operation(state,type)==null || pending.optString("phase")=="executing")return
+                pending.put("phase","executing").put("attempt",start)
+                if(!save(c,state,state.getString("rev")))return
+            }
+        }else {
+            if(slot !in 0..5)return
+            if(pending!=null){
+                val ar=state.optString("locale")=="ar"
+                android.widget.Toast.makeText(c,if(ar)"أكمل الحفظ السابق أولاً" else "Finish the current save first",android.widget.Toast.LENGTH_SHORT).show()
+                return
+            }
+            if(!current(state)){render(c,state); enqueue(c);return}
+            val row=state.optJSONObject("cards")?.optJSONObject(type)?.optJSONArray("rows")?.optJSONObject(slot)?:return
             val command=row.optString("cmd")
-            if(!(type=="Water" && command in listOf("drink","undo") || type=="Shopping" && command=="check")) return
-            val op=JSONObject(row.toString()).put("key",nonce()).put("time",System.currentTimeMillis()).put("day",state.getString("day"))
+            if(!(type=="Water" && command in listOf("drink","undo") || type=="Shopping" && command=="check" && options.optBoolean("detail"))) return
+            val op=JSONObject(row.toString()).put("key",nonce()).put("time",start).put("day",state.getString("day"))
+                .put("type",type).put("widget",widget).put("slot",slot).put("phase","executing")
+                .put("generation",state.getString("generation")).put("owner",state.getString("owner")).put("home",state.getString("home"))
             op.remove("label")
+            op.remove("food")
+            op.remove("qty")
+            state.remove("failure")
             state.put("pending",op)
-            if(!save(c,state,state.getString("rev"))) return
+            if(!save(c,state,state.getString("rev")))return
         }
+        timing("receive",start)
         enqueue(c)
     }
 }
@@ -148,8 +230,8 @@ class Action: BroadcastReceiver() {
     override fun onReceive(c:Context,intent:Intent) { intent.data?.let { Tiles.action(c,it) } }
 }
 open class RemiProvider: AppWidgetProvider() {
-    override fun onUpdate(c:Context,m:AppWidgetManager,ids:IntArray) { Tiles.render(c); Tiles.enqueue(c) }
-    override fun onAppWidgetOptionsChanged(c:Context,m:AppWidgetManager,id:Int,opts:Bundle) { Tiles.render(c) }
+    override fun onUpdate(c:Context,m:AppWidgetManager,ids:IntArray) { Tiles.render(c,ids=ids); Tiles.enqueue(c) }
+    override fun onAppWidgetOptionsChanged(c:Context,m:AppWidgetManager,id:Int,opts:Bundle) { Tiles.render(c,ids=intArrayOf(id)) }
     override fun onReceive(c:Context,intent:Intent) {
         super.onReceive(c,intent)
         if(intent.action in listOf(Intent.ACTION_DATE_CHANGED,Intent.ACTION_TIME_CHANGED,Intent.ACTION_TIMEZONE_CHANGED,Intent.ACTION_LOCALE_CHANGED,Intent.ACTION_BOOT_COMPLETED)){
