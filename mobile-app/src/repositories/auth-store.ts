@@ -1,5 +1,5 @@
 import type { createAuthService, CurrentUser, DeleteAccountProof, LoginInput } from '../services/auth-service';
-import { authErrorKey, isEmailNotVerifiedError, isSignedOutError } from '../services/auth-validation';
+import { authErrorKey, deletionErrorKey, isEmailNotVerifiedError, isSignedOutError } from '../services/auth-validation';
 
 type Service = Pick<ReturnType<typeof createAuthService>, 'login' | 'me' | 'logout' | 'deleteAccount'>;
 interface Snapshot { user: CurrentUser | null; busy: boolean; ready: boolean; error: string | null }
@@ -70,7 +70,15 @@ export class AuthStore {
     if (this.snapshot.busy) return 'wait';
     this.publish({ busy: true, error: null });
     try { await this.service().deleteAccount(proof); this.publish({ user: null, ready: true }); return null; }
-    catch (error) { return authErrorKey(error); }
+    catch (error) {
+      const key = deletionErrorKey(error);
+      // A lost response can hide a completed deletion. Check the session before offering another destructive confirmation.
+      if (key === 'connectionError' || key === 'serverError') {
+        try { await this.service().me(); }
+        catch (check) { if (isSignedOutError(check)) { this.publish({ user: null, ready: true }); return null; } }
+      }
+      return key;
+    }
     finally { this.publish({ busy: false }); }
   };
 }

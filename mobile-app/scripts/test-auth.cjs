@@ -261,3 +261,20 @@ function loadAccountOperations() {
   const source = fs.readFileSync('src/services/account-service.ts', 'utf8');
   return { beginGoogleDeletionOperation: source.match(/beginGoogleDeletionOperation = '([^']+)'/)[1] };
 }
+
+test('a lost deletion response checks the session before offering another destructive confirmation', async () => {
+  const { AuthStore } = require('../src/repositories/auth-store.ts');
+  const lost = new BackendError('Backend request failed.');
+  const make = me => new AuthStore(() => ({ deleteAccount: async () => { throw lost; }, me, login: async () => {}, logout: async () => {} }));
+  // The server finished the deletion before the response was lost: the session is gone, so the account is treated as deleted.
+  const gone = make(async () => { throw new BackendError('Unauthenticated', 401, ['UNAUTHENTICATED']); });
+  assert.equal(await gone.deleteAccount({ password: 'test-password' }), null);
+  assert.equal(gone.getSnapshot().user, null);
+  // Still signed in (or offline with the cached account): report the connection problem and keep the account.
+  const kept = make(async () => user);
+  assert.equal(await kept.deleteAccount({ password: 'test-password' }), 'connectionError');
+  for (const code of ['INVALID_GOOGLE_CREDENTIAL', 'GOOGLE_CREDENTIAL_USED', 'INVALID_GOOGLE_CHALLENGE']) {
+    const store = new AuthStore(() => ({ deleteAccount: async () => { throw new BackendError('x', 401, [code]); }, me: async () => assert.fail('a refused proof needs no session check') }));
+    assert.equal(await store.deleteAccount({ challenge: 'test-challenge', idToken: 'test-id-token' }), 'deleteGoogleRestart', code);
+  }
+});

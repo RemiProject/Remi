@@ -31,6 +31,8 @@ export function isSignedOutError(error: unknown) {
 export function deletionErrorKey(error: unknown): string {
   const e = error as { codes?: string[] } | null;
   if (e?.codes?.includes('GRAPHQL_VALIDATION_FAILED')) return 'deleteGoogleUnavailable';
+  // The Google proof failed verification or was already consumed: a new challenge and a fresh token are needed.
+  if (e?.codes?.some(code => code === 'INVALID_GOOGLE_CREDENTIAL' || code === 'GOOGLE_CREDENTIAL_USED')) return 'deleteGoogleRestart';
   if (error instanceof Error && error.message === 'Google sign-in unavailable') return 'deleteGoogleUnavailable';
   return authErrorKey(error);
 }
