@@ -1,14 +1,19 @@
-# Native acceptance
+# Physical Samsung evidence
 
-ADB initially listed the authorized Samsung. It disconnected before the APK was ready. Later checks returned no device. The Phase 1 APK has no installation, on-device hash comparison or screenshot evidence. No previous screenshots were carried forward. The original application was untouched. No QA FCM registration file or backend identity was available.
+Samsung SM-S948B, Android 17, 1080×2340, density 450, system font scale 1.0. The QA package was updated with adb install -r. The original package was never targeted. Power saver reported 0. The standby bucket changed from 30 before QA to 10 after use. The four app channels were observed at importance 3. No battery exemptions or global phone settings were changed. The QA app remained on the disposable A account. Test water, shopping and meal schedules were switched off after the trials. Both external expiry push preferences were left off on A to avoid follow-up messages from the pagination fixtures.
 
-| Gate | Evidence |
-|---|---|
-| Build and signing | Verified locally, see ANDROID_BUILD.md |
-| Permissions and channels | Manifest and client code only. Check first request, denial, blocked state, Settings and return. |
-| Inbox, badge, read and account switch | Real API checks only. Test two disposable accounts on the same phone, then restart and reconnect. |
-| Language and themes | English and Arabic source present. Verify RTL, dates, font scaling and contrast in both themes. |
-| Physical delivery | Blocked. Capture shade, foreground, background, normal closure and a tap to an authorized destination with the same event. |
-| Device cleanup | Check notification dismissal, badge reset, delayed delivery and offline logout. Keep lock-screen copy generic. |
+**Final build 0e91a8b** · [Delivery records](DELIVERY_TRIALS.csv). The only provider was the real HTTP v1 adapter on r1live. SENT 1 means a successful HTTP response on attempt one. The response body was discarded. Device observations were correlated by isolated event, time, QA notification count and authorized destination. Each native excerpt contains the generic message only.
 
-Four stable channel IDs are kitchen, household, reminders and account. The app requests permission from a settings action. Registration and foreground reconciliation never ask automatically. Notification permission can be granted while registration remains unavailable. Respect channel opt-outs, Do Not Disturb, battery saver and Samsung background restrictions. Force-stop is a different case from ordinary closure. Never guarantee launcher numbers or physical display.
+| Scenario | Physical evidence | Result |
+|---|---|---|
+| App open, B | [Bell](screens/finalbell.png) · [shade](screens/finalfg.png) · [destination](screens/finalfgtap.png) | Five potatoes with an approaching date. One QA alert, unread badge 1 and read timestamp after tap. |
+| Home pressed, B | [Shade](screens/bgmeal.png) · [destination](screens/bgmealtap.png) | Process remained present. Replacing the planned recipe produced a new dinner alert. Tap showed Affogato, two servings and Dinner. No automatic confirmation. |
+| Normally closed, B | [Shade](screens/finalcold.png) · [destination](screens/finalcoldtap.png) | Swiped only Remi QA from Recents. No process and package stopped=false before the event. Cold tap on a 350 ml stock alert opened that batch and marked it read. |
+| API loss and recovery, A | [Offline](screens/finalLoss.png) · [reconnected](screens/afterNetwork.png) · [Arabic shade](screens/reconnectArabic.png) · [tap](screens/reconnectArabictap.png) | Removed and restored only the port 3102 USB forward. The next water slot arrived and opened Hydration with 0 ml logged. Phone-wide internet loss and FCM store-and-forward were not simulated. |
+| Shopping, A | [Shade excerpt](screens/shoppinglive.png) · [target list](screens/shoppinglivetap.png) | Adding three carrots to Weekend vegetables produced an Arabic alert. The tap opened that exact list with no automatic purchasing or inventory change. |
+| Channel restrictions | [Inbox](screens/finalAinbox.png) | Observed the reminders channel at importance 0. A water send was accepted with no alert seen. The inbox still showed the record. Rechecked the channel at 3. The precise instant of re-enabling was not observed. |
+| Account isolation | [B empty](screens/newbox.png) · [B registered](screens/regfixed.png) · [local logout](screens/offlineB.png) · [restart](screens/reconnectedB.png) · [A badge](screens/restoredA.png) · [A registered](screens/reregA.png) | B had its own records, then logged out offline. B’s live registration retired on restart with restored connectivity. A had two unread records. A later B event created no delivery. |
+
+**Earlier Firebase build aee3f4b** · [Permission](screens/permission.png) followed an explicit settings action. [Registration](screens/registered.png), [quiet hours and stock limits](screens/quiet1.png), [schedule](screens/quiet2.png) and [disabled push](screens/prefOff.png) were observed. A 19:00–07:00 window left a meal PENDING at zero attempts. Clearing the window released it. Sixteen added expiry fixtures while expiry push was off produced no new jobs. [Arabic inbox](screens/rtlbox.png) showed 17 unread. [Individual read and refresh](screens/rtlread.png) showed 16. [Show more](screens/page15.png) exposed [older records](screens/page19.png). The dinner tap reduced the unread count again. [Bulk read](screens/bulkdone.png) and another live API session both showed zero. Light RTL and dark English were exercised. The earlier build had a repeated token fetch bug and was superseded.
+
+The final UI hierarchy had labels on the sampled buttons. Fully visible controls measured 135 physical pixels high at 450 dpi, about 48 dp. [English inbox](screens/accessbox.png). No enlarged system-font or TalkBack certification. Force-stop, Do Not Disturb and battery restriction behavior cannot be inferred from a Recents dismissal. No launcher badge guarantee. Screens are cropped to omit status bars and unrelated app content.

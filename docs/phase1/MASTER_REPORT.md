@@ -1,13 +1,13 @@
-# Remi Phase 1 notifications · 15 December 2026
+# Remi Phase 1 · Firebase closure · 15 December 2026
 
-**Engineering status — PARTIALLY COMPLETE**
+**READY FOR OWNER ACCEPTANCE**
 
-**Public release — ON HOLD**
+Scope is internal Android QA. Public release is on hold. Physical iOS delivery remains unverified. No deployment, protected migrations, IAM expansion, merges or Phase 2 implementation.
 
-[Draft PR 42](https://github.com/RemiProject/Remi/pull/42) targets fix/phase0-integration from feat/phase1-notifications. Tested implementation 51a8dc27d25176dc104957bb858519b36a3e8be2. [Backend CI](https://github.com/RemiProject/Remi/actions/runs/49590142234) and [Mobile CI](https://github.com/RemiProject/Remi/actions/runs/49590142897) passed. No merge, production migration or deployment.
+[Draft PR 42](https://github.com/RemiProject/Remi/pull/42) targets fix/phase0-integration from feat/phase1-notifications. [Backend CI](https://github.com/RemiProject/Remi/actions/runs/49608478501) and [Mobile CI](https://github.com/RemiProject/Remi/actions/runs/49608478836) passed on 0e91a8b394d287b40a3a750c1cf3fc8817f0f805.
 
-The existing queue, worker and GraphQL API now support current-source checks, reminder schedules, quiet windows, attempt fencing and authorized individual and bulk reads. The mobile app adds a Home bell, synchronized badge, bilingual inbox, settings, channels and tap handling. SQL and authenticated API checks passed. Native acceptance is open. See [category evidence](NOTIFICATION_CATEGORY_REGISTER.csv), [results](TEST_RESULTS.md) and [limitations](KNOWN_LIMITATIONS.md).
+The Samsung SM-S948B received real domain notifications on the corrected build in the foreground, in the background and after normal closure. In all three cases the tap reached the intended authenticated screen and PostgreSQL confirmed a read. [Evidence by event](DELIVERY_TRIALS.csv) separates provider acknowledgement from physical receipt. The corrected build also received Arabic push after the QA API connection returned. [Native checks](NATIVE_ACCEPTANCE.md) describe the precise scope and earlier build.
 
-The [review APK](ANDROID_BUILD.md) is at D:/R1/artifacts/Remi-Phase1-Notifications-QA-arm64.apk. SHA-256 5677d376d0aef49fdf87c0c4d033c8c195992b1bc6e32d41161c446a6dae71a7. The Samsung disconnected before installation. No installed checksum, screenshots or physical delivery results are claimed. Reconnect the approved test phone and follow [Firebase setup](FCM_SETUP_GUIDE.md) for a provider-enabled rebuild. See [native gates](NATIVE_ACCEPTANCE.md).
+[APK](ANDROID_BUILD.md) at D:/R1/artifacts/Remi-Phase1-FCM-QA-arm64.apk · 162816695 bytes · SHA-256 7d8e0fe0e0c7987887f3c7814539bae1157ed5e9af55a175baef1037fbc6938d. Installed base APK matched. [Regression](TEST_RESULTS.md) includes 482 backend unit, 96 database and 706 mobile passes. The mobile dependency audit retains seven moderate findings.
 
-Review [migration approval](DATABASE_MIGRATION_APPROVAL.md) separately. The protected database and original Samsung app were untouched. Keep the [outstanding issues](ISSUE_REGISTER.csv) open, including the Phase 0 release gates. No Widgets work began.
+[Stock and meal changes](LOW_STOCK_AND_MEALS.md) support five units and explicit plan confirmation. [FCM integration](FCM_INTEGRATION.md) documents sender handling and the registration loop repair. [Migration approval](DATABASE_MIGRATION_APPROVAL.md) now includes 0056 and 0057. The original database and registered app were left intact. Keep [release limitations](KNOWN_LIMITATIONS.md) open. Owner acceptance is still required before Widgets.
