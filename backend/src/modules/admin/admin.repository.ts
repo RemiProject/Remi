@@ -56,12 +56,7 @@ export class AdminRepository {
 
   async findLoginCandidate(normalizedEmail: string): Promise<LoginCandidate | null> {
     const rows = await this.prisma.$queryRaw<LoginCandidate[]>`
-      SELECT u."id" AS "userId", u."name", u."passwordHash", u."emailVerifiedAt",
-             s."status" AS "staffStatus", s."mfaRequired"
-      FROM "User" u
-      LEFT JOIN "AdminStaff" s ON s."userId" = u."id"
-      WHERE lower(u."email") = ${normalizedEmail} AND u."deletedAt" IS NULL
-      LIMIT 1`;
+      SELECT * FROM public.remi_staff_credential(${normalizedEmail}::text)`;
     return rows[0] ?? null;
   }
 

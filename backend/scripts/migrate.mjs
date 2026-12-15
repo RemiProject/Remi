@@ -16,6 +16,8 @@ if (!url) {
 const client = new pg.Client({ connectionString: url });
 await client.connect();
 try {
+  // Serialize the ledger read and the complete run across concurrent deployers.
+  await client.query("SELECT pg_advisory_lock(hashtext(current_database()), hashtext('remi:migrate'))");
   await client.query(`CREATE TABLE IF NOT EXISTS "_migrations" (
     name text PRIMARY KEY, checksum text NOT NULL, "appliedAt" timestamptz NOT NULL DEFAULT now())`);
   const applied = new Map((await client.query('SELECT name, checksum FROM "_migrations"')).rows.map((r) => [r.name, r.checksum]));
