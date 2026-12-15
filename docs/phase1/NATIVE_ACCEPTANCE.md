@@ -1,8 +1,10 @@
 # Physical Samsung evidence
 
-Samsung SM-S948B, Android 17, 1080×2340, density 450, system font scale 1.0. The QA package was updated with adb install -r. The original package was never targeted. Power saver reported 0. The standby bucket changed from 30 before QA to 10 after use. The four app channels were observed at importance 3. No battery exemptions or global phone settings were changed. The QA app remained on the disposable A account. Test water, shopping and meal schedules were switched off after the trials. Both external expiry push preferences were left off on A to avoid follow-up messages from the pagination fixtures.
+**Current build bcfd3d2** · [Native previews, lock screen and destinations](PREVIEW_ACCEPTANCE.md). The remaining sections document earlier builds and their previous generic text.
 
-**Final build 0e91a8b** · [Delivery records](DELIVERY_TRIALS.csv). The only provider was the real HTTP v1 adapter on r1live. SENT 1 means a successful HTTP response on attempt one. The response body was discarded. Device observations were correlated by isolated event, time, QA notification count and authorized destination. Each native excerpt contains the generic message only.
+Samsung SM-S948B, Android 17, 1080×2340, density 450, system font scale 1.0. The QA package was updated with adb install -r. The original package was never targeted. Power saver reported 0. The standby bucket changed from 30 before QA to 10 after use. The four app channels were observed at importance 3. No battery exemptions or global phone settings were changed. At the end of this earlier test the QA app remained on the disposable A account. Test water, shopping and meal schedules were switched off after the trials. Both external expiry push preferences were left off on A to avoid follow-up messages from the pagination fixtures.
+
+**Earlier build 0e91a8b** · [Delivery records](DELIVERY_TRIALS.csv). The only provider was the real HTTP v1 adapter on r1live. SENT 1 means a successful HTTP response on attempt one. The response body was discarded. Device observations were correlated by isolated event, time, QA notification count and authorized destination. Each earlier native excerpt contains the generic message only.
 
 | Scenario | Physical evidence | Result |
 |---|---|---|

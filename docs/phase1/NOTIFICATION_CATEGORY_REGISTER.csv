@@ -6,7 +6,7 @@ MEAL_REMINDER,PlannedMeal,opt in and selected local period,specific recipe confi
 HYDRATION_REMINDER,HydrationRecord and settings,opt in and goal unmet,hydration,live Arabic FCM tap and SQL,no automatic logging
 SHOPPING_REMINDER,ShoppingList and items,opt in active with needed lines,shopping focused list,live foreground tap,existing list singular copy issue
 PURCHASE_RECEIVED,FoodEvent PURCHASED,other member within day,kitchen,SQL peer and actor,no member details
-MEMBER_CHANGED,HouseholdMember,other member joined or left,household,SQL join,role-only changes excluded
+MEMBER_CHANGED,HouseholdMember,other member joined or left,household,live join and departure in English and Arabic,role-only changes excluded
 HOUSEHOLD_INVITE,HouseholdInvitation,verified email and active invitation,household,SQL revocation,requires existing home and separate email acceptance
 ACCOUNT_SECURITY,password change,account with active home,account security,SQL password event,sign-in attempts excluded
 RECOMMENDATION_READY,AIRecommendation,active passed unexpired,inbox,existing recommendation tests,no specific review route

@@ -1,6 +1,8 @@
 # Owner approval required
 
-Protected ai_kitchen on ai-kitchen-db-1, port 5433, volume ai-kitchen_pgdata was left untouched. The Phase 0 ledger records 52 entries. All eight files 0046–0053 still require the [Phase 0 approval](../phase0/integration/DATABASE.md). Review Phase 1 separately in the order below. No partial all-pending run.
+The preview update uses the existing schedule JSON and adds no migration.
+
+Protected ai_kitchen on ai-kitchen-db-1, port 5433, volume ai-kitchen_pgdata was left untouched. The Phase 0 ledger records 52 entries. All eight files 0046–0053 still require the [Phase 0 approval](https://github.com/RemiProject/Remi/blob/bcfd3d2f05bed7e0d7231acbd28e60d0e77357ed/docs/phase0/integration/DATABASE.md). Review Phase 1 separately in the order below. No partial all-pending run.
 
 | File | SHA-256 of exact SQL |
 |---|---|

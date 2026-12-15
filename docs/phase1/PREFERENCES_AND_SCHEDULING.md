@@ -1,5 +1,7 @@
 # Scheduling and preferences
 
+Notification previews use detailedNotificationPreviews and setDetailedNotificationPreviews(enabled). The default is false. The app syncs English or Arabic with setNotificationLanguage after sign-in and language changes, retrying after connection failures. The last synced selection applies across the account, falling back to profile language. Schedule and preview writes merge independent keys in NotificationSchedule.settings. No migration is needed. Inbox text uses the current setting and current data, so previously delivered messages may differ after a change.
+
 Home bell → Notification settings. The phone permission is separate from server PUSH and EMAIL preferences. Existing PUSH defaults on and EMAIL defaults off. Mail requires a verified recipient and a configured sender. External account alerts can also be disabled or deferred. The authenticated password-change record has no optional delivery dependency.
 
 Choose an IANA zone or use the phone zone. The initial zone is the account zone. Times use HH:mm. Global and existing per-channel quiet windows pause external claims, including midnight wrap, start inclusive and end exclusive. Clear both global fields to remove that window. The inbox remains available. Expired windows are not replayed after quiet hours.

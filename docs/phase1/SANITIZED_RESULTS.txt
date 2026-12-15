@@ -1,4 +1,8 @@
-Closure 0e91a8b · Android QA
+Preview update bcfd3d2 · 514 backend / 96 database / 706 mobile passed
+15 physical alerts · 14 read on tap · 1 intentionally left for logout
+See PREVIEW_ACCEPTANCE.md for screenshots and boundaries.
+
+Previous Closure 0e91a8b · Android QA
 Backend unit 482 passed / database 96 passed / mobile 706 passed, 0 skipped
 Final embedded bundle 1m 10s / Gradle assemble 30s
 Sender validation HTTP 200 · FirebaseApp initialization successful

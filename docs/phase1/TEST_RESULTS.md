@@ -1,5 +1,9 @@
 # Phase 1 verification
 
+**Preview update** · [Backend CI](https://github.com/RemiProject/Remi/actions/runs/49616787038) and [Mobile CI](https://github.com/RemiProject/Remi/actions/runs/49616787201) passed on bcfd3d2f05bed7e0d7231acbd28e60d0e77357ed. Local backend build, typecheck and lint passed. 514 unit tests in 57 files passed including both languages, fallback values, counts, adapters and privacy. Database suites passed 20 + 31 + 7 + 16 + 22 checks and the scheduling SQL drill on r1fresh. Mobile typecheck, lint and 706 tests passed with zero skipped. [Physical results](PREVIEW_ACCEPTANCE.md).
+
+## Earlier baseline
+
 Final implementation on [draft PR 42](https://github.com/RemiProject/Remi/pull/42). [Backend CI](https://github.com/RemiProject/Remi/actions/runs/49608478501) and [Mobile CI](https://github.com/RemiProject/Remi/actions/runs/49608478836) passed on 0e91a8b394d287b40a3a750c1cf3fc8817f0f805. CI includes the notification SQL drill and schema freshness check.
 
 | Local check | Observed |
