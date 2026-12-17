@@ -50,6 +50,19 @@ object Snapshot {
                     // show anything (such as @font resources) a real host would drop.
                     val hostContext=c.createPackageContext(c.packageName,Context.CONTEXT_RESTRICTED)
                     val view=views.apply(hostContext,host)
+                    if(variant=="full" && kind in listOf("shopping","kitchen","meals")){
+                        // A launcher can recycle the same inflated hierarchy across both switches.
+                        val visibleTitle=checkNotNull(view.contentDescription).toString()
+                        val hiddenCard=Fixture.state(lang,if(dark)"dark" else "light","private")
+                            .getJSONObject("cards").getJSONObject(type)
+                        val hidden=Bento(c,Snapshot.kinds.indexOf(kind),ar,w,h,dark,zone,false,link)
+                            .render(hiddenCard,false,"",null,false)
+                        hidden.reapply(hostContext,view)
+                        val suffix=if(ar)"التفاصيل مخفية" else "Details hidden"
+                        check(view.contentDescription.toString()==visibleTitle+" · "+suffix)
+                        views.reapply(hostContext,view)
+                        check(view.contentDescription.toString()==visibleTitle)
+                    }
                     host.addView(view,FrameLayout.LayoutParams(wp,hp))
                     host.measure(View.MeasureSpec.makeMeasureSpec(wp,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(hp,View.MeasureSpec.EXACTLY))
                     host.layout(0,0,wp,hp)

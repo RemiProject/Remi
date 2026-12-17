@@ -88,7 +88,9 @@ internal class Bento(
         }
         v=layout(if(split)"bento_water_split" else if(tall)"bento_"+key+"_tall" else if(!compact)"bento_"+key else if(kind==0)"bento_compact" else "bento_"+key+"_small")
         text(R.id.widget_name,title)
-        bind(R.id.widget_root,-1)
+        // One UI can reapply the same layout after privacy changes. Reset the spoken
+        // title on every update, including when details become visible again.
+        bind(R.id.widget_root,-1,label=title)
         // Prefer the reading to a duplicate title when the host has little vertical room.
         if((height<200 && scale>1.2f && (kind==0 || kind==4)) ||
             (kind==0 && tall && height<310))show(R.id.widget_top,false)
