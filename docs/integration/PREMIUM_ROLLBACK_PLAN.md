@@ -1,0 +1,16 @@
+# Premium startup and recovery
+
+## Normal operation
+
+1. Keep the paired PC running on its private Wi-Fi network. Start Docker Desktop and confirm the existing database and object storage services are healthy. Preserve the existing volumes.
+2. Run `D:\Remi-Unified\artifacts\Start-Remi-WiFi.cmd` from the owner account if the services are down. The launcher checks the canonical backend tree and uses the existing restricted runtime configuration. The original API listens on loopback and the HTTPS gateway is restricted to the paired phone. The owner installation needs neither Metro nor USB.
+3. Check loopback readiness and the HTTPS certificate before refreshing Remi on the paired Samsung. A request from the host can receive 403 after TLS succeeds. Check the paired addresses, name discovery, system clock and private firewall scope if the phone cannot connect. Keep the original network reservations and trust materials. Do not disable TLS or open a public port.
+4. The separate QA app uses a disposable server. Keep its credentials, reverse mapping and data isolated. The worker-free test harness does not provide production push.
+
+## Recovery boundaries
+
+- **Application.** Keep the premium APK and previous original paired APK together in restricted storage. The previous APK SHA-256 is `45ae9f504f85f874bc41704b3e011a7f8d71f57377d3dcb70af6748c204461c1`. Check its checksum, application ID, signer, version code, pairing and compatibility with current local data before an owner-approved rollback. Select the intended device explicitly. Use `adb -s <serial> install -r <verified-original.apk>` only for a compatible same-or-higher code. Stop if Android refuses. Never uninstall, downgrade or clear storage. Recheck the installed hash, retained session, household and Wi-Fi.
+- **Source.** Use `recovery/pre-premium-20261218` in a new detached worktree for comparison. For a shared rollback, submit a reviewed revert of the merge using its main parent and rerun CI. Preserve current history. The approved application merge did not change the backend tree.
+- **Database.** No Premium schema change. Do not restore PostgreSQL for a UI or notification problem. The two existing dumps matched their recorded hashes and decoded with 90 table-data entries each. A fresh read-only custom-format dump matched its hash and decoded with 94 table-data entries. Full decoding is distinct from a new restore rehearsal. The previous isolated restores remain documented in [the installation report](SAMSUNG_FINAL_ACCEPTANCE.md). For actual corruption, pause writes only with approval, take a new verified backup, restore separately and reconcile ledger, constraints and record counts before requesting a switch. Never overwrite the live volume as a test.
+- **Historical material.** The restricted recovery directory contains checksums, Git bundles, per-root manifests, file objects and the local restore utility. Verify checksums and use a new, access-restricted destination. Restore sources and ignored files in isolation. Recreate dependencies from the frozen lockfiles. Never import a historical configuration into the running services without review.
+- **Missing push alert.** Preserve the existing sign-in and device token. Follow the [open investigation](PREMIUM_SAMSUNG_ACCEPTANCE.md). No retry, mass send or credential rotation is authorized by this recovery plan.
