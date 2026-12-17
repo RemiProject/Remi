@@ -181,7 +181,7 @@ function ScanBody() {
     </SurfaceCard>}
     {!!error && <StatusMessage error text={error} />}
     {showTyped && <SurfaceCard style={{gap:12}}>
-      <FormField label={c('Barcode number', 'رقم الباركود')} autoFocus editable={!handling.current} value={typed}
+      <FormField label={c('Barcode number', 'رقم الباركود')} autoFocus editable={phase.name!=='looking'} value={typed}
         onChangeText={value => { if (phase.name === 'missing') again(); setTyped(value.replace(/[٠-٩]/g, d => String(d.charCodeAt(0)-1632)).replace(/[^0-9]/g, '')); }}
         keyboardType="number-pad" />
       <SigButton icon="search" label={c('Look up', 'بحث')} disabled={!isProductBarcode(typed) || phase.name === 'looking'} onPress={() => { void lookUp(typed); }} />

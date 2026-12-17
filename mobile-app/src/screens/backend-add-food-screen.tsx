@@ -164,7 +164,7 @@ function BackendAddFoodForm() {
       <View style={{ gap: 8 }}>
         <SectionLabel>{tr('Keep in', 'مكان الحفظ')}</SectionLabel>
         <SelectionTiles label={f.storage} value={draft.storage} disabled={saving} onChange={id => store.change('storage', id)}
-          options={storageOptions.map(option => ({ key: option.id, label: inventoryMessages[language][option.id], icon: storageIcons[option.id] }))} />
+          options={storageOptions.map(option => ({ key: option.id, label: option.id==='refrigerator' && !rtl ? 'Fridge' : inventoryMessages[language][option.id], icon: storageIcons[option.id] }))} />
         {errors.storage && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{t.required}</AppText>}
         {state.storageSource === 'suggested' && <NoteLine>{rtl ? 'مقترح من إرشادات التخزين في ريمي. غيّره إن كنت تحفظه في مكان آخر.' : "Suggested from Remi's storage guidance. Change it if you keep it somewhere else."}</NoteLine>}
       </View>
