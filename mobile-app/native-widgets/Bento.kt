@@ -163,7 +163,13 @@ internal class Bento(
         val progress=if(goal>0) total.toDouble()/goal else -1.0
         if(tall){
             // The ring scales with the host; the bitmap stays bounded and is shown with fitCenter.
-            val size=if(split && sized) minOf(height-66,width-174,250) else (height-(if(height<310)108 else if(scale>1.2f)158 else 136)).coerceIn(104,222).coerceAtMost(width-28)
+            val reserve=when {
+                height<310 && scale>1.15f->124
+                height<310->108
+                scale>1.15f->158
+                else->136
+            }
+            val size=if(split && sized) minOf(height-66,width-174,250) else (height-reserve).coerceIn(104,222).coerceAtMost(width-28)
             if(sized)for(view in listOf(R.id.widget_ringbox,R.id.widget_ring)){
                 v.setViewLayoutWidth(view,size.toFloat(),TypedValue.COMPLEX_UNIT_DIP)
                 v.setViewLayoutHeight(view,size.toFloat(),TypedValue.COMPLEX_UNIT_DIP)
