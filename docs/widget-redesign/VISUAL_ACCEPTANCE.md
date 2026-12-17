@@ -2,7 +2,7 @@
 
 Reference: [concept C](concepts/concept-c-signature-modern.html), approved on 2026-12-17. Build: QA APK `2cf71244…` (see [MASTER_REPORT.md](MASTER_REPORT.md)).
 
-**Verdict on the emulator: matches the approved reference, with the documented differences below. Samsung physical acceptance has not been done yet.**
+**Verdict: matches the approved reference on the emulator and on the physical Samsung SM-S948B (One UI, Android 17), with the documented differences below. Still open: tighter use of extra height at 3 × 3, a physical 2 × 2 and 3 × 2 check, and your sign-off.**
 
 ## Evidence
 
@@ -13,6 +13,7 @@ Reference: [concept C](concepts/concept-c-signature-modern.html), approved on 20
 | Exact-size renders | The real RemoteViews inflated through a restricted host context at compact 164 × 182, medium 248 × 182 and Samsung 294 × 218 dp (shown at 0.833) | [EN light](screens/after-en-light.webp), [EN dark](screens/after-en-dark.webp), [AR light](screens/after-ar-light.webp), [AR dark](screens/after-ar-dark.webp), `after-samsung-*.webp` |
 | Interaction states | Saving, offline retry, row-local pending, empty kitchen, all done, no goal, three privacy-hidden widgets | `states-{en,ar}-{light,dark}.webp` |
 | Before (Samsung) vs after | The accepted Samsung screenshots next to the Samsung-size renders | [before-after.webp](screens/before-after.webp) |
+| **Samsung physical** | QA APK `2cf71244…` on the SM-S948B (serial …43AD), installed only as `phasezero`. The five pinned QA instances, 3 × 3 (294 × 340 dp layout, 0.833 host scale), fixture day, EN/AR × light/dark, cropped from real One UI screenshots | [samsung-board.webp](screens/samsung/samsung-board.webp), `screens/samsung/{en,ar}-{light,dark}-*.webp` |
 | Live tap | +250 ml on the real launcher widget goes through receive, pending render, expedited job and headless auth | [tap-water.mp4](screens/launcher/tap-water.mp4) |
 
 The exact-size renders come from `native-widgets/androidTest/Snapshot.kt`. It runs only in the debuggable QA instrumentation APK and never ships in the app. It calls the production `Bento` renderer and inflates with `RemoteViews.apply()` in a `CONTEXT_RESTRICTED` package context, the same allow-listed inflater a launcher uses. Re-run it with `am instrument -e mode snapshot -e variant full|pending|retry|rowpending|empty|private`.
@@ -31,7 +32,7 @@ The exact-size renders come from `native-widgets/androidTest/Snapshot.kt`. It ru
 | Misleading progress graphics | Pass | Fibre without a goal has no ring, no track, no % (tested) |
 | Inconsistent shapes | Pass | Launcher radius on 12+, 14/16/18/10 dp inner system |
 | Awkward Arabic layouts | Pass | RTL mirrored, Arabic-Indic digits, no Latin letter-spacing on Arabic |
-| Unnecessary empty space | Partial | At the Pixel's 3 × 3 default (~267 × 358 dp), Kitchen and Hydration have generous vertical space. At 3 × 2, the Samsung target, they are tight, as designed |
+| Unnecessary empty space | Partial | At the 3 × 3 placements both launchers chose (Pixel ~267 × 358 dp; One UI 294 × 340 dp), Hydration, Kitchen and Meals leave visible empty vertical space (confirmed on the Samsung). At 3 × 2 they are tight, as designed. Follow-up: use the extra height at 3 × 3 |
 | Material discrepancies with the mockup | Pass with documented differences | Below |
 
 ## Documented differences from the mockup
@@ -46,4 +47,5 @@ The exact-size renders come from `native-widgets/androidTest/Snapshot.kt`. It ru
 - Shopping rows are 30–35 dp tall at 3 × 2, below 48 dp. This was already accepted as a grid limit; taller hosts get more height per row.
 - The Pixel launcher refused programmatic resizing below its 3 × 3 placement, so launcher captures are at 3 × 3. The 2 × 2 and 3 × 2 geometry is covered by the exact-size renders.
 - Bitmap colours for rings and segments follow the theme at render time. If the system theme changes while the app process is dead, the XML surfaces switch immediately and the graphics update on the next render. This behaviour is unchanged from Phase 2.
-- **Not yet verified:** Samsung One UI launcher screenshots, the Samsung physical font face, TalkBack, and display sizes or font scales beyond the automated ones. Do not treat any statement here as physical-device evidence.
+- **Samsung, verified 2026-12-17:** One UI renders all five widgets in SamsungOne, with no clipping in EN/AR × light/dark at 3 × 3, correct Arabic-Indic digits and correct RTL mirroring. Your original `com.remi.cookbook.v4` app and its widgets were not changed (update time still 14:50:25). Only the QA package's widget state was replaced by the fixture day, which shows "Out of date" after an hour; `am instrument -e mode reset …WidgetReplay` clears it.
+- **Not yet verified:** physical 2 × 2 and 3 × 2 placements, TalkBack, larger font and display sizes, and a signed-in round trip.

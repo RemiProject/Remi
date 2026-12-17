@@ -8,7 +8,7 @@
 | SHA-256 | `2cf71244aad00940b9439fa10ab4653bda29e4eb0cb7059d2acc010f9c0d82b2` |
 | Instrumentation APK | `Remi-Signature-Widgets-QA-Instrumentation.apk`, SHA-256 `3e401a552f589e3030f5728d8dbc3087b5d2d4b3c24b2192b676897e8380a3b4` |
 | Package | `com.remi.cookbook.v4.phasezero` (QA), version 4.0.0 (1), arm64-v8a and x86_64, signer SHA-1 `5e8f1606…` (existing QA certificate) |
-| Status | Implemented and verified on an Android 15 emulator. **Samsung physical acceptance and a signed-in end-to-end pass are still open.** Not merged |
+| Status | Implemented and verified on an Android 15 emulator and on the physical Samsung SM-S948B (QA package only, 3 × 3, EN/AR × light/dark). **Still open: 3 × 3 height use, a physical 2 × 2 and 3 × 2 check, a signed-in end-to-end pass, and your sign-off.** Not merged |
 
 ## Deliverables
 
@@ -75,12 +75,12 @@
 
 - The canonical workspace `D:\Remi-Unified` stayed on the feature branch. Its existing `mobile-app/android` tree (the original package `com.remi.cookbook.v4`, built earlier today) was **not touched**.
 - The QA build ran in a temporary detached worktree, `D:\RS`, with a short path because Windows CMake path limits broke a longer one. It used the documented QA environment (`REMI_QA_ANDROID=1`, the external QA Firebase file, loopback API). The worktree is removed after delivery.
-- The APK was installed only on a disposable emulator AVD (`Remi_Signature_QA`). The Samsung, the original app, the original database, the Google session, Firebase credentials, Wi-Fi pairing material, signing keys and backups were not accessed.
+- The APK was installed on a disposable emulator AVD (`Remi_Signature_QA`). With your approval it was then installed on the Samsung **as the QA package only** (`install -r` over the earlier QA build `88a34c69…`; no uninstall, no data clear). The installed hash matched. The original app, its widgets, the original database, the Google session, Firebase credentials, port mappings, signing keys and backups were not touched.
 - To install on the Samsung later: this QA package sits beside the original app. Install it over a previous `phasezero` QA build only, and **never over `com.remi.cookbook.v4`** without separate approval.
 
 ## Open items before merge
 
-1. **Samsung visual pass.** Pin all five widgets on One UI at 3 × 2 (and 2 × 2), in EN/AR and light/dark, and compare with `after-samsung-*.webp`. Check the SamsungOne face, the 0.833 host scale and the `k` type scaling.
+1. **Samsung visual pass.** Done at 3 × 3 ([samsung-board.webp](screens/samsung/samsung-board.webp)): no clipping, SamsungOne face, correct Arabic. Remaining: resize to 3 × 2 and 2 × 2 on the phone, and use the spare height in Hydration, Kitchen and Meals at 3 × 3.
 2. **Signed-in functional pass** on the isolated QA API and database: drink, undo, check and uncheck persisting; multiple instances; offline replay; theme and language sync. Then repeat on the Samsung.
 3. **Your decision on water format:** "1.25 L" (current, kept) or "1,250 ml" (mockup).
 4. Optional: let the Kitchen and Hydration layouts use the extra height at 3 × 3 more fully.
