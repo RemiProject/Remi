@@ -23,10 +23,16 @@ import java.io.File
 class WidgetReplay : Instrumentation() {
     private var mode=""
     private var instance=0
+    private var lang="en"
+    private var theme="light"
+    private var variant="full"
     override fun onCreate(args:Bundle?) {
         super.onCreate(args)
         mode=args?.getString("mode").orEmpty()
         instance=args?.getString("instance")?.toIntOrNull()?:0
+        lang=args?.getString("lang")?:"en"
+        theme=args?.getString("theme")?:"light"
+        variant=args?.getString("variant")?:"full"
         start()
     }
     override fun onStart() {
@@ -83,6 +89,30 @@ class WidgetReplay : Instrumentation() {
                     check(after.optString("undo")==before.optString("undo"))
                 }
                 "clear"->check(!saved.exists() || saved.delete())
+                // Visual QA only: a fixed sample day rendered by the real launcher code path.
+                // Debuggable QA package only; it never reaches the backend or a real account.
+                "fixture"->{
+                    val state=Fixture.state(lang,theme,variant)
+                    check(Tiles.save(c,state,before.optString("rev")))
+                    Tiles.present(c,lang,"system",true)
+                    Tiles.appearance(c,theme)
+                    Tiles.render(c)
+                }
+                "reset"->Tiles.clear(c)
+                "snapshot"->{
+                    val dir=java.io.File(c.getExternalFilesDir(null),"signature")
+                    val n=Snapshot.render(this,c,dir,variant,
+                        if(variant=="full") listOf("water","shopping","kitchen","meals","nutrition") else listOf("water","shopping","kitchen","meals","nutrition"),
+                        if(variant=="full") Snapshot.sizes.keys else listOf("medium","compact"))
+                    out.putInt("snapshots",n)
+                }
+                // Ask the launcher to pin one provider; the tester confirms on screen.
+                "pin"->{
+                    val type=listOf("Water","Shopping","Kitchen","Meals","Nutrition").indexOf(variant)
+                    check(type>=0)
+                    val provider=ComponentName(c,"com.remi.widgets."+listOf("Water","Shopping","Kitchen","Meals","Nutrition")[type])
+                    check(AppWidgetManager.getInstance(c).requestPinAppWidget(provider,null,null))
+                }
                 else->error("unknown test mode")
             }
             out.putString("probe",mode)

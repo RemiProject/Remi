@@ -51,7 +51,8 @@ module.exports = function widgets(config) {
     }
     const root=path.join(c.modRequest.projectRoot,'native-widgets');
     if(c.android.package==='com.remi.cookbook.v4.phasezero'){
-      put('../androidTest/java/com/remi/widgets/test/WidgetReplay.kt',fs.readFileSync(path.join(root,'androidTest/WidgetReplay.kt')));
+      for(const file of fs.readdirSync(path.join(root,'androidTest')).filter(f=>f.endsWith('.kt')))
+        put('../androidTest/java/com/remi/widgets/test/'+file,fs.readFileSync(path.join(root,'androidTest',file)));
     }
     for(const file of fs.readdirSync(root).filter(f=>f.endsWith('.kt')))
       put('java/com/remi/widgets/'+file,fs.readFileSync(path.join(root,file),'utf8').replaceAll('APP_NAMESPACE',c.android.package));
@@ -73,7 +74,8 @@ module.exports = function widgets(config) {
         android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>`);
 
     }
-    for(const [i,file] of ['eg-beid-tamatem','eg-roz-bel-bisella','tr-adana-kebab'].entries()){
+    // Picker sample photos: featured lunch, then breakfast and dinner, matching the sample names.
+    for(const [i,file] of ['eg-koshari','eg-ful-medames','eg-kebab'].entries()){
       put('res/drawable-nodpi/sig_example_photo'+i+'.webp',fs.readFileSync(path.join(c.modRequest.projectRoot,'assets/food/recipes/'+file+'.webp')));
     }
     require('./widget-layouts')(put);

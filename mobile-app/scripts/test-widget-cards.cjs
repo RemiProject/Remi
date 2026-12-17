@@ -132,7 +132,8 @@ test('Shopping rows inherit the current launcher palette after a system theme sw
  for(const size of ['','_small'])for(const night of [false,true]){
    const xml=files['res/layout'+(night?'-night':'')+'/bento_shopping'+size+'_system.xml'];
    const suffix=night?'_dark':'';
-   for(let i=0;i<4;i++){
+   // Signature Modern: compact keeps three rows, medium up to five.
+   for(let i=0;i<(size?3:5);i++){
      for(const [id,icon] of [['mark','blank'],['tick','tick']]){
        const view=xml.split('widget_'+id+i+'"')[1].split('/>')[0];
        assert.ok(view.includes('@drawable/sig_'+icon+'_icon'+suffix+'"'));
@@ -141,4 +142,28 @@ test('Shopping rows inherit the current launcher palette after a system theme sw
      assert.ok(xml.split('widget_label'+i+'"')[1].split('/>')[0].includes('@color/sig_text'+suffix+'"'));
    }
  }
+});
+
+test('Signature Modern layouts inflate only RemoteViews-allowed classes and never repeat an attribute',()=>{
+ const files={};require('../plugins/widget-layouts')((name,xml)=>files[name]=xml);
+ const layouts=Object.entries(files).filter(([name])=>/^res\/layout/.test(name));
+ assert.ok(layouts.length>=100);
+ for(const [name,xml] of layouts){
+   for(const [,tag] of xml.matchAll(/<([A-Za-z.]+)[\s>]/g)) assert.match(tag,/^(LinearLayout|FrameLayout|TextView|ImageView)$/,name+' uses '+tag);
+   for(const [,attrs] of xml.matchAll(/<\w+ ([^>]*?)\/?>/g)){
+     const keys=[...attrs.matchAll(/([\w:]+)="/g)].map(m=>m[1]);
+     assert.equal(new Set(keys).size,keys.length,name+' repeats an attribute');
+   }
+   assert.doesNotMatch(xml,/@font\//,name+' relies on a font a launcher cannot load');
+ }
+ // Arabic is generated, mirrored and free of Latin-only typographic settings.
+ const ar=files['res/layout/bento_water_ar.xml'];
+ assert.match(ar,/layoutDirection="rtl"/);
+ assert.doesNotMatch(ar,/letterSpacing|fontFeatureSettings/);
+});
+test('missing goals never draw a ring and JSON nulls never become text',()=>{
+ const view=fs.readFileSync('native-widgets/Bento.kt','utf8'), ink=fs.readFileSync('native-widgets/Ink.kt','utf8');
+ assert.match(ink,/if\(value<0\)continue/);
+ assert.match(view,/isNull\(key\)/);
+ assert.doesNotMatch(view,/optString\("(food|title|summary)"\)/);
 });
