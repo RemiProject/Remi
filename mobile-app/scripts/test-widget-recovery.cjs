@@ -263,3 +263,52 @@ test('process startup and interrupted jobs retain a retry path even before React
  assert.match(job,/removeCallbacks\(startTimeout/);
  assert.match(job,/removeReactInstanceEventListener/);
 });
+
+function nutritionWidget() {
+ const env=sandbox();
+ env.tiles.kind=id=>id===42?'Nutrition':null;
+ Object.assign(env.state(),{
+   day:'today',at:Date.now(),generation:'visible-session',bindings:{Nutrition:'signed-link'},
+   pending:undefined,options:{visible:true,nutrition:true},
+   cards:{Nutrition:{rows:[{route:'nutrition',label:'Nutrition'}]}}
+ });
+ return env;
+}
+test('Nutrition root verifies household membership without fetching unrelated widget data',async()=>{
+ const {auth,api}=nutritionWidget();
+ const identity=auth.authenticatedGraphql;
+ let checks=0;
+ auth.authenticatedGraphql=async q=>{
+   if(!q.includes('myHouseholds')) throw Error('WidgetData refresh unavailable');
+   checks++;
+   return identity(q);
+ };
+ assert.equal(await api.openWidget('signed-link',42,-1),'/nutrition');
+ assert.equal(checks,1);
+});
+test('Nutrition rejects hidden, stale, wrong household and non-root intents',async()=>{
+ for(const change of [{options:{visible:true,nutrition:false}},{options:{visible:false,nutrition:true}},
+   {day:'yesterday'},{owner:'url|b'},{home:'other'},{at:Date.now()-3600001}]){
+   const {api,state}=nutritionWidget();
+   Object.assign(state(),change);
+   assert.equal(await api.openWidget('signed-link',42,-1),undefined);
+ }
+ const {api}=nutritionWidget();
+ assert.equal(await api.openWidget('old',42,-1),undefined);
+ assert.equal(await api.openWidget('signed-link',43,-1),undefined);
+ assert.equal(await api.openWidget('signed-link',42,-2),undefined);
+});
+test('Nutrition rejects a privacy or account transition while identity is loading',async()=>{
+ for(const race of ['privacy','account','binding','membership']){
+   const {auth,tiles,api}=nutritionWidget(), get=auth.authenticatedGraphql;
+   auth.authenticatedGraphql=async q=>{
+     const data=await get(q);
+     if(race==='privacy') tiles.clear();
+     if(race==='account') auth.getIdentityRevision=()=>2;
+     if(race==='binding') tiles.read=()=>JSON.stringify({generation:'visible-session',bindings:{Nutrition:'new'}});
+     if(race==='membership') data.myHouseholds=[];
+     return data;
+   };
+   assert.equal(await api.openWidget('signed-link',42,-1),undefined);
+ }
+});
