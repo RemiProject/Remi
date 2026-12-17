@@ -177,7 +177,7 @@ module.exports=function generate(put){
     }
     const icon=(k,src,size,a='')=>img(k,src+'_icon'+suffix,dp(size),dp(size),a);
     const bg=k=>'android:background="@drawable/sig_'+k+suffix+'"';
-    const pad=small?10:tall?12:13;
+    const pad=small?10:tall?12:kind==='nutrition' && ar?9:13;
     const root=(body,a='',padded=true)=>col('root',body,ns+' android:contentDescription="@string/sig_'+kind+'_name" '+bg('bg_'+kind)+' android:clipToOutline="true" android:layoutDirection="'+(ar?'rtl':'ltr')+'" '+(padded?'android:padding="'+dp(pad)+'" ':'')+a,fill,fill);
     const header=(tone,iconKey,right='',h=0)=>row('top',icon('icon',iconKey,tall?21:16)+txt('name','title',tone,start(6)+' '+weight,'0dp')+right,mid,fill,h?dp(h):auto);
     let body;
@@ -220,7 +220,7 @@ module.exports=function generate(put){
      // Rings become the hero; the three readings sit in one row beneath them.
      const cell=i=>col('tile'+i,row('',img('dot'+i,'dot_'+['energy','protein','fibre'][i]+suffix,'7dp','7dp')+txt('metric'+i,'meta','subtle',start(4),auto),'android:gravity="center"',auto,auto)+
        txt('pct'+i,'value','text','android:gravity="center" android:textSize="18sp" '+top(3),fill)+txt('sub'+i,'meta','subtle','android:gravity="center" '+top(1),fill,auto,2),'android:gravity="center_horizontal" '+weight,'0dp',auto);
-     body=root(header('text','nutrition')+frame('',img('rings','','140dp','140dp','android:layout_gravity="center" android:scaleType="fitCenter"'),weight,fill,'0dp')+row('rows',cell(0)+cell(1)+cell(2),top(10),fill,auto));
+     body=root(header('text','nutrition')+frame('',img('rings','','140dp',fill,'android:layout_gravity="center" android:scaleType="fitCenter"'),weight,fill,'0dp')+row('rows',cell(0)+cell(1)+cell(2),top(10),fill,auto));
     }else if(idle){
      const ink=water?'water_ink':meals?'meals_ink':'text', sub=water?'water_sub':meals?'meals_sub':'subtle';
      body=root(col('top',icon('',kind,26)+space(fill,'10dp')+txt('name','value',ink)+space(fill,'6dp')+txt('value','secondary',sub,'android:lineSpacingExtra="2dp"',fill,auto,4),mid,fill,fill));

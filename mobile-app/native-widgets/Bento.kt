@@ -21,7 +21,7 @@ internal class Bento(
     private val zone:String, private val system:Boolean, private val link:(Int,Boolean)->PendingIntent
 ) {
     private val scale=c.resources.configuration.fontScale
-    private val compact=width < 224 || scale>1.25f && height<250 && (width<300 || kind==4 || kind==2 || kind==1)
+    private val compact=width < 224 || scale>1.25f && height<250
     // Select by available dp, independently of launcher cell labels.
     private val tall=!compact && height>=250
     private val split=tall && kind==0 && width>=370 && height>=285 && scale<=1.2f
@@ -89,7 +89,9 @@ internal class Bento(
         v=layout(if(split)"bento_water_split" else if(tall)"bento_"+key+"_tall" else if(!compact)"bento_"+key else if(kind==0)"bento_compact" else "bento_"+key+"_small")
         text(R.id.widget_name,title)
         bind(R.id.widget_root,-1)
-        if(height<200 && scale>1.2f && (kind==0 || kind==4))show(R.id.widget_top,false)
+        // Prefer the reading to a duplicate title when the host has little vertical room.
+        if((height<200 && scale>1.2f && (kind==0 || kind==4)) ||
+            (kind==0 && tall && height<310))show(R.id.widget_top,false)
         if(kind==1 || kind==2) {
             val slot=(0 until rows.length()).firstOrNull {rows.getJSONObject(it).has("route") && rows.getJSONObject(it).optString("route") in listOf("addItem","add","shopping","settings")}
             show(R.id.widget_add,slot!=null)
@@ -161,7 +163,7 @@ internal class Bento(
         val progress=if(goal>0) total.toDouble()/goal else -1.0
         if(tall){
             // The ring scales with the host; the bitmap stays bounded and is shown with fitCenter.
-            val size=if(split && sized) minOf(height-66,width-174,250) else (height-136).coerceIn(104,222).coerceAtMost(width-28)
+            val size=if(split && sized) minOf(height-66,width-174,250) else (height-(if(height<310)108 else if(scale>1.2f)158 else 136)).coerceIn(104,222).coerceAtMost(width-28)
             if(sized)for(view in listOf(R.id.widget_ringbox,R.id.widget_ring)){
                 v.setViewLayoutWidth(view,size.toFloat(),TypedValue.COMPLEX_UNIT_DIP)
                 v.setViewLayoutHeight(view,size.toFloat(),TypedValue.COMPLEX_UNIT_DIP)
@@ -281,6 +283,7 @@ internal class Bento(
             val sub=when {
                 count==0 && i==0->t("Nothing due","لا شيء قريب")
                 count==0->t("Stock looks fine","المخزون جيد")
+                i==0 && compact && scale>1.2f && width<190 && food.isNotBlank()->food
                 i==0->listOf(food,parts.getOrNull(0).orEmpty()).filter{it.isNotBlank()}.joinToString(" · ")
                 food.isNotBlank() && count>1->food+" +"+n(count-1)+t(" more"," أخرى")
                 else->food
@@ -414,7 +417,7 @@ internal class Bento(
             val size=(height-60-(85*scale).roundToInt()).coerceIn(78,220).coerceAtMost(width-28)
             if(sized){
                 v.setViewLayoutWidth(R.id.widget_rings,size.toFloat(),TypedValue.COMPLEX_UNIT_DIP)
-                v.setViewLayoutHeight(R.id.widget_rings,size.toFloat(),TypedValue.COMPLEX_UNIT_DIP)
+                // fitCenter uses the actual remaining height after wrapping localized goals.
             }
             if(drawn)v.setImageViewBitmap(R.id.widget_rings,Ink.rings(progress,tones.map{color(it)},color("track"),minOf(px((if(sized)size else 140).toFloat()),360)))
         }else if(drawn)v.setImageViewBitmap(R.id.widget_rings,Ink.rings(progress,tones.map{color(it)},color("track"),px(if(compact)54f else 96f)))
