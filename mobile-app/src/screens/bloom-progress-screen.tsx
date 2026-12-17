@@ -23,7 +23,7 @@ function RangeSwitch({ value, onChange, short, full }: { value: ProgressRange; o
   const palette = useBloomPalette();
   const { language } = useLanguage();
   const ar = language === 'ar';
-  return <View accessibilityRole="tablist" style={{ flexDirection: ar ? 'row-reverse' : 'row', padding: 3, borderRadius: BLOOM_RADIUS.pill, backgroundColor: palette.dark ? '#1A2640' : '#ECE9DE' }}>
+  return <View accessibilityRole="tablist" style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', padding: 3, borderRadius: BLOOM_RADIUS.pill, backgroundColor: palette.dark ? '#1A2640' : '#ECE9DE' }}>
     {RANGES.map(key => {
       const selected = key === value;
       return <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={ar ? full[key][1] : full[key][0]} onPress={() => onChange(key)}
@@ -51,7 +51,8 @@ export function BloomProgressPanel({ state }: { state: KitchenState<BloomData> }
 
   const metric = PROGRESS_METRICS.find(item => item.key === metricKey)!;
   const metricLabel = (item: (typeof PROGRESS_METRICS)[number]) => t(item.en, item.ar);
-  const formatValue = (value: number) => `${number(value, metric.decimals)} ${metric.unit}`;
+  const unitLabel = (unit: string) => ar ? ({ kcal: 'سعرة', g: 'غ', ml: 'مل', meals: 'وجبات' } as Record<string, string>)[unit] ?? unit : unit;
+  const formatValue = (value: number) => `${number(value, metric.decimals)} ${unitLabel(metric.unit)}`;
   // Visible labels stay short so they always fit; the full names are what screen readers announce.
   const rangeFull: Record<ProgressRange, [string, string]> = {
     today: ['Today', 'اليوم'], week: ['Last 7 days', 'آخر ٧ أيام'], month: ['Last 30 days', 'آخر ٣٠ يوماً'], all: ['Last 12 months', 'آخر ١٢ شهراً'],
@@ -96,7 +97,7 @@ export function BloomProgressPanel({ state }: { state: KitchenState<BloomData> }
       <View style={{ gap: 8 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t(`Metric: ${metricLabel(metric)}. Change metric`, `المقياس: ${metricLabel(metric)}. غيّر المقياس`)} accessibilityState={{ expanded: menuOpen }}
           onPress={() => setMenuOpen(open => !open)}
-          style={{ minHeight: 44, alignSelf: ar ? 'flex-end' : 'flex-start', flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: BLOOM_RADIUS.pill, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.hairline }}>
+          style={{ minHeight: 44, alignSelf: ar ? 'flex-end' : 'flex-start', direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: BLOOM_RADIUS.pill, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.hairline }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: metricKey === 'calories' ? BLOOM.pink : metricKey === 'proteinG' ? BLOOM.yellow : BLOOM.green }} />
           <AppText variant="label" style={{ color: palette.text, fontSize: 15 }}>{metricLabel(metric)}</AppText>
           <Icon name="chevronDown" size={16} color={palette.muted} />
@@ -105,9 +106,9 @@ export function BloomProgressPanel({ state }: { state: KitchenState<BloomData> }
           {PROGRESS_METRICS.map((item, index) => {
             const chosen = item.key === metricKey;
             return <Pressable key={item.key} accessibilityRole="menuitem" accessibilityState={{ selected: chosen }} onPress={() => { setMetricKey(item.key); setSelected(null); setMenuOpen(false); }}
-              style={{ minHeight: 46, paddingHorizontal: 16, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: index === 0 ? 0 : 1, borderTopColor: palette.hairline, backgroundColor: chosen ? palette.surfaceSoft : 'transparent' }}>
+              style={{ minHeight: 46, paddingHorizontal: 16, direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: index === 0 ? 0 : 1, borderTopColor: palette.hairline, backgroundColor: chosen ? palette.surfaceSoft : 'transparent' }}>
               <AppText variant="label" style={{ color: palette.text, fontWeight: chosen ? '600' : '500' }}>{metricLabel(item)}</AppText>
-              <AppText variant="caption" muted>{item.unit}</AppText>
+              <AppText variant="caption" muted>{unitLabel(item.unit)}</AppText>
             </Pressable>;
           })}
         </View>}
@@ -116,25 +117,25 @@ export function BloomProgressPanel({ state }: { state: KitchenState<BloomData> }
       {/* Main chart card. */}
       <View style={{ borderRadius: BLOOM_RADIUS.card, padding: 16, gap: 14, backgroundColor: palette.surface, boxShadow: palette.dark ? 'none' : '0 10px 26px rgba(23,35,63,0.07)' } as object}>
         {hasLogged && view.average.value !== null ? <>
-          <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
+          <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <AppText variant="caption" muted>{t('Average per logged day', 'المتوسط لكل يوم مسجّل')}</AppText>
               <AppText accessibilityLabel={t(`Average ${formatValue(view.average.value)} across ${view.average.loggedDays} logged days`, `المتوسط ${formatValue(view.average.value)} عبر ${view.average.loggedDays} أيام مسجّلة`)}
                 style={{ fontSize: 28, lineHeight: 34, fontWeight: '600', color: palette.text, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>
-                {number(view.average.value, metric.decimals)} <AppText variant="caption" muted>{metric.unit}</AppText>
+                {number(view.average.value, metric.decimals)} <AppText variant="caption" muted>{unitLabel(metric.unit)}</AppText>
               </AppText>
             </View>
             <AppText variant="caption" muted>{t(`${number(view.average.loggedDays)} logged`, `${number(view.average.loggedDays)} مسجّلة`)}</AppText>
           </View>
 
           {/* Chart: a y-scale with its top value, gridlines, bars, an optional goal line and date labels. */}
-          <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 6 }}>
+          <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', gap: 6 }}>
             <View style={{ width: 40, height: CHART_HEIGHT, justifyContent: 'space-between', paddingBottom: 18 }}>
               <AppText variant="caption" muted style={{ fontSize: 11, lineHeight: 14, textAlign: ar ? 'left' : 'right' }}>{number(max)}</AppText>
               <AppText variant="caption" muted style={{ fontSize: 11, lineHeight: 14, textAlign: ar ? 'left' : 'right' }}>0</AppText>
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <View accessibilityRole="adjustable" style={{ height: CHART_HEIGHT, borderBottomWidth: 1, borderBottomColor: palette.hairline, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: buckets.length > 20 ? 2 : 5 }}>
+              <View accessibilityRole="adjustable" style={{ height: CHART_HEIGHT, borderBottomWidth: 1, borderBottomColor: palette.hairline, direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'flex-end', gap: buckets.length > 20 ? 2 : 5 }}>
                 {[0.5, 1].map(line => <View key={line} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: CHART_HEIGHT * (1 - line), height: 1, backgroundColor: palette.hairline }} />)}
                 {view.goal !== null && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: (view.goal / max) * CHART_HEIGHT, borderTopWidth: 1.5, borderStyle: 'dashed', borderTopColor: BLOOM.yellow }} />}
                 {buckets.map((bucket, index) => {
@@ -150,7 +151,7 @@ export function BloomProgressPanel({ state }: { state: KitchenState<BloomData> }
                 })}
               </View>
               {/* X axis: only some labels, so they never collide. */}
-              <View style={{ flexDirection: ar ? 'row-reverse' : 'row', height: 20, marginTop: 4 }}>
+              <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', height: 20, marginTop: 4 }}>
                 {buckets.map((bucket, index) => <View key={bucket.start} style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
                   {index % labelEvery === 0 || index === buckets.length - 1 ? <AppText variant="caption" muted numberOfLines={1} style={{ fontSize: 10, lineHeight: 14, width: 44, textAlign: 'center' }}>{axisLabel(bucket)}</AppText> : null}
                 </View>)}
@@ -160,7 +161,7 @@ export function BloomProgressPanel({ state }: { state: KitchenState<BloomData> }
           {active && <AppText variant="caption" accessibilityLiveRegion="polite" muted>
             {bucketCaption(active)} · {active.value === null ? t('Not logged', 'غير مسجّل') : formatValue(active.value)}
           </AppText>}
-          {view.goal !== null && <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
+          {view.goal !== null && <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 16, borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: BLOOM.yellow }} />
             <AppText variant="caption" muted>{state.data?.hideNumbers ? eatingPlanMessages[language].hidden.goal : t(`Goal ${formatValue(view.goal)}`, `الهدف ${formatValue(view.goal)}`)}</AppText>
           </View>}
@@ -176,7 +177,7 @@ export function BloomProgressPanel({ state }: { state: KitchenState<BloomData> }
       </View>
 
       {/* Consistency: three small numbers, one caption each. */}
-      <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 10 }}>
+      <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', gap: 10 }}>
         {[
           { label: t('Logged days', 'أيام مسجّلة'), value: `${number(view.insights.loggedDays)}/${number(view.insights.totalDays)}` },
           { label: t('Current streak', 'السلسلة الحالية'), value: t(`${number(view.insights.currentStreak)}d`, `${number(view.insights.currentStreak)} ي`) },
@@ -190,7 +191,7 @@ export function BloomProgressPanel({ state }: { state: KitchenState<BloomData> }
       {/* This week: meals per day. Days with nothing logged are shown as an empty dot, never as a bar of zero. */}
       <View style={{ borderRadius: BLOOM_RADIUS.card, padding: 16, gap: 12, backgroundColor: palette.surface }}>
         <AppText variant="heading" style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: palette.text }}>{t('This week', 'هذا الأسبوع')}</AppText>
-        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
           {view.week.map(day => {
             const radius = 13, circumference = 2 * Math.PI * radius, fraction = Math.min(1, day.meals / 4);
             return <View key={day.date} accessible accessibilityLabel={`${dayLabel(day.date, { weekday: 'long' })}: ${day.logged ? t(`${number(day.meals)} meals`, `${number(day.meals)} وجبات`) : t('not logged', 'غير مسجّل')}`} style={{ flex: 1, alignItems: 'center', gap: 6 }}>
@@ -207,7 +208,7 @@ export function BloomProgressPanel({ state }: { state: KitchenState<BloomData> }
 
       {/* Food diary shortcut: the detail behind every number above. */}
       <Pressable accessibilityRole="button" accessibilityLabel={t('Open Food Diary', 'افتح سجل الطعام')} onPress={() => router.push('/food-diary')}
-        style={({ pressed }) => ({ minHeight: 64, borderRadius: BLOOM_RADIUS.card, padding: 14, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 12, backgroundColor: palette.surfaceSoft, opacity: pressed ? 0.9 : 1 })}>
+        style={({ pressed }) => ({ minHeight: 64, borderRadius: BLOOM_RADIUS.card, padding: 14, direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: palette.surfaceSoft, opacity: pressed ? 0.9 : 1 })}>
         <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="food" size={20} color={palette.text} />
         </View>

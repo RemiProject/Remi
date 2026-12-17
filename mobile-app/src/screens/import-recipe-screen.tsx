@@ -82,7 +82,7 @@ function ImportBody() {
       const result = await previewRecipeImport(target);
       setPreview(result); setName(result.name); setServings(result.servings ?? 4);
       setLinked(new Set(result.ingredients.flatMap((ingredient, index) => linkedByDefault(ingredient) ? [index] : [])));
-    } catch (failure) { setError(intakeError(failure)); }
+    } catch (failure) { setError(intakeError(failure, language)); }
     finally { setBusy(''); }
   };
   // A link handed over by the share sheet or a deep link is read straight away.
@@ -101,17 +101,17 @@ function ImportBody() {
       const recipe = await saveImportedRecipe(saveInput(preview, { name, servings, linked }));
       feedback.success();
       router.replace({ pathname: '/recipes/[id]', params: { id: recipe.id } });
-    } catch (failure) { feedback.error(); setError(intakeError(failure)); setBusy(''); }
+    } catch (failure) { feedback.error(); setError(intakeError(failure, language)); setBusy(''); }
   };
   const toggle = (index: number) => setLinked(current => { const next = new Set(current); if (next.has(index)) next.delete(index); else next.add(index); return next; });
   const enter = reduced ? undefined : FadeInDown.duration(260);
 
   if (!preview) return <>
-    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: 24, backgroundColor: '#FCE8DD' }}>
+    <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: 24, backgroundColor: '#FCE8DD' }}>
       <AddStudioArt kind="recipe" size={88} />
       <AppText style={{ flex: 1, color: '#17233F', fontWeight: '700' }}>{ar ? 'احفظ وصفة من رابط وراجعها قبل الحفظ.' : 'Bring a recipe into your collection.'}</AppText>
     </View>
-    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: 8 }}>
+    <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
       <View style={{ flex: 1 }}><FormField label={t.link} value={url} onChangeText={setUrl} placeholder="https://" autoCapitalize="none" autoCorrect={false} keyboardType="url" inputDirection="ltr" editable={!busy} /></View>
       <Button label={t.paste} variant="secondary" disabled={!!busy} onPress={() => { void Clipboard.getStringAsync().then(value => setUrl(firstUrl(value) ?? value.trim())).catch(() => setError(ar ? 'تعذر قراءة الحافظة.' : 'Could not read the clipboard.')); }} />
     </View>

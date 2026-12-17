@@ -20,6 +20,7 @@ function setup(head: { contentLength: number } | null, firstBytes = JPEG) {
   };
   const runner = { run: vi.fn(async (fn: (t: any) => any) => fn(tx)) } as any;
   const storage: ObjectStorage = {
+    put: vi.fn(async () => undefined),
     presignPut: vi.fn(async () => 'https://s3/put'),
     presignGet: vi.fn(async () => 'https://s3/get'),
     head: vi.fn(async () => head),

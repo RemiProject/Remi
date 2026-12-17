@@ -53,6 +53,11 @@ export class S3ObjectStorage implements ObjectStorage, OnModuleInit {
     }
   }
 
+  async put(key: string, body: Uint8Array, contentType: string): Promise<void> {
+    await this.internal.send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: body,
+      ContentLength: body.byteLength, ContentType: contentType, CacheControl: 'private, no-store' }));
+  }
+
   presignPut(input: PresignPutInput): Promise<string> {
     const cmd = new PutObjectCommand({
       Bucket: this.bucket,

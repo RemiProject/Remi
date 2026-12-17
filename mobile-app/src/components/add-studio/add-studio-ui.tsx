@@ -7,12 +7,12 @@ import { BLOOM, BLOOM_RADIUS, useBloomPalette } from '@/components/bloom/bloom-t
 /** Shared presentation primitives for real Add Studio flows; they deliberately contain no persistence or navigation rules. */
 export function StudioHeader({ title, action, actionLabel, onAction, rtl = false }: { title: string; action?: 'back' | 'close' | 'cancel'; actionLabel?: string; onAction?: () => void; rtl?: boolean }) {
   const palette = useBloomPalette();
-  return <View style={{ minHeight: 52, flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-    <View style={{ flex: 1, minWidth: 0, flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
-      {action === 'back' && <Pressable accessibilityRole="button" accessibilityLabel={actionLabel ?? 'Back'} onPress={onAction} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" size={21} color={palette.text} rtl={rtl} /></Pressable>}
-      <AppText numberOfLines={1} accessibilityRole="header" style={{ flex: 1, fontSize: 25, lineHeight: 32, fontWeight: '600', color: palette.text }}>{title}</AppText>
+  return <View style={{ minHeight: 52, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+    <View style={{ flex: 1, minWidth: 0, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      {action === 'back' && <Pressable accessibilityRole="button" accessibilityLabel={actionLabel ?? (rtl ? 'رجوع' : 'Back')} onPress={onAction} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" size={21} color={palette.text} rtl={rtl} /></Pressable>}
+      <AppText variant="heading" accessibilityRole="header" style={{ flex: 1, color: palette.text }}>{title}</AppText>
     </View>
-    {action && action !== 'back' && <Button label={actionLabel ?? (action === 'close' ? 'Close' : 'Cancel')} variant="text" onPress={onAction ?? (() => {})} />}
+    {action && action !== 'back' && <Button label={actionLabel ?? (action === 'close' ? (rtl ? 'إغلاق' : 'Close') : (rtl ? 'إلغاء' : 'Cancel'))} variant="text" onPress={onAction ?? (() => {})} />}
   </View>;
 }
 
@@ -29,7 +29,7 @@ export function StudioSection({ title, children, caption }: { title: string; chi
 
 export function StudioChoice({ icon, title, subtitle, selected, onPress, disabled, rtl = false }: { icon: IconName; title: string; subtitle?: string; selected?: boolean; onPress: () => void; disabled?: boolean; rtl?: boolean }) {
   const palette = useBloomPalette();
-  return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ minHeight: 58, borderRadius: BLOOM_RADIUS.control, paddingHorizontal: 12, flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', gap: 10, backgroundColor: selected ? (palette.dark ? '#263A76' : '#EEF1FF') : palette.surfaceSoft, borderWidth: selected ? 2 : 1, borderColor: selected ? palette.cobalt : palette.hairline, opacity: disabled ? 0.5 : pressed ? 0.84 : 1 })}>
-    <View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: selected ? BLOOM.yellow : palette.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={19} color={BLOOM.navy} /></View><View style={{ flex: 1, minWidth: 0 }}><AppText variant="label" style={{ color: palette.text }}>{title}</AppText>{subtitle && <AppText variant="caption" muted numberOfLines={1}>{subtitle}</AppText>}</View>{selected && <Icon name="check" size={18} color={palette.cobalt} />}
+  return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ minHeight: 58, borderRadius: BLOOM_RADIUS.control, paddingHorizontal: 12, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: selected ? (palette.dark ? '#263A76' : '#EEF1FF') : palette.surfaceSoft, borderWidth: selected ? 2 : 1, borderColor: selected ? palette.cobalt : palette.hairline, opacity: disabled ? 0.5 : pressed ? 0.84 : 1 })}>
+    <View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: selected ? BLOOM.yellow : palette.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={19} color={selected ? BLOOM.navy : palette.text} /></View><View style={{ flex: 1, minWidth: 0 }}><AppText variant="label" style={{ color: palette.text }}>{title}</AppText>{subtitle && <AppText variant="caption" muted numberOfLines={1}>{subtitle}</AppText>}</View>{selected && <Icon name="check" size={18} color={palette.cobalt} />}
   </Pressable>;
 }

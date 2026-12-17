@@ -31,6 +31,7 @@ export class GoogleIdTokenVerifier implements GoogleIdTokenVerifierPort {
     const email = normalizeEmail(payload.email);
     if (!email || email.length > 254 || !email.includes('@')) throw invalid();
     return { subject: payload.sub, email, name: payload.name?.trim() || null, expiresAt: new Date(payload.exp * 1000),
+      givenName: payload.given_name?.trim(), familyName: payload.family_name?.trim(),
       authoritativeEmail: email.endsWith('@gmail.com') || !!payload.hd };
   }
 }

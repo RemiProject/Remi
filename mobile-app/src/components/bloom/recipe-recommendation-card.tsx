@@ -71,7 +71,7 @@ export function RecipeRecommendationCard({ sample }: { sample?: KitchenRecipePic
   const fitCaution = !!pick && planFitHasCaution(fitCopy, pick);
 
   return <View style={{ gap: 10 }}>
-    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, paddingHorizontal: 2 }}>
+    <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, paddingHorizontal: 2 }}>
       <AppText style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: palette.text, flexShrink: 1 }}>{t('Smart Kitchen', 'المطبخ الذكي')}</AppText>
       <AppText variant="caption" muted numberOfLines={1} style={{ flexShrink: 1 }}>{t('Cook from your kitchen', 'اطبخ من مطبخك')}</AppText>
     </View>
@@ -96,7 +96,7 @@ export function RecipeRecommendationCard({ sample }: { sample?: KitchenRecipePic
         </View>
 
         {nutrition ? <View style={{ gap: 6 }}>
-          <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8 }}>
+          <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', gap: 8 }}>
             <MetricChip value={`${number(nutrition.calories)}`} label="kcal" />
             <MetricChip value={`${number(Math.round(nutrition.proteinG))} g`} label={t('protein', 'بروتين')} />
             <MetricChip value={`${number(Math.round(nutrition.carbsG))} g`} label={t('carbs', 'كربوهيدرات')} />
@@ -107,7 +107,7 @@ export function RecipeRecommendationCard({ sample }: { sample?: KitchenRecipePic
 
         {/* Ingredient coverage: one segment per ingredient the recipe needs, filled for the ones in the kitchen. */}
         <View accessible accessibilityLabel={t(`${number(pick.haveCount)} of ${number(pick.requiredCount)} ingredients in your kitchen`, `${number(pick.haveCount)} من ${number(pick.requiredCount)} مكونات في مطبخك`)} style={{ gap: 6 }}>
-          <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 4 }}>
+          <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', gap: 4 }}>
             {Array.from({ length: Math.min(required, 12) }, (_, index) => <View key={index} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: index < have ? BLOOM.green : palette.hairline }} />)}
           </View>
           <AppText variant="caption" muted>{t(`${number(pick.haveCount)} of ${number(pick.requiredCount)} ingredients in your kitchen`, `${number(pick.haveCount)} من ${number(pick.requiredCount)} مكونات في مطبخك`)}</AppText>
@@ -115,7 +115,7 @@ export function RecipeRecommendationCard({ sample }: { sample?: KitchenRecipePic
 
         {missingCount > 0 && <View style={{ gap: 6 }}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: showMissing }} onPress={() => setShowMissing(open => !open)} hitSlop={8}
-            style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
+            style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
             <AppText variant="label" style={{ color: palette.cobalt, fontSize: 14 }}>{showMissing ? t('Hide missing ingredients', 'إخفاء المكونات الناقصة') : t(`Missing ingredients (${number(missingCount)})`, `المكونات الناقصة (${number(missingCount)})`)}</AppText>
             <Icon name="chevronDown" size={14} color={palette.cobalt} />
           </Pressable>

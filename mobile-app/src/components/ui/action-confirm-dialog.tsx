@@ -58,15 +58,15 @@ export function ActionConfirmDialog({ visible, rtl, title, description, support,
               <AppText muted style={{ fontSize: 13, lineHeight: 18, textAlign: rtl ? 'right' : 'left' }}>{support}</AppText>
               {error ? <AppText accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 18, color: colors.errorText, textAlign: rtl ? 'right' : 'left' }}>{error}</AppText> : null}
             </View>
-            <View style={{ flexDirection: rtl ? 'row-reverse' : 'row', gap: 12 }}>
+            <View style={{ direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', gap: 12 }}>
               <Pressable accessibilityRole="button" accessibilityLabel={cancelLabel} accessibilityState={{ disabled: busy || closing }} disabled={busy || closing} onPress={dismiss}
-                style={({ pressed }) => ({ flex: 1, minWidth: 0, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.pressedSurface : colors.surfaceMuted, opacity: busy || closing ? 0.6 : 1 })}>
+                style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 8, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.pressedSurface : colors.surfaceMuted, opacity: busy || closing ? 0.6 : 1 })}>
                 <AppText style={{ fontSize: 15, lineHeight: 20, fontWeight: '600' }}>{cancelLabel}</AppText>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={busy ? loadingLabel : confirmLabel} accessibilityState={{ disabled: busy || closing, busy }} disabled={busy || closing} onPress={onConfirm}
-                style={({ pressed }) => ({ flex: 1, minWidth: 0, height: 48, borderRadius: 14, flexDirection: rtl ? 'row-reverse' : 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.destructive, opacity: pressed || busy ? 0.86 : 1 })}>
+                style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 8, borderRadius: 14, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.destructive, opacity: pressed || busy ? 0.86 : 1 })}>
                 {busy && <ActivityIndicator size="small" color={colors.onDestructive} />}
-                <AppText numberOfLines={1} style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.onDestructive }}>{busy ? loadingLabel : confirmLabel}</AppText>
+                <AppText style={{ flexShrink: 1, textAlign: 'center', fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.onDestructive }}>{busy ? loadingLabel : confirmLabel}</AppText>
               </Pressable>
             </View>
           </Pressable>

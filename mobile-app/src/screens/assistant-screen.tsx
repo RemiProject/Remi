@@ -45,9 +45,9 @@ function AssistantBody() {
       const details = await Promise.all(list.recipeSuggestions.nodes.map(async ({ recipe }) => (await intakeRequest<{ recipe: AssistantRecipe }>('query HelperRecipe($id: ID!) { recipe(id: $id) { id name ingredients { foodId foodName optional } } }', { id: recipe.id })).recipe));
       if (active) { setStock(foods); setRecipes(details); setToday(inventoryExpiryDay(new Date().toISOString(), household.timezone) ?? localDateKey()); }
     };
-    load().catch(failure => { if (active) setError(intakeError(failure)); }).finally(() => { if (active) setBusy(false); });
+    load().catch(failure => { if (active) setError(intakeError(failure, language)); }).finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
-  }, [generation]);
+  }, [generation, language]);
   const refresh = () => { setBusy(true); setError(''); setGeneration(value => value + 1); };
   const result = asked ? pantryAnswer(asked, stock, recipes, language, today) : null;
   const suggestions = ar ? ['ماذا أطبخ؟', 'ما الذي أستخدمه أولاً؟', 'ماذا أشتري؟', 'ماذا في الثلاجة؟'] : ['What can I cook?', 'What should I use first?', 'What should I buy?', 'What is in my fridge?'];
@@ -59,6 +59,6 @@ function AssistantBody() {
     {error !== '' && <Card><AppText accessibilityRole="alert">{error}</AppText><Button label={ar ? 'إعادة المحاولة' : 'Retry'} onPress={refresh} /></Card>}
     {result && !error && <Card><AppText accessibilityLiveRegion="polite">{result.text}</AppText>{result.recipes.map(({ recipe, matches, total }) => <View key={recipe.id} style={{ gap: 8 }}><AppText variant="heading">{recipeName(recipe.name, language)}</AppText><AppText muted>{matches} / {total} {ar ? 'مكونات مطلوبة موجودة بالاسم' : 'required ingredients present by name'}</AppText><Button label={ar ? 'عرض الوصفة' : 'View recipe'} variant="secondary" onPress={() => router.push({ pathname: '/recipes/[id]', params: { id: recipe.id } })} /></View>)}</Card>}
     <Button label={ar ? 'تحديث بيانات المطبخ' : 'Refresh kitchen data'} disabled={busy} variant="text" onPress={refresh} />
-    <Button label={ar ? 'إرشادات سلامة الطعام من USDA' : 'USDA food-safety guidance'} variant="text" onPress={() => { void Linking.openURL('https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts').catch(failure => setError(intakeError(failure))); }} />
+    <Button label={ar ? 'إرشادات سلامة الطعام من USDA' : 'USDA food-safety guidance'} variant="text" onPress={() => { void Linking.openURL('https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts').catch(failure => setError(intakeError(failure, language))); }} />
   </>;
 }

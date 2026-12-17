@@ -13,6 +13,9 @@ export const envSchema = z
     CORS_ORIGINS: z.string().default('http://localhost:5173'),
 
     DATABASE_URL: z.string().min(1),
+    ADMIN_DATABASE_URL: optionalString,
+    ADMIN_SESSION_TTL_MIN: z.coerce.number().int().min(5).max(720).default(480),
+    ADMIN_SESSION_IDLE_MIN: z.coerce.number().int().min(1).max(30).default(30),
     DATABASE_URL_MIGRATOR: optionalString,
     DATABASE_URL_TEST: optionalString,
     PROFILE_NOTES_KEYRING: optionalString,

@@ -115,6 +115,7 @@ export class CreateMealPlanInputType {
 
 @InputType()
 export class PlanMealInputType {
+  @Field(() => ID, { nullable: true }) @IsOptional() @IsUUID() plannedMealId?: string;
   @Field(() => ID) @IsUUID() mealPlanId!: string;
   @Field(() => ID) @IsUUID() recipeId!: string;
   @Field(() => LocalDateScalar) @IsString() @Matches(/^\d{4}-\d{2}-\d{2}$/) mealDate!: string;

@@ -35,12 +35,12 @@ function SocialIcon({ platform, member, name, open }: { platform: 'linkedin' | '
 
 function MemberRow({ member, language, open }: { member: TeamMember; language: 'en' | 'ar'; open: (url: string) => void }) {
   const rtl = language === 'ar'; const name = member.name[language] || member.name.en; const role = member.role[language] || member.role.en;
-  return <View style={{ minHeight: 104, paddingVertical: spacing.md, flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', gap: spacing.md }}>
+  return <View style={{ minHeight: 104, paddingVertical: spacing.md, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
     <Avatar member={member} name={name} />
     <View style={{ flex: 1, minWidth: 0, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
       <AppText style={{ fontSize: 15.5, lineHeight: 21, fontWeight: '500', textAlign: rtl ? 'right' : 'left' }}>{name}</AppText>
       <AppText muted style={{ marginTop: 2, fontSize: 12.5, lineHeight: 18, fontWeight: '400', textAlign: rtl ? 'right' : 'left' }}>{role}</AppText>
-      <View style={{ marginStart: -11, flexDirection: rtl ? 'row-reverse' : 'row', gap: 2 }}><SocialIcon platform="linkedin" member={member} name={name} open={open} /><SocialIcon platform="github" member={member} name={name} open={open} /></View>
+      <View style={{ marginStart: -11, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', gap: 2 }}><SocialIcon platform="linkedin" member={member} name={name} open={open} /><SocialIcon platform="github" member={member} name={name} open={open} /></View>
     </View>
   </View>;
 }
@@ -54,6 +54,6 @@ export default function TeamScreen() {
     <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm }}><Icon name="usersRound" size={28} color={colors.primary} /><AppText variant="label" accessibilityRole="header" style={{ fontSize: 21, lineHeight: 27, textAlign: 'center' }}>{t.heading}</AppText><AppText muted style={{ maxWidth: 390, fontSize: 14, lineHeight: 21, textAlign: 'center' }}>{t.intro}</AppText></View>
     <View style={{ gap: spacing.sm }}><AppText muted accessibilityRole="header" style={{ fontSize: 13, fontWeight: '500' }}>{t.members}</AppText><View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.divider }}>{members.map((member, index) => <View key={member.id}>{index > 0 && <View style={{ height: 1, marginStart: 76, backgroundColor: colors.divider }} />}<MemberRow member={member} language={language} open={open} /></View>)}</View></View>
     {!!error && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{error}</AppText>}
-    <View style={{ flexDirection: rtl ? 'row-reverse' : 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }}><Icon name="heart" size={15} color={colors.textSubtle} /><AppText muted style={{ maxWidth: 360, fontSize: 12, lineHeight: 17, textAlign: 'center' }}>{t.footer}</AppText></View>
+    <View style={{ direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }}><Icon name="heart" size={15} color={colors.textSubtle} /><AppText muted style={{ maxWidth: 360, fontSize: 12, lineHeight: 17, textAlign: 'center' }}>{t.footer}</AppText></View>
   </Screen></SafeAreaView>;
 }

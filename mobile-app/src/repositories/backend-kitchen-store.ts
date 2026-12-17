@@ -2,7 +2,20 @@ import type { InventoryReadDetail, InventoryReadItem } from '../domain/backend-i
 import { isSignedOutError } from '../services/auth-validation';
 
 type Status = 'signed-out' | 'loading' | 'ready' | 'error';
+export function kitchenFailure(error: unknown): 'signed-out' | 'network' | 'forbidden' | 'household' | 'error' {
+  const e = error as { name?: string; code?: string; codes?: string[]; status?: number; cause?: unknown } | null;
+  if (isSignedOutError(e)) return 'signed-out';
+  if (e?.status === 403 || e?.codes?.includes('FORBIDDEN')) return 'forbidden';
+  if (e?.name === 'BackendError' && !e.status && !e.codes?.length) return 'network';
+  if (e?.name === 'ActiveHouseholdError') {
+    const nested = kitchenFailure(e.cause);
+    return nested === 'error' ? 'household' : nested;
+  }
+  return e?.code === 'STALE_CONTEXT' ? 'household' : 'error';
+}
+
 export interface BackendKitchenSnapshot {
+  failure?: Exclude<ReturnType<typeof kitchenFailure>, 'signed-out'>;
   owner: string | null;
   status: Status;
   items: InventoryReadItem[];
@@ -31,6 +44,7 @@ export class BackendKitchenStore {
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   private publish(update: Partial<BackendKitchenSnapshot>) {
     this.snapshot = { ...this.snapshot, ...update };
+    if (update.status && !update.failure) delete this.snapshot.failure;
     this.listeners.forEach(listener => listener());
   }
   setUser = (owner: string | null) => {
@@ -62,8 +76,9 @@ export class BackendKitchenStore {
       return item;
     } catch (error) {
       if (generation === this.generation && listRequest === this.listRequest && detailRequest === this.detailRequest) {
-        const clearDetail = (error as { code?: string })?.code === 'STALE_CONTEXT';
-        this.publish(isSignedOutError(error) ? { status: 'signed-out', items: [], detail: null } : { status: 'error', items: [], ...(clearDetail ? { detail: null } : {}) });
+        const failure = kitchenFailure(error);
+        this.publish(failure === 'signed-out' ? { status: 'signed-out', items: [], detail: null }
+          : { status: 'error', failure, items: [], ...(failure === 'household' || failure === 'forbidden' ? { detail: null } : {}) });
       }
       throw error;
     }
@@ -72,6 +87,11 @@ export class BackendKitchenStore {
     await this.reload();
     if (this.snapshot.status !== 'ready') throw new Error('Kitchen refresh failed.');
     return this.snapshot;
+  };
+  // Revalidate on tab return so changes from another household member become visible.
+  // The provider already owns first load. A ready refresh retains the current room.
+  refreshOnFocus = () => {
+    if (this.snapshot.status === 'ready' || this.snapshot.status === 'error') void this.reload();
   };
   reload = async () => {
     if (!this.snapshot.owner) return;
@@ -83,8 +103,9 @@ export class BackendKitchenStore {
       if (generation === this.generation && request === this.listRequest) this.publish({ status: 'ready', items, today });
     } catch (error) {
       if (generation === this.generation && request === this.listRequest) {
-        const clearDetail = isSignedOutError(error) || (error as { code?: string })?.code === 'STALE_CONTEXT';
-        this.publish({ status: isSignedOutError(error) ? 'signed-out' : 'error', items: [], ...(clearDetail ? { detail: null } : {}) });
+        const failure = kitchenFailure(error);
+        this.publish(failure === 'signed-out' ? { status: 'signed-out', items: [], detail: null }
+          : { status: 'error', failure, items: [], ...(failure === 'household' || failure === 'forbidden' ? { detail: null } : {}) });
       }
     }
   };
@@ -97,7 +118,7 @@ export class BackendKitchenStore {
       if (generation === this.generation && request === this.detailRequest) this.publish({ detail: { id, status: 'ready', item } });
     } catch (error) {
       if (generation === this.generation && request === this.detailRequest) {
-        if (isSignedOutError(error)) this.publish({ status: 'signed-out', items: [], detail: null });
+        if (kitchenFailure(error) === 'signed-out') this.publish({ status: 'signed-out', items: [], detail: null });
         else this.publish({ detail: { id, status: 'error' } });
       }
     }

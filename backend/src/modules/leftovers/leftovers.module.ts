@@ -67,7 +67,7 @@ class LeftoversResolver {
   }
   @Query(() => [ImageObjectType])
   async cookbookImages(@Ctx() ctx: RequestContext) {
-    const rows = await this.transactions.run(tx => tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Image" WHERE "householdId" = ${ctx.householdId}::uuid ORDER BY "createdAt" DESC LIMIT 50`, ctx);
+    const rows = await this.transactions.run(tx => tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "Image" WHERE "type"::text <> 'SUPPORT' AND "householdId" = ${ctx.householdId}::uuid ORDER BY "createdAt" DESC LIMIT 50`, ctx);
     return Promise.all(rows.map(row => this.images.get(ctx.householdId!, row.id)));
   }
   @Query(() => [CookbookLeftover])

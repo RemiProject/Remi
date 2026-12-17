@@ -13,12 +13,10 @@ export function IntakeShell({ title, children }: PropsWithChildren<{ title: stri
   const { language } = useLanguage();
   const { colors } = useRemyTheme();
   const ar = language === 'ar';
-  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.background }}><Screen rtl={ar} contentGap={16}>
+  return <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: colors.background }}><Screen rtl={ar} contentGap={16}>
     <StudioHeader title={title} rtl={ar} action="back" actionLabel={ar ? 'رجوع' : 'Back'} onAction={() => router.canGoBack() ? router.back() : router.replace('/more')} />
     {!ready || busy ? <AppText>{ar ? 'جارٍ التحميل…' : 'Loading…'}</AppText> : !user ? <EmptyState title={ar ? 'سجّل الدخول إلى مطبخك' : 'Sign in to your kitchen'} description={ar ? 'تُحفظ هذه المعلومات مع حساب أسرتك.' : 'This information is saved with your household account.'} action={ar ? 'تسجيل الدخول' : 'Sign in'} onPress={() => router.push('/login')} /> : children}
   </Screen></SafeAreaView>;
 }
 
-export function intakeError(error: unknown): string {
-  return error instanceof Error ? error.message : 'Could not complete this action. Check your connection and try again.';
-}
+export { errorMessage as intakeError } from '@/services/kitchen-api';

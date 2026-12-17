@@ -40,7 +40,7 @@ function openDestination(id: string) {
 function Surface({ children, elevated = false }: { children: React.ReactNode; elevated?: boolean }) {
   const { colors } = useRemyTheme();
   const depth: ViewStyle = elevated ? Platform.OS === 'web'
-    ? { boxShadow: `0 10px 28px ${colors.shadow}` }
+    ? { boxShadow: colors.elevation }
     : { shadowColor: palette.Ink, shadowOpacity: 0.09, shadowRadius: 14, shadowOffset: { width: 0, height: 7 }, elevation: 3 } : {};
   return <View style={{ overflow: 'hidden', borderRadius: radii.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, ...depth }}>{children}</View>;
 }
@@ -50,7 +50,7 @@ function MoreRow({ title, subtitle, icon, rtl, onPress, unavailable = false, dan
   const iconColor = danger ? colors.destructive : unavailable ? colors.textSubtle : mode === 'dark' ? '#AEB8FF' : colors.primary;
   return <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityState={unavailable ? { disabled: true } : undefined}
     disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ minHeight: 64, paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
-      flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', gap: spacing.md, backgroundColor: danger ? colors.destructiveSurface : pressed ? colors.pressedSurface : colors.surface })}>
+      direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: danger ? colors.destructiveSurface : pressed ? colors.pressedSurface : colors.surface })}>
     <View style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={21} strokeWidth={1.9} color={iconColor} /></View>
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}><AppText variant="label" style={{ textAlign: rtl ? 'right' : 'left', color: danger ? colors.destructive : unavailable ? colors.textSecondary : colors.text }}>{title}</AppText>
       {subtitle && <AppText variant="caption" muted style={{ textAlign: rtl ? 'right' : 'left' }}>{subtitle}</AppText>}</View>
@@ -60,7 +60,7 @@ function MoreRow({ title, subtitle, icon, rtl, onPress, unavailable = false, dan
 
 function Section({ title, items, rtl }: { title: string; items: Destination[]; rtl: boolean }) {
   const { colors } = useRemyTheme();
-  return <View style={{ gap: spacing.md }}><AppText style={{ fontSize: 17, lineHeight: 22, fontWeight: '700', textAlign: rtl ? 'right' : 'left' }}>{title}</AppText>
+  return <View style={{ gap: spacing.md }}><AppText variant="cardTitle" style={{ textAlign: rtl ? 'right' : 'left' }}>{title}</AppText>
     <Surface>{items.map((item, index) => <View key={item.id}>{index > 0 && <View style={{ height: 1, marginHorizontal: spacing.lg, backgroundColor: colors.divider }} />}
       <MoreRow title={rtl ? item.ar : item.name} icon={item.icon} rtl={rtl} onPress={() => openDestination(item.id)} /></View>)}</Surface></View>;
 }
@@ -75,7 +75,7 @@ function AccountCard({ rtl }: { rtl: boolean }) {
   const subtitle = auth.user?.email ?? (rtl ? 'زامن مطبخك مع أسرتك' : 'Sync your kitchen with your household');
   return <Pressable accessibilityRole="button" accessibilityLabel={auth.user ? (rtl ? `حساب ${auth.user.name}` : `${auth.user.name} account`) : title}
     accessibilityState={{ disabled: loading }} disabled={loading} onPress={() => router.push({ pathname: '/feature', params: { feature: 'profile' } })}
-    style={({ pressed }) => ({ minHeight: 108, padding: spacing.lg, borderRadius: radii.lg, flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', gap: spacing.lg,
+    style={({ pressed }) => ({ minHeight: 108, padding: spacing.lg, borderRadius: radii.lg, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: spacing.lg,
       backgroundColor: mode === 'dark' ? colors.primarySoft : '#F5F6FF', borderWidth: 1, borderColor: mode === 'dark' ? colors.border : '#D7DCF8', opacity: pressed ? 0.9 : 1 })}>
     <View style={{ width: 58, height: 58, flexShrink: 0, overflow: 'hidden', borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.hero }}>
       {auth.user && avatarUrl ? <Image source={{ uri: avatarUrl }} style={{ width: 58, height: 58 }} contentFit="cover" /> : <Brand kind="mascot" height={42} color={colors.onHero} />}
@@ -89,10 +89,10 @@ function AccountCard({ rtl }: { rtl: boolean }) {
 
 function AssistantCard({ rtl }: { rtl: boolean }) {
   const { colors, mode } = useRemyTheme();
-  return <View style={{ gap: spacing.md }}><AppText style={{ fontSize: 17, lineHeight: 22, fontWeight: '700', textAlign: rtl ? 'right' : 'left' }}>{rtl ? 'مساعد Remy' : 'Remi assistant'}</AppText>
-    <Surface elevated><View style={{ minHeight: 82, padding: spacing.lg, flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', gap: spacing.md }}>
+  return <View style={{ gap: spacing.md }}><AppText variant="cardTitle" style={{ textAlign: rtl ? 'right' : 'left' }}>{rtl ? 'مساعد ريمي' : 'Remi assistant'}</AppText>
+    <Surface elevated><View style={{ minHeight: 82, padding: spacing.lg, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
       <View style={{ width: 44, height: 44, flexShrink: 0, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft }}><Icon name="assistant" size={23} strokeWidth={1.9} color={mode === 'dark' ? '#AEB8FF' : colors.primary} /></View>
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}><AppText variant="label" style={{ textAlign: rtl ? 'right' : 'left' }}>{rtl ? 'دردشة Remy' : 'Remi Chat'}</AppText>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}><AppText variant="label" style={{ textAlign: rtl ? 'right' : 'left' }}>{rtl ? 'دردشة ريمي' : 'Remi Chat'}</AppText>
         <AppText variant="caption" muted style={{ textAlign: rtl ? 'right' : 'left' }}>{rtl ? 'مساعد مطبخك الشخصي' : 'Your personal kitchen companion'}</AppText></View>
       <Badge tone="unavailable" label={rtl ? 'غير متاح' : 'Unavailable'} />
     </View></Surface></View>;
@@ -113,14 +113,14 @@ export default function MoreScreen() {
     try { await auth.logout(); }
     catch { setLogoutError(logoutCopy.error); setLogoutBusy(false); }
   };
-  return <><Screen rtl={rtl} contentGap={spacing.xl}>
-    <View style={{ flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40 }}>
+  return <><Screen rtl={rtl} contentGap={spacing.xl} reserveTabBar>
+    <View style={{ direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingVertical: 4 }}>
       <AppText accessibilityRole="header" style={{ fontSize: 28, lineHeight: 34, fontWeight: '800' }}>{rtl ? 'المزيد' : 'More'}</AppText>
-      <View style={{ maxWidth: 92, overflow: 'hidden' }}><Brand kind="wordmark" height={22} color={colors.logo} /></View>
+      <View style={{ maxWidth: 92, paddingVertical: 4 }}><Brand kind="wordmark" height={22} color={colors.logo} /></View>
     </View>
     <AccountCard rtl={rtl} /><AssistantCard rtl={rtl} />
     <Section title={rtl ? 'أدواتك' : 'Yours'} items={yours} rtl={rtl} />
-    <View style={{ gap: spacing.md }}><AppText style={{ fontSize: 17, lineHeight: 22, fontWeight: '700', textAlign: rtl ? 'right' : 'left' }}>{rtl ? 'أسرتك' : 'Your household'}</AppText>
+    <View style={{ gap: spacing.md }}><AppText variant="cardTitle" style={{ textAlign: rtl ? 'right' : 'left' }}>{rtl ? 'أسرتك' : 'Your household'}</AppText>
       <Surface>{household.map(item => <MoreRow key={item.id} title={rtl ? item.ar : item.name} icon={item.icon} rtl={rtl} onPress={() => openDestination(item.id)} />)}
         <View style={{ height: 1, marginHorizontal: spacing.lg, backgroundColor: colors.divider }} /><MoreRow title={rtl ? 'اقتران جهاز Remy' : 'Pair a Remy device'} icon="appliance" rtl={rtl} unavailable /></Surface></View>
     <Section title={rtl ? 'التفضيلات' : 'Preferences'} items={preferences} rtl={rtl} />

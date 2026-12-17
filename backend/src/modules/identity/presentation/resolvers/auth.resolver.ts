@@ -43,6 +43,15 @@ class GoogleLoginChallenge {
   @Field() nonce!: string;
 }
 
+@ObjectType()
+class VerifiedGoogleProfile {
+  @Field() email!: string;
+  @Field() firstName!: string;
+  @Field() lastName!: string;
+  @Field() username!: string;
+  @Field() existing!: boolean;
+}
+
 /** Resolvers only translate GraphQL <-> commands/queries. No business logic here. */
 @Resolver()
 export class AuthResolver {
@@ -51,6 +60,13 @@ export class AuthResolver {
     private readonly queryBus: QueryBus,
     private readonly googleSessions: GoogleSessionExchange,
   ) {}
+
+  @Throttle(AUTH_THROTTLE)
+  @UseGuards(GqlAuthGuard)
+  @Mutation(() => GoogleLoginChallenge)
+  beginGoogleExport(@Ctx() ctx: RequestContext) {
+    return this.googleSessions.issueExportChallenge(ctx.userId);
+  }
 
   @Throttle(AUTH_THROTTLE)
   @Mutation(() => GoogleLoginChallenge)
@@ -84,6 +100,18 @@ export class AuthResolver {
   linkGoogleAccount(@Ctx() ctx: RequestContext, @Args('password') password: string,
     @Args('idToken') idToken: string, @Args('challenge') challenge: string) {
     return this.googleSessions.link(ctx.userId, password, idToken, challenge);
+  }
+
+  @Throttle(AUTH_THROTTLE)
+  @Mutation(() => VerifiedGoogleProfile)
+  verifiedGoogleProfile(@Args('idToken') idToken: string, @Args('challenge') challenge: string) {
+    return this.googleSessions.profile(idToken, challenge);
+  }
+
+  @Throttle(AUTH_THROTTLE)
+  @Mutation(() => AuthTokensType)
+  linkAndLoginWithGoogle(@Args('password') password: string, @Args('idToken') idToken: string, @Args('challenge') challenge: string) {
+    return this.googleSessions.linkAndLogin(password, idToken, challenge);
   }
 
   @Throttle(AUTH_THROTTLE)

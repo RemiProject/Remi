@@ -69,6 +69,7 @@ async function app({ screen = 'verify', language = 'en', params = {}, canGoBack 
     '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) },
     '@/components/ui/core': names('AppText', 'Button', 'Card', 'PageHeader', 'Screen'),
     '@/components/ui/form-field': names('FormField'),
+    '@/components/ui/form-sheet': names('FormSheet'),
     '@/components/ui/icon': names('Icon'),
     '@/components/auth-ui': names('AuthShell', 'AuthInput', 'AuthAction', 'AuthCheckbox', 'AuthNotice', 'AuthLink', 'AuthSocial', 'PasswordRule'),
     '@/services/backend': { getBackend: () => { if (server.misconfigured) throw new Error('Set EXPO_PUBLIC_API_URL'); return { graphql }; } },

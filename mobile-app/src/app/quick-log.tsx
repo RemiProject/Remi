@@ -1,5 +1,8 @@
 import { useLocalSearchParams, router } from 'expo-router';
-import { Modal, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { catalogLabel } from '@/i18n/catalog-labels';
+import { layout } from '@/theme/tokens';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { AppText } from '@/components/ui/core';
 import { Icon } from '@/components/ui/icon';
 import { AppleIcon, MoonIcon, SunIcon, SunriseIcon } from '@/components/bloom/bloom-art';
@@ -17,12 +20,14 @@ const MEAL_ICONS: Record<string, { icon: (color: string) => React.ReactNode; tin
 export default function QuickLog() {
   const { meal, date } = useLocalSearchParams<{ meal?: string; date?: string }>(); const { language } = useLanguage(); const palette = useBloomPalette(); const ar = language === 'ar';
   const params = { ...(meal ? { meal } : {}), ...(date ? { date } : {}) };
-  const label = typeof meal === 'string' ? meal[0] + meal.slice(1).toLowerCase() : (ar ? 'وجبة' : 'Meal');
-  const visual = typeof meal === 'string' ? MEAL_ICONS[meal] : undefined;
+  const insets = useSafeAreaInsets();
+  const label = typeof meal === 'string' && Object.hasOwn(MEAL_ICONS, meal) ? ar ? catalogLabel(meal, language) : meal[0] + meal.slice(1).toLowerCase() : (ar ? 'وجبة' : 'Meal');
+  const visual = typeof meal === 'string' && Object.hasOwn(MEAL_ICONS, meal) ? MEAL_ICONS[meal] : undefined;
   const dir = ar ? 'row-reverse' : 'row';
   return <Modal transparent animationType="slide" onRequestClose={() => router.back()}>
     <Pressable onPress={() => router.back()} style={{ flex: 1, backgroundColor: 'rgba(16, 25, 45, 0.45)', justifyContent: 'flex-end' }}>
-      <Pressable onPress={() => undefined} style={{ backgroundColor: palette.background, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 32, gap: 14 }}>
+      <Pressable onPress={() => undefined} style={{ backgroundColor: palette.background, borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '90%' }}>
+        <ScrollView contentContainerStyle={{ padding: layout.sheetPadding, paddingBottom: insets.bottom + layout.sheetPadding, gap: 16 }}>
         <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: palette.hairline }} />
         <View style={{ flexDirection: dir, alignItems: 'center', gap: 12 }}>
           <View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: palette.dark ? '#2A3858' : visual?.tint ?? palette.surfaceSoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -43,9 +48,10 @@ export default function QuickLog() {
           <Icon name="manual" size={18} color={palette.text} />
           <AppText variant="label" style={{ color: palette.text, fontSize: 16 }}>{ar ? 'إضافة طعام يدوياً' : 'Add food manually'}</AppText>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
           <AppText variant="label" style={{ color: palette.cobalt }}>{ar ? 'إلغاء' : 'Cancel'}</AppText>
         </Pressable>
+        </ScrollView>
       </Pressable>
     </Pressable>
   </Modal>;

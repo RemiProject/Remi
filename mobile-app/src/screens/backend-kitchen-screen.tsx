@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { radii, spacing } from '@/theme/tokens';
 import { ingredientImage } from '@/data/ingredient-images';
@@ -51,7 +52,7 @@ export function BackendKitchenState({ detail = false, retry }: { detail?: boolea
   const status = state.status === 'signed-out' ? 'signed-out' : detail ? state.detail?.status ?? (state.status === 'error' ? 'error' : 'loading') : state.status;
   if (status === 'signed-out') return <EmptyState title={t.signInTitle} description={t.signInBody} action={t.signIn} onPress={() => router.push('/login')} />;
   if (status === 'loading') return <View style={uiStyles.row}><ActivityIndicator /><AppText accessibilityLiveRegion="polite">{t.loading}</AppText></View>;
-  if (status === 'error') return <Card><AppText accessibilityRole="alert">{detail ? t.notFound : t.error}</AppText><Button label={t.retry} onPress={retry ?? state.retry} /></Card>;
+  if (status === 'error') return <Card><AppText accessibilityRole="alert">{state.failure ? t[state.failure] : detail ? t.notFound : t.error}</AppText><Button label={t.retry} onPress={retry ?? state.retry} />{state.failure === 'household' || state.failure === 'forbidden' ? <Button label={t.households} variant="text" onPress={() => router.push('/more')} /> : null}</Card>;
   return null;
 }
 function DeviceInventoryNotice() {
@@ -74,8 +75,8 @@ function BackendFoodRow({ item, divider }: { item: InventoryReadItem; divider?: 
 }
 
 /** `initialView` is for tests; people get the drawn kitchen until they switch to the list, which is then remembered. */
-export function BackendKitchenScreen({ initialView = 'list' }: { initialView?: 'scene' | 'list' } = {}) {
-  const { items, status, today, owner, additionNotice, additionNoticeKind, dismissAdded } = useBackendKitchen();
+export function BackendKitchenScreen({ initialView = 'scene' }: { initialView?: 'scene' | 'list' } = {}) {
+  const { items, status, today, owner, refreshOnFocus, additionNotice, additionNoticeKind, dismissAdded } = useBackendKitchen();
   const { language, t, rtl } = useLabels();
   const { colors } = useRemyTheme();
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -83,10 +84,41 @@ export function BackendKitchenScreen({ initialView = 'list' }: { initialView?: '
   const [storage, setStorage] = useState('all');
   const [sort, setSort] = useState<'name' | 'expiry'>('expiry');
   const [priority, setPriority] = useState(false);
-  // Start with a scannable list; remember the optional room view.
-  const [view, setView] = useState<'scene' | 'list'>(initialView);
-  useEffect(() => { void AsyncStorage.getItem(VIEW_KEY).then(saved => { if (saved === 'list' || saved === 'scene') setView(saved); }).catch(() => {}); }, []);
-  const switchView = () => { const next = view === 'scene' ? 'list' : 'scene'; setView(next); void AsyncStorage.setItem(VIEW_KEY, next).catch(() => {}); };
+  type ViewMode = 'scene' | 'list';
+  const [choice, setChoice] = useState<{ owner: string; view: ViewMode } | null>(null);
+  const view = choice && choice.owner === owner ? choice.view : initialView;
+  const revision = useRef(0);
+  useEffect(() => {
+    if (!owner) return;
+    const account = owner;
+    let active = true;
+    const request = ++revision.current;
+    const key = VIEW_KEY + ':' + owner;
+    async function restore() {
+      let saved = await AsyncStorage.getItem(key);
+      if (!saved) {
+        // The old installation-wide choice can only belong to one account.
+        const legacy = await AsyncStorage.getItem(VIEW_KEY);
+        if (!active || request !== revision.current) return;
+        if (legacy === 'list' || legacy === 'scene') {
+          await AsyncStorage.setItem(key, legacy);
+          await AsyncStorage.removeItem(VIEW_KEY);
+          saved = legacy;
+        }
+      }
+      if (active && request === revision.current && (saved === 'list' || saved === 'scene')) setChoice({ owner: account, view: saved });
+    }
+    void restore().catch(() => {});
+    return () => { active = false; };
+  }, [owner]);
+  const switchView = () => {
+    if (!owner) return;
+    revision.current++;
+    const next = view === 'scene' ? 'list' : 'scene';
+    setChoice({ owner, view: next });
+    void AsyncStorage.setItem(VIEW_KEY + ':' + owner, next).catch(() => {});
+  };
+  useFocusEffect(useCallback(() => { if (owner) refreshOnFocus(); }, [owner, refreshOnFocus]));
   const scene = kitchenSceneMessages[language];
   const days = (item: InventoryReadItem) => backendExpiryDays(item, today);
   useFocusEffect(useCallback(() => {
@@ -97,8 +129,7 @@ export function BackendKitchenScreen({ initialView = 'list' }: { initialView?: '
   }, [additionNotice, dismissAdded, owner]));
   const visible = backendKitchenView(items, query, storage, sort, priority, today, language);
   const storages = [...new Map(items.map(item => [item.storageId ?? item.backendStorageLocation, backendStorageLabel(item, language)])).entries()];
-  // The kitchen as a whole room, edge to edge, once there is food to show; empty, loading and error states keep the plain page.
-  if (view === 'scene' && status === 'ready' && items.length > 0) {
+  if (view === 'scene' && status === 'ready') {
     const results = query.trim() ? backendKitchenView(items, query, 'all', 'expiry', false, today, language) : [];
     const notice = additionNotice != null && owner ? (additionNoticeKind === 'updated' ? stockActionMessages[language].updated : backendAddFoodMessages[language].added) : null;
     const summary = placeSummary(items, days);
@@ -107,14 +138,14 @@ export function BackendKitchenScreen({ initialView = 'list' }: { initialView?: '
       query={query} onQuery={setQuery} results={results} notice={notice}
       onOpen={place => router.push({ pathname: '/place/[place]', params: { place } })}
       onPick={item => router.push({ pathname: '/place/[place]', params: { place: placeOf(item), item: item.id } })}
-      onList={switchView} onAdd={() => router.push('/food/manual')} />;
+      onList={switchView} onAdd={() => router.push('/add-ingredient')} />;
   }
-  return <Screen rtl={rtl} scrollRef={scrollRef}><PageHeader title={language === 'ar' ? 'مطبخي' : 'My kitchen'} subtitle={status === 'ready' ? `${inventoryNumberLabel(items.length.toLocaleString(language), language)} ${t.saved}` : undefined} subtitleDirection={rtl ? 'rtl' : undefined}
-    action={<Button label={t.add} icon="add" disabled={status !== 'ready'} onPress={() => router.push('/food/manual')} />} />
+  return <Screen rtl={rtl} scrollRef={scrollRef}><PageHeader title={language === 'ar' ? 'مطبخي' : 'My kitchen'} subtitle={status === 'ready' ? scene.items(items.length) : undefined} subtitleDirection={rtl ? 'rtl' : undefined}
+    action={<Button label={t.add} icon="add" disabled={status !== 'ready'} onPress={() => router.push('/add-ingredient')} />} />
     {additionNotice != null && owner && <Card style={{ backgroundColor: colors.successSurface }}><AppText accessibilityLiveRegion="polite" style={{ color: colors.successText }}>{additionNoticeKind === 'updated' ? stockActionMessages[language].updated : backendAddFoodMessages[language].added}</AppText></Card>}
     <BackendKitchenState />
     {status === 'ready' && <>
-      {items.length === 0 ? <EmptyState title={t.empty} description={t.emptyBody} /> : <>
+      {items.length === 0 ? <EmptyState title={t.empty} description={t.emptyBody} action={scene.switchToKitchen} onPress={switchView} /> : <>
         <View style={[uiStyles.row, { gap: spacing.sm }]}>
           <View style={uiStyles.grow}><SearchField value={query} onChangeText={setQuery} placeholder={t.search} accessibilityLabel={t.search} style={{ textAlign: rtl ? 'right' : 'left' }} /></View>
           <Button label={view === 'scene' ? scene.list : scene.kitchen} icon={view === 'scene' ? 'list' : 'kitchen'} variant="text" onPress={switchView} />
@@ -162,7 +193,7 @@ export function BackendFoodDetailScreen() {
     return () => clearTimeout(timer);
   }, [owner, additionNotice, additionNoticeKind, dismissAdded]));
   const item = detail?.id === id && detail.status === 'ready' ? detail.item : undefined;
-  return <Screen rtl={rtl} scrollRef={scrollRef}><Button label={t.back} icon="back" rtl={rtl} variant="text" onPress={() => router.canGoBack() ? router.back() : router.replace('/kitchen')} />
+  return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}><Screen rtl={rtl} scrollRef={scrollRef}><Button label={t.back} icon="back" rtl={rtl} variant="text" onPress={() => router.canGoBack() ? router.back() : router.replace('/kitchen')} />
     {owner && additionNotice != null && additionNoticeKind === 'updated' && <Card style={{ backgroundColor: colors.successSurface }}><AppText accessibilityLiveRegion="polite" style={{ color: colors.successText }}>{stockActionMessages[language].updated}</AppText></Card>}
     <BackendKitchenState detail retry={() => { void loadDetail(id); }} />
     {item && <>
@@ -178,11 +209,5 @@ export function BackendFoodDetailScreen() {
       <BackendStockActions key={`${owner}:${id}`} item={item} />
       <InventoryMetadataEditor key={`${id}:${item.version}`} item={item} />
     </>}
-  </Screen>;
-}
-
-export function BackendWritesUnavailableScreen() {
-  const { t, rtl } = useLabels();
-  return <Screen rtl={rtl}><PageHeader title={t.add} /><AppText>{t.writesSoon}</AppText><Button label={t.add} disabled />
-    <Button label={t.back} variant="text" onPress={() => router.replace('/kitchen')} /></Screen>;
+  </Screen></SafeAreaView>;
 }

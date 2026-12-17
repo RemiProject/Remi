@@ -18,8 +18,9 @@ async function bootstrap() {
   const config = app.get(AppConfigService);
 
   app.useLogger(app.get(Logger));
-  app.useBodyParser('raw', { type: ['image/jpeg', 'image/png'], limit: '6mb' }); // photos from the Remi device (POST /device/scan)
+  app.useBodyParser('raw', { type: ['image/jpeg', 'image/png', 'image/webp'], limit: '6mb' }); // photos from the Remi device (POST /device/scan)
   app.use(helmet({ contentSecurityPolicy: config.isProduction ? undefined : false }));
+  app.use(['/graphql', '/admin/api'], (_req: unknown, res: { setHeader(name:string,value:string):void }, next:()=>void) => { res.setHeader('Cache-Control','private, no-store'); next(); });
   app.enableCors({ origin: config.corsOrigins, credentials: true });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   app.enableShutdownHooks(); // drains requests and lets the outbox poller finish its batch

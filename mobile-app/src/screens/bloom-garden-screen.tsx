@@ -44,8 +44,8 @@ function QuestRow({ quest, ar }: { quest: Quest; ar: boolean }) {
   const title = ar ? quest.ar : quest.en;
   const unit = quest.id === 'protein-today' || quest.id === 'fibre-today' ? ' g' : '';
   return <View accessible accessibilityLabel={`${title}. ${number(quest.have)} of ${number(quest.need)}. ${number(quest.xp)} XP${quest.done ? '. Done' : ''}`} style={{ gap: 8, paddingVertical: 4 }}>
-    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-      <View style={{ flex: 1, minWidth: 0, flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
+    <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+      <View style={{ flex: 1, minWidth: 0, direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: quest.done ? BLOOM.green : (palette.dark ? '#2A3858' : '#ECE9DE') }}>
           {quest.done ? <Icon name="check" size={14} color="#FFFFFF" /> : null}
         </View>
@@ -55,7 +55,7 @@ function QuestRow({ quest, ar }: { quest: Quest; ar: boolean }) {
         <AppText variant="caption" style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: BLOOM.navy }}>+{number(quest.xp)} XP</AppText>
       </View>
     </View>
-    <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
+    <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: palette.dark ? '#2A3858' : '#ECE9DE', overflow: 'hidden' }}>
         <View style={{ width: `${Math.round(fraction * 100)}%`, height: '100%', borderRadius: 3, backgroundColor: quest.done ? BLOOM.green : BLOOM.cobalt }} />
       </View>
@@ -172,24 +172,24 @@ export function BloomGardenPanel({ state }: { state: KitchenState<BloomData> }) 
           style={{ width: '100%', aspectRatio: 320 / 260, maxHeight: 300, alignSelf: 'center' }}>
           <BotanicalPlant stage={stage} backdrop={palette.dark ? '#1D4A41' : '#F4FBF3'} />
         </Animated.View>
-        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingBottom: 6, gap: 8 }}>
+        <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingBottom: 6, gap: 8 }}>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <AppText variant="caption" style={{ color: palette.green, fontWeight: '600' }}>{t(`Stage ${number(stage)} of ${number(GARDEN_STAGE_COUNT)}`, `المرحلة ${number(stage)} من ${number(GARDEN_STAGE_COUNT)}`)}</AppText>
             <AppText variant="heading" numberOfLines={1} style={{ fontSize: 19, lineHeight: 25, fontWeight: '600', color: palette.text }}>{stageName(stage)}</AppText>
           </View>
           <View accessibilityRole="progressbar" accessibilityLabel={t('Garden growth', 'نمو الحديقة')} accessibilityValue={{ min: 0, max: GARDEN_STAGE_COUNT, now: stage, text: t(`Stage ${stage} of ${GARDEN_STAGE_COUNT}`, `المرحلة ${number(stage)} من ${number(GARDEN_STAGE_COUNT)}`) }}
-            style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 4, width: 96 }}>
+            style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', gap: 4, width: 96 }}>
             {Array.from({ length: GARDEN_STAGE_COUNT }, (_, index) => <View key={index} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: index < stage ? palette.green : (palette.dark ? '#2A4A44' : '#CFE3D3') }} />)}
           </View>
         </View>
       </View>
 
       <View style={{ borderRadius: BLOOM_RADIUS.card, padding: 14, gap: 10, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.hairline }}>
-        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+        <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
           <AppText variant="label" style={{ color: palette.text }}>{t('Growth journey', 'رحلة النمو')}</AppText>
           <AppText variant="caption" muted>{stage < GARDEN_STAGE_COUNT ? t(`Next: level ${number((STAGE_FIRST_LEVEL as readonly number[])[stage] ?? 12)}`, `التالي: المستوى ${number((STAGE_FIRST_LEVEL as readonly number[])[stage] ?? 12)}`) : t('All stages reached', 'اكتملت كل المراحل')}</AppText>
         </View>
-        <ScrollView ref={journeyRef} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => journeyRef.current?.scrollTo({ x: Math.max(0, (stage - 1) * 72), animated: false })} contentContainerStyle={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 8, paddingVertical: 2 }}>
+        <ScrollView ref={journeyRef} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => journeyRef.current?.scrollTo({ x: Math.max(0, (stage - 1) * 72), animated: false })} contentContainerStyle={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', gap: 8, paddingVertical: 2 }}>
           {Array.from({ length: GARDEN_STAGE_COUNT }, (_, index) => {
             const journeyStage = (index + 1) as GardenStage; const current = journeyStage === stage; const unlockedStage = journeyStage <= stage;
             return <View key={journeyStage} accessibilityLabel={`${stageName(journeyStage)}, ${t(`level ${STAGE_FIRST_LEVEL[index]}`, `المستوى ${number(STAGE_FIRST_LEVEL[index])}`)}`} style={{ flex: 1, minWidth: 0, gap: 4, alignItems: 'center' }}>
@@ -205,7 +205,7 @@ export function BloomGardenPanel({ state }: { state: KitchenState<BloomData> }) 
 
       {/* XP surface: a cobalt card with the level, its title and a yellow progress bar. */}
       <View style={{ borderRadius: BLOOM_RADIUS.card, padding: 18, gap: 12, backgroundColor: BLOOM.cobalt }}>
-        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <AppText variant="caption" style={{ color: '#D7E0FF' }}>{t(`Level ${number(view.level.level)}`, `المستوى ${number(view.level.level)}`)}</AppText>
             <AppText variant="heading" numberOfLines={1} style={{ fontSize: 20, lineHeight: 26, fontWeight: '600', color: '#FFFFFF' }}>{xpLevelTitle}</AppText>
@@ -223,7 +223,7 @@ export function BloomGardenPanel({ state }: { state: KitchenState<BloomData> }) 
       </View>
 
       {/* Summary tiles: streak and achievements, each with one number and one caption. */}
-      <View style={{ flexDirection: ar ? 'row-reverse' : 'row', gap: 12 }}>
+      <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', gap: 12 }}>
         <View accessible accessibilityLabel={t(`Current streak ${view.streak} days. Best ${view.best} days`, `السلسلة الحالية ${view.streak} أيام. الأفضل ${view.best} أيام`)} style={{ flex: 1, minWidth: 0, borderRadius: BLOOM_RADIUS.card, padding: 14, gap: 8, backgroundColor: palette.surfaceSoft }}>
           <FlameArt size={34} />
           <AppText style={{ fontSize: 22, lineHeight: 28, fontWeight: '600', color: palette.text, fontVariant: ['tabular-nums'] }}>{t(`${number(view.streak)} days`, `${number(view.streak)} أيام`)}</AppText>
@@ -240,7 +240,7 @@ export function BloomGardenPanel({ state }: { state: KitchenState<BloomData> }) 
 
       {/* Quests: a daily / weekly switch, each quest with its progress and its XP reward. */}
       <View style={{ borderRadius: BLOOM_RADIUS.card, padding: 16, gap: 12, backgroundColor: palette.surface }}>
-        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <AppText variant="heading" style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: palette.text }}>{t('Quests', 'المهام')}</AppText>
           <ScopeSwitch value={scope} onChange={setScope} labels={[t('Daily', 'يومي'), t('Weekly', 'أسبوعي')]} />
         </View>
@@ -251,11 +251,11 @@ export function BloomGardenPanel({ state }: { state: KitchenState<BloomData> }) 
 
       {/* Achievements: nine medals, unlocked and locked clearly apart. */}
       <View style={{ borderRadius: BLOOM_RADIUS.card, padding: 12, gap: 6, backgroundColor: palette.surface }}>
-        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 4 }}>
+        <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 4 }}>
           <AppText variant="heading" style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: palette.text }}>{t('Achievements', 'الإنجازات')}</AppText>
           <AppText variant="caption" muted>{t(`${number(unlocked)} of ${number(view.collection.length)}`, `${number(unlocked)} من ${number(view.collection.length)}`)}</AppText>
         </View>
-        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', flexWrap: 'wrap' }}>
+        <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', flexWrap: 'wrap' }}>
           {view.collection.map(award => <Medal key={award.id} award={award} ar={ar}
             title={ar ? award.ar[0] : award.en[0]} note={ar ? award.ar[1] : award.en[1]} />)}
         </View>

@@ -146,7 +146,7 @@ test('catalog alias operation validates against the backend schema', () => {
   assert.deepEqual(validate(schema, parse(catalogArabicNamesOperation)), []);
 });
 
-function uiHarness() {
+function uiHarness(saved = new Map()) {
   let state = { ...emptyBackendKitchen, owner: 'a', status: 'ready', items: [item], today: '2026-06-02' };
   let language = 'en', retryCount = 0;
   const navigated = [], details = [], slots = [], effects = [], focusEffects = [], scrolls = [];
@@ -170,6 +170,7 @@ function uiHarness() {
     if (id === '@/data/ingredient-images') return { ingredientImage: () => undefined };
     if (id === '@/components/ui/icon') return { Icon: 'Icon' };
     if (id === '@/components/inventory-metadata-editor') return { InventoryMetadataEditor: 'InventoryMetadataEditor' };
+    if (id === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView' };
     if (id === 'react-native') return { ActivityIndicator: 'ActivityIndicator', View: 'View' };
     if (id === '@/components/food-media') return { FoodMedia: 'FoodMedia' };
     if (id === '@/components/ui/core') return { ...Object.fromEntries(['AppText', 'ActionRow', 'Button', 'Card', 'Chip', 'EmptyState', 'PageHeader', 'Screen', 'SearchField', 'SectionHeader', 'TextTabs'].map(name => [name, name])), uiStyles: {} };
@@ -190,7 +191,7 @@ function uiHarness() {
     if (id === '@/domain/recipe-categories') return { categoriesWithRecipes: () => [], inCategory: () => true, sortRecipes: recipes => [...recipes] };
     if (id === './home-screen') return { __esModule: true, default: 'OriginalHome' };
     if (id === '@/theme/tokens') return { spacing: {}, radii: { sm: 8, md: 12, lg: 18, card: 16, pill: 999 } };
-    if (id === '@react-native-async-storage/async-storage') return { __esModule: true, default: { getItem: async () => null, setItem: async () => {} } };
+    if (id === '@react-native-async-storage/async-storage') return { __esModule: true, default: { getItem: async key => saved.get(key), setItem: async (key, value) => saved.set(key, value), removeItem: async key => saved.delete(key) } };
     if (id === '@/components/kitchen/kitchen-scene') return { KitchenRoom: 'KitchenRoom' };
     if (id === '@/domain/kitchen-places') return require('../src/domain/kitchen-places.ts');
     if (id === '@/i18n/kitchen-scene') return require('../src/i18n/kitchen-scene.ts');
@@ -215,6 +216,36 @@ function uiHarness() {
   };
 }
 
+test('empty room opens storage and inventory entry, remembers list by owner and switches back', async () => {
+  const saved = new Map();
+  const h = uiHarness(saved);
+  h.set({ items: [] });
+  const render = () => h.render('BackendKitchenScreen', { initialView: undefined });
+  const room = render();
+  assert.equal(room.type, 'KitchenRoom');
+  assert.equal(room.props.total, 0);
+  room.props.onOpen('freezer'); room.props.onAdd();
+  assert.deepEqual(h.navigated, [{ pathname: '/place/[place]', params: { place: 'freezer' } }, '/add-ingredient']);
+  room.props.onList();
+  assert.equal(saved.get('remi.kitchen.view:a'), 'list');
+  const empty = h.nodes(render(), 'EmptyState')[0];
+  assert.equal(typeof empty.props.onPress, 'function');
+  h.set({ owner: 'b' });
+  assert.equal(render().type, 'KitchenRoom');
+  h.set({ owner: 'a' }); empty.props.onPress();
+  assert.equal(render().type, 'KitchenRoom');
+  assert.equal(saved.get('remi.kitchen.view:a'), 'scene');
+});
+
+test('nested sign-out, permission, offline and setup failures stay distinct', () => {
+  const { kitchenFailure } = require('../src/repositories/backend-kitchen-store.ts');
+  const wrapped = cause => kitchenFailure({ name: 'ActiveHouseholdError', cause });
+  assert.equal(wrapped({ code: 'NO_SESSION' }), 'signed-out');
+  assert.equal(wrapped({ codes: ['FORBIDDEN'] }), 'forbidden');
+  assert.equal(wrapped({ name: 'BackendError', codes: [] }), 'network');
+  assert.equal(wrapped(null), 'household');
+});
+
 test('Kitchen shows backend items, sensible quantities and an untouched device-only count', () => {
     const h = uiHarness(), before = JSON.stringify(h.local), tree = h.render();
     assert(h.nodes(tree, 'ActionRow').some(row => row.props.title === 'Backend tomato' && row.props.subtitle.includes('1.25 kg')));
@@ -224,7 +255,7 @@ test('Kitchen shows backend items, sensible quantities and an untouched device-o
     const add = h.nodes(tree, 'Button').find(node => node.props.label === 'Add food');
     assert.equal(add.props.disabled, false);
     add.props.onPress();
-    assert.deepEqual(h.navigated, ['/food/manual']);
+    assert.deepEqual(h.navigated, ['/add-ingredient']);
 });
 
 test('Kitchen opens as the whole room; a place opens its shelves, a search result opens its card, and List switches back to rows', () => {
@@ -238,7 +269,7 @@ test('Kitchen opens as the whole room; a place opens its shelves, a search resul
     scene.props.onOpen('fridge');
     scene.props.onPick(scene.props.useFirst[0]);
     scene.props.onAdd();
-    assert.deepEqual(h.navigated, [{ pathname: '/place/[place]', params: { place: 'fridge' } }, { pathname: '/place/[place]', params: { place: 'fridge', item: 'backend-batch' } }, '/food/manual']);
+    assert.deepEqual(h.navigated, [{ pathname: '/place/[place]', params: { place: 'fridge' } }, { pathname: '/place/[place]', params: { place: 'fridge', item: 'backend-batch' } }, '/add-ingredient']);
     assert.equal(scene.props.total, 1);
     assert.equal(typeof scene.props.onList, 'function');
 });
@@ -491,12 +522,13 @@ test('flag off routes preserve original components; flag on also guards direct a
     ['(tabs)/index.tsx', '@/screens/home-screen', 'BackendHomeScreen'],
     ['(tabs)/kitchen.tsx', '@/screens/kitchen-screen', 'BackendKitchenScreen'],
     ['food/[id].tsx', '@/screens/food-detail-screen', 'BackendFoodDetailScreen'],
-    ['food/edit/[id].tsx', '@/screens/food-form-screen', 'BackendWritesUnavailableScreen'],
+    ['food/edit/[id].tsx', '@/screens/food-form-screen', 'BackendFoodDetailScreen'],
   ]) {
     let enabled = false;
     const exported = {};
     const code = ts.transpileModule(fs.readFileSync(`src/app/${file}`, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     new Function('require', 'exports', code)(id => {
+      if (id === '@/providers/auth-provider') return { useAuth: () => ({ user: { id: 'owner' } }) };
       if (id === '@/services/inventory-feature') return { isBackendInventoryEnabled: () => enabled };
       if (id === '@/screens/backend-kitchen-screen') return Object.fromEntries(['BackendKitchenScreen', 'BackendHomeScreen', 'BackendFoodDetailScreen', 'BackendWritesUnavailableScreen'].map(name => [name, name]));
       if (id === '@/screens/backend-add-food-screen') return { __esModule: true, default: 'BackendAddFoodScreen' };
@@ -509,7 +541,7 @@ test('flag off routes preserve original components; flag on also guards direct a
     enabled = true; assert.equal(exported.default().type, backend, file);
   }
   for (const [file, moduleName, manual] of [
-    ['(tabs)/add.tsx', 'quick-add-screen', undefined],
+    ['add.tsx', 'quick-add-screen', undefined],
     ['food-entry.tsx', 'food-log-screen', undefined],
     ['food/manual.tsx', 'food-log-screen', true],
   ]) {
@@ -542,4 +574,41 @@ test('bundled catalogue translations avoid a network catalogue crawl', async () 
   const auth = { getIdentityRevision: () => 1, authenticatedGraphql: async () => { calls++; throw Error('Unexpected network'); } };
   const names = await loadInventoryArabicNames(auth, ['t', 'o'], new Map([['t', 'tomato'], ['o', 'olive oil']]));
   assert.equal(calls, 0); assert.equal(names.get('t'), 'طماطم'); assert.equal(names.get('o'), 'زيت زيتون');
+});
+
+test('legacy list choice follows one account and survives a fresh mount', async () => {
+  const saved = new Map([['remi.kitchen.view', 'list']]);
+  for (const owner of ['a', 'b', 'a']) {
+    const h = uiHarness(saved);
+    h.set({ owner, items: [] });
+    const render = () => h.render('BackendKitchenScreen', { initialView: undefined });
+    render();
+    h.effects[0]();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(render().type === 'KitchenRoom', owner === 'b');
+    assert.equal(saved.has('remi.kitchen.view'), false);
+    assert.equal(saved.get('remi.kitchen.view:a'), 'list');
+  }
+});
+
+test('focusing a ready room refreshes household changes without blanking the scene or duplicating setup', async () => {
+  let resolve, calls = 0;
+  const store = new BackendKitchenStore(() => ({ list: () => {
+    calls++;
+    return new Promise(done => { resolve = items => done({ items, today: '2026-06-02' }); });
+  } }));
+  store.setUser('a');
+  store.refreshOnFocus();
+  assert.equal(calls, 1);
+  resolve([]);
+  await new Promise(done => setImmediate(done));
+  store.refreshOnFocus();
+  assert.equal(store.getSnapshot().status, 'ready');
+  assert.equal(calls, 2);
+  resolve([item]);
+  await new Promise(done => setImmediate(done));
+  assert.deepEqual(store.getSnapshot().items, [item]);
+  store.setUser(null);
+  store.refreshOnFocus();
+  assert.equal(calls, 2);
 });

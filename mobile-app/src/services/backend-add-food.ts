@@ -16,7 +16,7 @@ export const addFoodOperations = {
   add: 'mutation AddKitchenFood($input: InventoryStockInput!) { addStock(input: $input) { __typename ... on InventoryMutationSuccessType { eventId replayed foodId quantity unit balances { inventoryItemId quantityDelta balanceAfter } } ... on InsufficientStockType { available unit } } }',
 } as const;
 
-export function catalogChoiceName(food: CatalogChoice, language: 'en' | 'ar'): string {
+export function catalogChoiceName(food: Pick<CatalogChoice, 'name' | 'aliases'>, language: 'en' | 'ar'): string {
   const aliases = food.aliases.filter(a => /^ar(?:[-_]|$)/i.test(a.languageCode) && a.alias.trim());
   if (language === 'ar') return (aliases.find(a => a.isPrimary) ?? aliases[0])?.alias.trim() || food.name;
   return food.name.charAt(0).toUpperCase() + food.name.slice(1);

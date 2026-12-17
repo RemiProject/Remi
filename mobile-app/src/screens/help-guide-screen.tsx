@@ -39,7 +39,7 @@ function AccordionRow({ id, title, content, expanded, last, onPress }: {
   return <View>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={title}
       onPress={onPress} style={({ pressed }) => ({ minHeight: 62, paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
-        flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', gap: spacing.md,
+        direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: spacing.md,
         backgroundColor: pressed ? colors.pressedSurface : colors.surface })}>
       <View style={{ width: 38, height: 38, flexShrink: 0, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft }}>
         <Icon name={articleIcons[id] ?? 'info'} size={21} strokeWidth={1.8} color={colors.primary} />

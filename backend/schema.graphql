@@ -39,6 +39,12 @@ type AuthTokens {
   refreshToken: String!
 }
 
+type AvatarUpload {
+  contentType: String!
+  storageKey: String!
+  uploadUrl: String!
+}
+
 type BarcodeLabelType {
   calories: Float
   carbsG: Float
@@ -76,11 +82,25 @@ type CatalogFoodCategory {
   name: String!
 }
 
+input ChangeEmailInputType {
+  email: String!
+  password: String!
+}
+
+input ChangePasswordInputType {
+  currentPassword: String!
+  newPassword: String!
+}
+
 enum ConditionStatus {
   ACTIVE
   CONTROLLED
   REMISSION
   RESOLVED
+}
+
+input ConfirmAvatarUploadInputType {
+  storageKey: String!
 }
 
 input ConfirmImageUploadInput {
@@ -278,6 +298,12 @@ enum EatingPlanStatus {
   NOT_OFFERED
 }
 
+input ExportMyDataInputType {
+  challenge: String
+  idToken: String
+  password: String
+}
+
 type Food {
   aliases: [FoodAlias!]!
   category: CatalogFoodCategory!
@@ -423,6 +449,7 @@ enum ImageType {
   FRESHNESS
   OTHER
   RECEIPT
+  SUPPORT
 }
 
 type ImageUploadTicketType {
@@ -717,11 +744,15 @@ type Mutation {
   addToShoppingList(input: AddToShoppingListInputType!): ShoppingListItemType!
   adjustStock(input: InventoryAdjustmentInput!): InventoryMutationResult!
   archiveRecipe(id: ID!): Boolean!
+  beginGoogleExport: GoogleLoginChallenge!
   beginGoogleLink: GoogleLoginChallenge!
   beginGoogleLogin: GoogleLoginChallenge!
+  changeEmail(input: ChangeEmailInputType!): Boolean!
+  changePassword(input: ChangePasswordInputType!): Boolean!
 
   """Polled by the device until the code is entered in the app. Public."""
   claimDevicePairing(pairingId: String!, secret: String!): DevicePairingClaimType!
+  confirmAvatarUpload(input: ConfirmAvatarUploadInputType!): Me!
 
   """
   Step 2 of 2: validates the uploaded bytes and records the image. Idempotent per storageKey.
@@ -748,10 +779,12 @@ type Mutation {
   deleteShoppingList(id: ID!): Boolean!
   discardStock(input: InventoryStockInput!): InventoryMutationResult!
   dismissRecommendation(id: String!): Boolean!
+  exportMyData(input: ExportMyDataInputType!): String!
 
   """Returns the invitation id. Requires x-household-id and the OWNER role"""
   inviteMember(input: InviteMemberInput!): String!
   leaveHousehold: Boolean!
+  linkAndLoginWithGoogle(challenge: String!, idToken: String!, password: String!): AuthTokens!
   linkGoogleAccount(challenge: String!, idToken: String!, password: String!): Boolean!
   logFamilyMeal(input: LogFamilyMealInputType!): MealLogResult!
   logHydration(input: LogHydrationInputType!): HydrationRecordType!
@@ -786,11 +819,14 @@ type Mutation {
   registerDevice(appVersion: String, platform: UserDevicePlatform!, pushToken: String!): UserDeviceType!
   registerWithGoogle(challenge: String!, consent: Boolean!, idToken: String!, languageCode: String!, name: String!, phoneNumber: String!, username: String!): AuthTokens!
   removeAllergy(input: RemoveAllergyInputType!): Boolean!
+  removeAvatar: Boolean!
   removeDiaryMeal(id: ID!): Boolean!
   removeHydration(id: String!): Boolean!
   removeMember(input: RemoveMemberInput!): Boolean!
   removePlannedMeal(id: ID!): Boolean!
   removeShoppingItem(id: ID!): Boolean!
+  replyToSupportRequest(body: String!, messageId: ID, requestId: ID!): SupportMessage!
+  requestAvatarUpload(input: RequestAvatarUploadInputType!): AvatarUpload!
 
   """
   Re-sends the verification email to the logged-in user. No-op when already verified.
@@ -827,6 +863,7 @@ type Mutation {
   """Called by a Remi device to get a pairing code. Public."""
   startDevicePairing(deviceName: String! = "Remi"): DevicePairingType!
   submitCookbookFeedback(input: SubmitCookbookFeedbackInput!): CookbookFeedback!
+  submitSupportRequest(input: SubmitSupportRequestInput!): SupportRequest!
 
   """
   OWNER only. The current owner becomes a MEMBER; the target member becomes the OWNER.
@@ -834,6 +871,7 @@ type Mutation {
   transferOwnership(input: TransferOwnershipInput!): Boolean!
   transitionPurchaseOrder(input: TransitionPurchaseOrderInputType!): PurchaseOrderType!
   unlinkGoogleAccount(password: String!): Boolean!
+  updateAccountProfile(input: UpdateAccountProfileInputType!): Me!
   updateDiaryMeal(id: ID!, input: UpdateDiaryMealInputType!): MealTypeObject!
   updateHydration(id: String!, input: UpdateHydrationInputType!): HydrationRecordType!
   updateInventoryMetadata(input: InventoryMetadataInput!): InventoryItemType!
@@ -841,6 +879,7 @@ type Mutation {
   updateProfile(input: UpdateProfileInputType!): UserProfileDataType!
   updateShoppingList(input: UpdateShoppingListInputType!): ShoppingListType!
   updateShoppingListItem(input: UpdateShoppingItemInputType!): ShoppingListItemType!
+  verifiedGoogleProfile(challenge: String!, idToken: String!): VerifiedGoogleProfile!
   verifyEmail(input: TokenInput!): Boolean!
 
   """
@@ -974,6 +1013,7 @@ input PlanMealInputType {
   mealDate: LocalDate!
   mealPlanId: ID!
   mealType: MealType!
+  plannedMealId: ID
   recipeId: ID!
   servings: Decimal!
 }
@@ -1113,6 +1153,7 @@ type Query {
   foodCategories: [FoodCategory!]!
   foods(after: String, first: Int! = 20, search: String): FoodConnection!
   googleAccountLinked: Boolean!
+  hasAccountPassword: Boolean!
   healthConditions: [HealthConditionCatalogType!]!
   householdInvitations: [Invitation!]!
 
@@ -1146,6 +1187,7 @@ type Query {
     first: Int! = 20
   ): RecipeConnectionType!
   mySafetyHistory(after: String, first: Int! = 20): SafetyHistoryConnectionType!
+  mySupportRequests(offset: Int! = 0): [SupportRequest!]!
   notificationBadge: NotificationBadgeType!
   notificationPreferences: [NotificationPreferenceType!]!
   notifications(after: String, first: Int! = 20): NotificationConnectionType!
@@ -1529,6 +1571,11 @@ input RemoveMemberInput {
   userId: String!
 }
 
+input RequestAvatarUploadInputType {
+  mimeType: String!
+  sizeBytes: Int!
+}
+
 input RequestEmailVerificationCodeInput {
   email: String!
 }
@@ -1714,6 +1761,17 @@ input SubmitCookbookFeedbackInput {
   subject: String!
 }
 
+input SubmitSupportRequestInput {
+  attachmentImageId: ID
+  category: String
+  diagnostics: String
+  id: ID!
+  kind: String!
+  message: String!
+  reproductionSteps: String
+  subject: String!
+}
+
 type Subscription {
   notificationReceived: NotificationReceivedType!
 }
@@ -1731,6 +1789,26 @@ type SupplyRecommendationType {
   suggestedQty: Decimal!
   summary: String
   unit: String!
+}
+
+type SupportMessage {
+  body: String!
+  createdAt: DateTime!
+  fromSupport: Boolean!
+  id: ID!
+}
+
+type SupportRequest {
+  attachmentImageId: ID
+  category: String
+  createdAt: DateTime!
+  id: ID!
+  kind: String!
+  message: String!
+  messages: [SupportMessage!]!
+  reference: String!
+  status: String!
+  subject: String!
 }
 
 input TokenInput {
@@ -1755,6 +1833,12 @@ enum Unit {
   PIECE
   TABLESPOON
   TEASPOON
+}
+
+input UpdateAccountProfileInputType {
+  firstName: String!
+  lastName: String!
+  phoneNumber: String
 }
 
 input UpdateDiaryMealInputType {
@@ -1883,6 +1967,14 @@ type UserProfileDataType {
   gender: Gender
   heightCm: Decimal
   weightKg: Decimal
+}
+
+type VerifiedGoogleProfile {
+  email: String!
+  existing: Boolean!
+  firstName: String!
+  lastName: String!
+  username: String!
 }
 
 input VerifyEmailCodeInput {

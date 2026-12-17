@@ -122,6 +122,14 @@ jobs:
 
       - name: Check schema.graphql is up to date
         run: |
+          # Account erasure in the recipe scenario also removes the private avatar.
+          # Keep object storage local to this ephemeral runner.
+          docker run -d --rm --name remi-ci-objects -p 127.0.0.1:8333:8333 \
+            chrislusf/seaweedfs@sha256:4e61d15fd35994cb1e43e1e553dff106794841fd9a99ade2fc8c8bfce4d7872d \
+            server -s3 -dir=/data -master.volumeSizeLimitMB=32 -volume.max=50 -volume.minFreeSpace=1
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8333/ >/dev/null && break; sleep 1; done
+          export S3_ENDPOINT=http://127.0.0.1:8333 S3_FORCE_PATH_STYLE=true S3_AUTO_CREATE_BUCKET=true
+          export S3_ACCESS_KEY_ID=ci S3_SECRET_ACCESS_KEY="$(openssl rand -hex 20)"
           DATABASE_URL="$DATABASE_URL_TEST" GRAPHQL_EMIT_SCHEMA=true PORT=3000 node dist/main.js > api.log 2>&1 &
           api_pid=$!
           trap 'kill "$api_pid" 2>/dev/null || true' EXIT
@@ -129,3 +137,4 @@ jobs:
           curl -sf localhost:3000/health/live > /dev/null || { cat api.log; exit 1; }
           git diff --exit-code -- schema.graphql || { echo "::error::schema.graphql is stale. Boot the API locally and commit the regenerated file."; exit 1; }
           REMI_API_URL=http://localhost:3000/graphql DATABASE_URL_MIGRATOR="$DATABASE_URL_TEST" node scripts/verify-personal-recipes.mjs
+          node scripts/verify-staff-support.mjs

@@ -80,7 +80,7 @@ export function BloomTodayPanel({ state, today, selectedDate, onSelectDate, logg
       </BentoPair>
 
       <View style={{ gap: 10 }}>
-        <View style={{ flexDirection: ar ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 2 }}>
+        <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 2 }}>
           <AppText style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: palette.text, flexShrink: 1 }}>{t("Today's meals", 'وجبات اليوم')}</AppText>
           <Pressable accessibilityRole="button" onPress={() => router.push('/food-diary')} hitSlop={8} style={{ flexShrink: 0 }}>
             <AppText variant="label" style={{ color: palette.cobalt, fontSize: 14 }}>{t('Food diary', 'سجل الطعام')} {ar ? '←' : '→'}</AppText>
@@ -119,7 +119,7 @@ export default function BloomNutritionScreen({ initial = 'today', standalone = f
       await kitchenRequest('mutation LogWater($input: LogHydrationInputType!) { logHydration(input: $input) { id } }',
         { input: { amountMl: state.data?.hydrationDefaultMl ?? 250, drankAt: new Date().toISOString(), idempotencyKey: operationKey() } }, false);
       await state.reload();
-    } catch (error) { Alert.alert(t('Could not add water', 'تعذر إضافة الماء'), errorMessage(error)); }
+    } catch (error) { Alert.alert(t('Could not add water', 'تعذر إضافة الماء'), errorMessage(error, language)); }
     finally { setLoggingWater(false); }
   };
 

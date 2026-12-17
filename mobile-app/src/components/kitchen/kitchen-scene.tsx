@@ -10,6 +10,7 @@ import { freshness, placeOf, spriteOf, stackBadge, stacks, type Place, type plac
 import { StackCount } from './pixel-font';
 import { dueLabel, kitchenSceneMessages } from '@/i18n/kitchen-scene';
 import { feedback } from '@/services/feedback';
+import { useRemyTheme } from '@/theme/provider';
 import { useRemyFonts } from '@/theme/fonts';
 import { backendFoodName, backendQuantityLabel } from '@/utils/backend-kitchen-view';
 import { KITCHEN, PX, PixelPanel, PixelSprite, type PixelColors } from './pixel';
@@ -38,7 +39,7 @@ function Piece({ label, onPress, colors, style, children, bare }: { label: strin
 }
 
 function Sign({ t, place, count }: { t: T; place: Place; count: number }) {
-  return <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}><Label>{t.places[place]}</Label><Label size={12} weight="600" color="#4A5285">{count.toLocaleString()}</Label></View>;
+  return <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}><Label>{t.places[place]}</Label><Label size={12} weight="600" color="#4A5285">{count.toLocaleString(t === kitchenSceneMessages.ar ? 'ar' : 'en')}</Label></View>;
 }
 
 const fitIn = (width: number, size = SPRITE) => Math.max(1, Math.floor((width + SLOT - SPRITE) / (size + SLOT - SPRITE)));
@@ -183,7 +184,7 @@ export function Lights({ width, phase }: { width: number; phase: DayPhase }) {
 
 /** A small pixel button on the wall (List, Add). */
 export function WallButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
-  return <Piece label={label} onPress={onPress} style={{ width: 44, height: 44 }} bare>
+  return <Piece label={label} onPress={onPress} style={{ width: 48, height: 48 }} bare>
     <PixelPanel colors={KITCHEN.fridge} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={20} color={KITCHEN.fridge.line} /></PixelPanel>
   </Piece>;
 }
@@ -192,11 +193,11 @@ export function WallButton({ icon, label, onPress }: { icon: IconName; label: st
 function SearchNote({ value, onChangeText, placeholder, rtl }: { value: string; onChangeText: (text: string) => void; placeholder: string; rtl: boolean }) {
   const fonts = useRemyFonts();
   return <View style={{ transform: [{ rotate: rtl ? '0.6deg' : '-0.6deg' }] }}>
-    <PixelPanel colors={KITCHEN.inside} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 5 * PX, minHeight: 46 }}>
+    <PixelPanel colors={KITCHEN.inside} style={{ direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 5 * PX, minHeight: 48 }}>
       <Icon name="search" size={18} color="#4A5285" />
-      <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#6B7194" accessibilityLabel={placeholder}
+      <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#4A5285" accessibilityLabel={placeholder}
         autoCorrect={false} autoCapitalize="none" returnKeyType="search" clearButtonMode="while-editing"
-        style={{ flex: 1, minHeight: 44, fontSize: 16, fontFamily: rtl ? fonts.arabicRegular : fonts.body, color: KITCHEN.ink, textAlign: rtl ? 'right' : 'left' }} />
+        style={{ flex: 1, position: 'relative', zIndex: 1, minWidth: 0, minHeight: 48, fontSize: 16, fontFamily: rtl ? fonts.arabicRegular : fonts.body, color: KITCHEN.ink, textAlign: rtl ? 'right' : 'left' }} />
     </PixelPanel>
     {/* The pin. */}
     <View pointerEvents="none" style={{ position: 'absolute', top: -3, left: '50%', marginLeft: -4, width: 4 * PX, height: 4 * PX, backgroundColor: '#ED2B8C', borderWidth: PX, borderColor: '#B5155E' }} />
@@ -233,10 +234,14 @@ export function KitchenRoom({ summary, useFirst, days, language, total, query, o
   onOpen: (place: Place) => void; onPick: (item: InventoryReadItem) => void; onList: () => void; onAdd: () => void; notice?: string | null;
 }) {
   const t = kitchenSceneMessages[language]; const rtl = language === 'ar';
-  const { width: W, height: H } = useWindowDimensions(); const insets = useSafeAreaInsets(); const nav = useBottomNavigationInset();
+  const { width: W, height, fontScale } = useWindowDimensions(); const insets = useSafeAreaInsets(); const nav = useBottomNavigationInset();
+  const { colors } = useRemyTheme();
   const phase = useDayPhase();
   // The room is laid out from the screen's own size so it fills any phone: proportions, not fixed positions.
-  const barTop = H - nav + 10, floorTop = barTop - 34, sceneTop = insets.top + 146, span = floorTop - sceneTop;
+  const searchTop = insets.top + 100 + Math.ceil(Math.max(0, fontScale - 1) * 48);
+  const sceneTop = searchTop + 64;
+  const H = Math.max(height - insets.bottom, sceneTop + 476 + nav + 24);
+  const floorTop = H - nav - 24, span = floorTop - sceneTop;
   const fridgeW = Math.round((W - 3 * M) * 0.46), sideX = 2 * M + fridgeW, sideW = W - sideX - M;
   const fridgeTop = sceneTop + 40, freezerH = Math.round((floorTop - fridgeTop) * 0.3), fridgeH = floorTop + 4 - fridgeTop - freezerH - PX;
   const windowH = Math.max(84, Math.min(150, Math.round(span * 0.27))), pantryTop = sceneTop + windowH + 16, pantryH = Math.round(span * 0.33);
@@ -245,25 +250,32 @@ export function KitchenRoom({ summary, useFirst, days, language, total, query, o
   const shelfW = sideW - 36, perShelf = fitIn(shelfW);
   const pantryRows = [summary.pantry.items.slice(0, perShelf), summary.pantry.items.slice(perShelf)];
   const name = (item: InventoryReadItem) => backendFoodName(item, language);
-  const note = useFirst.slice(0, 3);
+  const stackedNote = rtl || fridgeW < 176 || fontScale > 1.1;
+  const note = useFirst.slice(0, stackedNote ? (fridgeH < 310 || fontScale > 1.1 ? 1 : 2) : 3);
   const side = (x: number) => (rtl ? { right: x } : { left: x });
   const greeting = t.greeting(new Date().getHours());
-  return <View style={{ marginTop: -insets.top, height: H, backgroundColor: KITCHEN.wall }}>
+  return <ScrollView style={{ flex: 1, marginTop: -insets.top, backgroundColor: colors.kitchenWall }}
+    keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} scrollEnabled={!query.trim()}>
+    <View style={{ height: query.trim() ? height - insets.bottom : H, overflow: 'hidden' }}>
     {/* Wall: quiet pixel tiles; floor: wooden planks running under the tab bar. */}
     <WallAndFloor width={W} height={H} floorTop={floorTop} night={phase === 'night'} />
     <View style={{ position: 'absolute', top: insets.top, left: 0, right: 0 }}><Lights width={W} phase={phase} /></View>
 
     {/* The hanging sign: what this room is, a greeting for the time of day, and how much food is here. */}
-    <View style={{ position: 'absolute', top: insets.top + 18, left: M, right: M, flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
+    <View style={{ position: 'absolute', top: insets.top + 18, left: M, right: M, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <PixelPanel colors={KITCHEN.wood} style={{ flex: 1, paddingHorizontal: 5 * PX, paddingVertical: 3 * PX }}>
-        <AppText variant="title" accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ fontSize: 24, lineHeight: 29, color: KITCHEN.ink }}>{t.title}</AppText>
-        <Label size={13} weight="600" color="#4A2A10">{`${greeting} · ${t.items(total)}`}</Label>
+        <AppText variant="title" accessibilityRole="header" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ textAlign: rtl ? 'right' : 'left', fontSize: 24, lineHeight: 29, color: KITCHEN.ink }}>{t.title}</AppText>
+        <View style={{ direction: 'ltr', alignItems: rtl ? 'flex-end' : 'flex-start' }}><Label size={13} weight="600" color="#4A2A10">{`${greeting} · ${t.items(total)}`}</Label></View>
       </PixelPanel>
       <WallButton icon="list" label={t.switchToList} onPress={onList} />
-      <WallButton icon="add" label={t.add} onPress={onAdd} />
+      {total > 0 && <WallButton icon="add" label={t.add} onPress={onAdd} />}
     </View>
-    <View style={{ position: 'absolute', top: insets.top + 86, left: M + 6, right: M + 6 }}>
-      <SearchNote value={query} onChangeText={onQuery} placeholder={t.search} rtl={rtl} />
+    <View style={{ position: 'absolute', top: searchTop, left: M + 6, right: M + 6 }}>
+      {total === 0 && !query
+        ? <Piece label={t.add} onPress={onAdd} colors={KITCHEN.crisper} style={{ minHeight: 48, justifyContent: 'center' }}>
+          <View style={{ alignItems: 'center' }}><Label size={16} color="#1F5E2A">{'+ ' + t.add}</Label></View>
+        </Piece>
+        : <SearchNote value={query} onChangeText={onQuery} placeholder={t.search} rtl={rtl} />}
     </View>
 
     {query.trim() ? <View style={{ position: 'absolute', top: sceneTop, left: M, right: M, bottom: nav - 4 }}>
@@ -293,11 +305,11 @@ export function KitchenRoom({ summary, useFirst, days, language, total, query, o
         {/* The use-first note is stuck on the fridge door, the way it would be at home. */}
         <PixelPanel colors={KITCHEN.note} style={{ padding: 4 * PX, gap: 2, transform: [{ rotate: rtl ? '1.5deg' : '-1.5deg' }], marginTop: 2, marginEnd: 10 }}>
           <Label size={12} color={KITCHEN.noteInk}>{note.length ? t.useFirst : t.allFresh}</Label>
-          {note.map(item => <View key={item.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 4 }}>
+          {note.map(item => <View key={item.id} style={{ flexDirection: stackedNote ? 'column' : 'row', justifyContent: 'space-between', gap: stackedNote ? 0 : 4 }}>
             <View style={{ flexShrink: 1 }}><Label size={12} weight="400" color={KITCHEN.noteInk}>{name(item)}</Label></View><Label size={12} weight="600" color={KITCHEN.noteInk}>{dueLabel(t, days(item))}</Label></View>)}
         </PixelPanel>
         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-          {summary.fridge.count ? <Row items={summary.fridge.items} width={fridgeW - 36} size={48} rows={Math.max(1, Math.floor((fridgeH - 120) / 54))} t={t} /> : <Label size={12} weight="400" color="#4A5285">{t.empty}</Label>}
+          {summary.fridge.count ? <Row items={summary.fridge.items} width={fridgeW - 36} size={48} rows={Math.max(1, Math.floor((fridgeH - 120 - (stackedNote ? 48 : 0)) / 54))} t={t} /> : <Label size={12} weight="400" color="#4A5285">{t.empty}</Label>}
         </View>
         <View style={{ position: 'absolute', top: 12, [rtl ? 'left' : 'right']: 8, width: 2 * PX, height: 40, backgroundColor: KITCHEN.fridge.line }} />
       </Piece>
@@ -310,7 +322,7 @@ export function KitchenRoom({ summary, useFirst, days, language, total, query, o
         <Sign t={t} place="pantry" count={summary.pantry.count} />
         <PixelPanel colors={KITCHEN.inside} bevel={false} style={{ flex: 1, paddingHorizontal: 4, justifyContent: 'space-evenly' }}>
           {pantryRows.map((row, i) => <View key={i}>
-            <View style={{ paddingHorizontal: 4 }}>{i === 0 && !summary.pantry.count ? <View style={{ height: SPRITE, justifyContent: 'flex-end' }}><Label size={12} weight="400" color="#4A5285">{t.empty}</Label></View> : <Row items={row} width={shelfW} t={t} />}</View>
+            <View style={{ paddingHorizontal: 4 }}>{i === 0 && !summary.pantry.count ? <View style={{ minHeight: SPRITE, paddingBottom: 10, justifyContent: 'center' }}><Label size={12} weight="400" color="#4A5285">{t.empty}</Label></View> : <Row items={row} width={shelfW} t={t} />}</View>
             <PixelPanel colors={KITCHEN.wood} style={{ height: 4 * PX + 2 }} />
           </View>)}
         </PixelPanel>
@@ -319,7 +331,7 @@ export function KitchenRoom({ summary, useFirst, days, language, total, query, o
       {/* The counter: food stands on the worktop next to the kettle; the cupboard below holds the sign. */}
       <Piece label={`${describe(t, 'counter', summary.counter)}. ${t.open(t.places.counter)}`} onPress={() => onOpen('counter')} bare
         style={{ position: 'absolute', top: counterTop, ...side(sideX - 4), width: sideW + 8, height: floorTop + 4 - counterTop }}>
-        <View style={{ flex: 1, flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: 10 }}>
+        <View style={{ flex: 1, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: 10 }}>
           {summary.counter.count > 0 ? <Row items={summary.counter.items} width={sideW - 64} t={t} /> : <View />}
           <View><Steam /><PixelSprite name="kettle" size={32} /></View>
         </View>
@@ -349,21 +361,23 @@ export function KitchenRoom({ summary, useFirst, days, language, total, query, o
         <PixelPanel colors={KITCHEN.crisper} style={{ paddingHorizontal: 5 * PX, paddingVertical: 3 * PX }}><AppText accessibilityLiveRegion="polite" style={{ fontSize: 14, color: '#1F5E2A', textAlign: 'center' }}>{notice}</AppText></PixelPanel>
       </View> : null}
     </>}
-  </View>;
+    </View>
+  </ScrollView>;
 }
 
 /** Wall tiles and floor planks, drawn as flat pixel blocks; at night a navy wash dims the room so the lights and window glow. */
 export function WallAndFloor({ width, height, floorTop, night }: { width: number; height: number; floorTop: number; night: boolean }) {
+  const { colors } = useRemyTheme();
   const t = 16, tiles: ReactNode[] = [];
-  for (let y = 0; y < floorTop; y += t) for (let x = (y / t) % 2 ? t : 0; x < width; x += 2 * t) tiles.push(<View key={`${x}-${y}`} style={{ position: 'absolute', left: x, top: y, width: t, height: t, backgroundColor: KITCHEN.tile }} />);
+  for (let y = 0; y < floorTop; y += t) for (let x = (y / t) % 2 ? t : 0; x < width; x += 2 * t) tiles.push(<View key={`${x}-${y}`} style={{ position: 'absolute', left: x, top: y, width: t, height: t, backgroundColor: colors.kitchenTile }} />);
   const planks: ReactNode[] = [];
-  for (let y = floorTop + PX; y < height; y += 14) for (let x = ((y - floorTop) / 14) % 2 ? -24 : 0; x < width; x += 56) planks.push(<View key={`p${x}-${y}`} style={{ position: 'absolute', left: x, top: y, width: PX, height: 14, backgroundColor: KITCHEN.floorLine }} />);
-  return <View accessible={false} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width, height }}>
+  for (let y = floorTop + PX; y < height; y += 14) for (let x = ((y - floorTop) / 14) % 2 ? -24 : 0; x < width; x += 56) planks.push(<View key={`p${x}-${y}`} style={{ position: 'absolute', left: x, top: y, width: PX, height: 14, backgroundColor: colors.kitchenGrout }} />);
+  return <View accessible={false} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width, height, overflow: 'hidden' }}>
     {tiles}
     {/* Skirting board. */}
-    <View style={{ position: 'absolute', left: 0, right: 0, top: floorTop - 8, height: 8, backgroundColor: '#FFFDF6', borderTopWidth: PX, borderColor: KITCHEN.floorLine }} />
-    <View style={{ position: 'absolute', left: 0, right: 0, top: floorTop, bottom: 0, backgroundColor: KITCHEN.floor }} />
-    <View style={{ position: 'absolute', left: 0, right: 0, top: floorTop, height: PX, backgroundColor: KITCHEN.floorLine }} />
+    <View style={{ position: 'absolute', left: 0, right: 0, top: floorTop - 8, height: 8, backgroundColor: colors.kitchenTrim, borderTopWidth: PX, borderColor: colors.kitchenGrout }} />
+    <View style={{ position: 'absolute', left: 0, right: 0, top: floorTop, bottom: 0, backgroundColor: colors.kitchenFloor }} />
+    <View style={{ position: 'absolute', left: 0, right: 0, top: floorTop, height: PX, backgroundColor: colors.kitchenGrout }} />
     {planks}
     {night && <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(28, 36, 86, 0.16)' }} />}
   </View>;

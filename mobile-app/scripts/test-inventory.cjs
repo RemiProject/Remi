@@ -83,8 +83,8 @@ test('chooser, create/edit, details and deletion UI react to the shared language
     '@/providers/inventory-provider': { useInventory: () => ({ items: [item], status: 'ready', createItem: () => {}, updateItem: () => {} }) },
     '@/theme/provider': { useRemyTheme: () => ({ colors: {} }) },
     '@/theme/fonts': { useRemyFonts: () => ({}) },
-    '@/theme/tokens': { spacing: {}, radii: {}, layout: {} },
-    '@/components/food-media': { FoodMedia: 'FoodMedia' }, '@/components/ui/core': core, './core': core, '@/components/ui/back-button': { BackButton: 'BackButton' },
+    '@/theme/tokens': { spacing: {}, radii: {}, layout: {}, typography: { body: { fontSize: 16 } } },
+    '@/components/food-media': { FoodMedia: 'FoodMedia' }, '@/components/ui/core': core, './core': core, './icon': {Icon:'Icon'}, '@/components/ui/back-button': { BackButton: 'BackButton' },
     '@/components/food-photo-field': { FoodPhotoField: 'FoodPhotoField' },
     '@/components/managed-food-photo': { ManagedFoodPhoto: 'ManagedFoodPhoto' },
     '@/components/ui/form-field': { FormField: 'FormField', FieldGroup: 'FieldGroup' },
@@ -136,8 +136,10 @@ test('chooser, create/edit, details and deletion UI react to the shared language
     assert.equal(dialogNodes[0].props.value, rtl);
     assert.ok(dialogNodes.some((node) => node.props?.label === t.deleting));
     const textInput = nodes(input({ label: t.quantity, value: '150', inputDirection: 'ltr' })).find((node) => node.type === 'TextInput');
-    assert.equal(textInput.props.style.textAlign, rtl ? 'right' : 'left');
-    assert.equal(textInput.props.style.writingDirection, 'ltr');
+    const inputStyle = Object.assign({}, ...[textInput.props.style].flat());
+    assert.equal(inputStyle.textAlign, 'left');
+    assert.equal(inputStyle.direction, 'ltr');
+    assert.equal(inputStyle.writingDirection, 'ltr');
   }
 
   // Exercise the actual form handlers with persistent mocked hooks, without touching app storage.

@@ -20,6 +20,9 @@ export function VoiceFoodLog({ onLogged }: { onLogged: () => void }) {
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
   const pending = useRef<FoodLogInput | null>(null);
 
+  const editDraft = (text: string) => {
+    setHeard(text); setLines([]); setMessage(''); pending.current = null;
+  };
   const understand = async (text: string) => {
     setBusy(true); setMessage(''); setHeard(text); pending.current = null;
     try {
@@ -47,9 +50,10 @@ export function VoiceFoodLog({ onLogged }: { onLogged: () => void }) {
   const update = (key: string, change: Partial<ReviewLine>) => { pending.current = null; setLines(all => all.map(line => (line.key === key ? { ...line, ...change } : line))); };
 
   return <View style={{ gap: spacing.md }}>
-    <VoiceInput prompt={c('Say what you ate', 'قل ما أكلته')} disabled={busy} onResult={text => { void understand(text); }}
+    <VoiceInput prompt={c('Say what you ate', 'قل ما أكلته')} disabled={busy} onResult={editDraft}
       example={c('For example: "two eggs, a slice of bread and 200 grams of yogurt"', 'مثال: «بيضتين ورغيف عيش و٢٠٠ جرام زبادي»')} />
-    {heard !== '' && <AppText variant="caption" muted>{c('Heard', 'سمعتُ')}: “{heard}”</AppText>}
+    <FormField label={c('What you ate', 'ما أكلته')} value={heard} onChangeText={editDraft} multiline editable={!busy} />
+    {!lines.length && <Button label={c('Review foods', 'مراجعة الأطعمة')} disabled={busy || !heard.trim()} onPress={() => { void understand(heard.trim()); }} />}
     {lines.map(line => <View key={line.key} style={{ gap: spacing.xs }}>
       <View style={uiStyles.wrap}>
         <Chip label={line.food ? (ar && line.food.arabicName ? line.food.arabicName : line.food.name) : `${line.item.name} · ${c('no match', 'لا تطابق')}`}

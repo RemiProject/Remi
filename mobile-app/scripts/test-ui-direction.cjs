@@ -25,6 +25,7 @@ function fixture(language = 'ar') {
       if (/\.(png|jpe?g|webp)$/i.test(id)) return { uri: id };
       if (id === 'expo-image') return { Image: native.Image ?? 'Image' };
       if (fixtureModule(id, typeof native === 'undefined' ? {} : native)) return fixtureModule(id, typeof native === 'undefined' ? {} : native);
+      if (id === 'react-native-safe-area-context') return { SafeAreaView: native.View };
       if (id === 'react-native') return native;
       if (id === 'expo-router') return { router: {}, useLocalSearchParams: () => ({ id: details.id }), useFocusEffect: () => {} };
       if (id === '@/theme/provider') return { useRemyTheme: () => ({ colors }) };

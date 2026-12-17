@@ -1,7 +1,7 @@
 import { Field, ID, InputType, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { IsEnum, IsInt, IsString, MaxLength, Min } from 'class-validator';
 
-export enum ImageTypeEnum { RECEIPT = 'RECEIPT', FOOD = 'FOOD', FRESHNESS = 'FRESHNESS', OTHER = 'OTHER' }
+export enum ImageTypeEnum { RECEIPT = 'RECEIPT', FOOD = 'FOOD', FRESHNESS = 'FRESHNESS', OTHER = 'OTHER', SUPPORT = 'SUPPORT' }
 registerEnumType(ImageTypeEnum, { name: 'ImageType' });
 
 @InputType()

@@ -255,6 +255,7 @@ function uiHarness({ language = 'en', item = mapped(raw), ...options } = {}) {
     if (id === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView' };
     if (id === '@react-native-async-storage/async-storage') return { __esModule: true, default: h.storage };
     if (id === '@/components/ui/core') return { ...Object.fromEntries(['AppText', 'Button', 'Card', 'Chip', 'ScreenDirectionProvider'].map(name => [name, name])), uiStyles: {} };
+    if (id === '@/components/ui/form-sheet') return { FormSheet: ({title,children,footer,onClose}) => jsx.jsxs('FormSheet',{onClose,children:[jsx.jsx('AppText',{children:title}),children,footer]}) };
     if (id === '@/components/ui/form-field') return { FieldGroup: 'FieldGroup', FormField: 'FormField' };
     if (id === '@/providers/backend-kitchen-provider') return { useBackendKitchen: () => ({
       refreshStock: async id => { assert.equal(id, raw.id); events.push('refresh'); return options.refresh ? options.refresh(h.latest) : mapped(h.latest); },
@@ -283,7 +284,7 @@ for (const language of ['en', 'ar']) {
     for (const action of ['used', 'discard', 'fix', 'mistake']) assert.equal(button(h, t[action]).props.disabled, false);
     assert.equal(h.nodes(tree, 'AppText').filter(node => node.props.children === t.fefo).length, 2);
     button(h, t.used).props.onPress();
-    assert.equal(h.nodes(h.render(), 'Modal')[0].props.visible, true);
+    assert.equal(h.nodes(h.render(), 'FormSheet').length, 1);
     assert(h.nodes(h.render(), 'Chip').find(node => node.props.selected).props.label);
     assert.equal(h.store().getSnapshot().unit, 'kg'); assert.equal(h.nodes(h.render(), 'Chip').length, 6);
     const input = h.nodes(h.render(), 'FormField')[0]; input.props.onChangeText('١,٢٥');
@@ -318,8 +319,8 @@ for (const language of ['en', 'ar']) {
     const h = uiHarness({ language }), t = stockActionMessages[language];
     button(h, t.mistake).props.onPress();
     assert(h.nodes(h.render(), 'AppText').some(node => node.props.children === t.confirmTitle));
-    assert.equal(h.mutations().length, 0); button(h, t.cancel).props.onPress();
-    assert.equal(h.nodes(h.render(), 'Modal')[0].props.visible, false);
+    assert.equal(h.mutations().length, 0); h.nodes(h.render(), 'FormSheet')[0].props.onClose();
+    assert.equal(h.nodes(h.render(), 'FormSheet').length, 0);
     button(h, t.mistake).props.onPress(); button(h, t.confirm).props.onPress(); await tick();
     assert.equal(h.mutations()[0].variables.input.delta, '-2.000');
     assert.deepEqual(h.events, ['refresh', 'updated', '/kitchen']);

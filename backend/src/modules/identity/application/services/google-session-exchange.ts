@@ -54,6 +54,47 @@ export class GoogleSessionExchange {
     }, { userId });
   }
 
+  private async verifiedProfile(idToken: string, challenge: string) {
+    verifyGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET, challenge);
+    const digest = createHash('sha256').update(challenge).digest('hex');
+    const identity = await this.verifier.verify(idToken, digest);
+    if (!identity.authoritativeEmail) throw new DomainError('GOOGLE_EMAIL_PROOF_REQUIRED', 'Use email sign-in.', 400);
+    return { identity, digest };
+  }
+
+  async profile(idToken: string, challenge: string) {
+    const { identity } = await this.verifiedProfile(idToken, challenge);
+    // Never accept a caller-supplied email or expose the stored profile.
+    const existing = await this.users.findByEmail(this.transactions.db, identity.email);
+    const parts = identity.name?.split(/\s+/) ?? [];
+    const firstName = (identity.givenName || parts[0] || '').slice(0, 50);
+    const lastName = (identity.familyName || parts.slice(1).join(' ')).slice(0, 49);
+    const stem = firstName.toLowerCase().replace(/[^a-z]/g, '').slice(0, 18) || 'remi';
+    for (let i = 0; i < 5; i++) {
+      const username = stem + '_' + newId().slice(-8);
+      if (!await this.transactions.db.user.findUnique({ where: { username }, select: { id: true } })) {
+        return { email: identity.email, firstName, lastName, username, existing: !!existing };
+      }
+    }
+    throw new DomainError('GOOGLE_PROFILE_UNAVAILABLE', 'Try again.', 503);
+  }
+
+  async linkAndLogin(password: string, idToken: string, challenge: string): Promise<AuthTokens> {
+    const { identity, digest } = await this.verifiedProfile(idToken, challenge);
+    const user = await this.users.findByEmail(this.transactions.db, identity.email);
+    if (!password || password.length > 128 || !user?.passwordHash ||
+      !await this.hasher.verify(user.passwordHash, password)) {
+      throw new DomainError('INVALID_CREDENTIALS', 'Confirm your Remi password.', 401);
+    }
+    return this.insertLink(user.id, user.passwordHash, identity, digest, async tx => {
+      const current = await this.users.findById(tx, user.id);
+      if (!current || current.email !== identity.email || (this.config.env.EMAIL_VERIFICATION_REQUIRED && !current.emailVerifiedAt)) {
+        throw new DomainError('GOOGLE_LINK_VERIFICATION_REQUIRED', 'Verify your Remi email first.', 403);
+      }
+      return this.issueSession(tx, user.id);
+    });
+  }
+
   async link(userId: string, password: string, idToken: string, challenge: string): Promise<boolean> {
     if (!password || password.length > 128) throw new DomainError('INVALID_CREDENTIALS', 'Confirm your Remi password.', 401);
     verifyGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET, challenge, Date.now(), 'link:' + userId);
@@ -63,16 +104,21 @@ export class GoogleSessionExchange {
       throw new DomainError('INVALID_CREDENTIALS', 'Confirm your Remi password.', 401);
     }
     const identity = await this.verifier.verify(idToken, digest);
+    return this.insertLink(userId, user.passwordHash, identity, digest, async () => true);
+  }
+
+  private async insertLink<T>(userId: string, passwordHash: string, identity: { subject: string; expiresAt: Date },
+    digest: string, finish: (tx: Tx) => Promise<T>): Promise<T> {
     try {
       return await this.transactions.run(async tx => {
         const [current] = await tx.$queryRaw<Array<{ passwordHash: string | null }>>`
           SELECT "passwordHash" FROM "User" WHERE id = ${userId}::uuid AND "deletedAt" IS NULL FOR UPDATE
         `;
-        if (current?.passwordHash !== user.passwordHash) throw new DomainError('INVALID_CREDENTIALS', 'Confirm your Remi password.', 401);
+        if (current?.passwordHash !== passwordHash) throw new DomainError('INVALID_CREDENTIALS', 'Confirm your Remi password.', 401);
         await tx.$executeRaw`SELECT set_config('app.google_subject', ${identity.subject}, true)`;
         await this.consume(tx, digest, identity.subject, identity.expiresAt);
         await tx.$executeRaw`INSERT INTO "ExternalIdentity" ("provider", "subject", "userId") VALUES ('google', ${identity.subject}, ${userId}::uuid)`;
-        return true;
+        return finish(tx);
       }, { userId });
     } catch (error) {
       if (isUniqueViolation(error)) throw new DomainError('GOOGLE_LINK_CONFLICT', 'This Google account cannot be linked.', 409);
@@ -91,6 +137,12 @@ export class GoogleSessionExchange {
       throw new DomainError('INVALID_GOOGLE_PROFILE', 'Complete the required profile fields and consent.', 400);
     }
     if (!identity.authoritativeEmail) throw new DomainError('GOOGLE_EMAIL_PROOF_REQUIRED', 'Use email registration for this address.', 400);
+    if (await this.users.findByEmail(this.transactions.db, identity.email)) {
+      throw new DomainError('GOOGLE_REGISTRATION_CONFLICT', 'Restart Google sign-in.', 409);
+    }
+    if (await this.transactions.db.user.findUnique({ where: { username }, select: { id: true } })) {
+      throw new DomainError('GOOGLE_USERNAME_UNAVAILABLE', 'Choose a different username.', 409);
+    }
     const countryCode = profile.phoneNumber.startsWith('+20') ? 'EG' : 'SA';
     const timezone = countryCode === 'EG' ? 'Africa/Cairo' : 'Asia/Riyadh';
     const refs = await this.queries.execute(new ResolveRegistrationReferencesQuery(countryCode, profile.languageCode === 'ar' ? 'ar-EG' : 'en-US', profile.languageCode));
@@ -113,6 +165,25 @@ export class GoogleSessionExchange {
       if (isUniqueViolation(error)) throw new DomainError('GOOGLE_REGISTRATION_CONFLICT', 'Sign in to your existing account or choose another username.', 409);
       throw error;
     }
+  }
+
+  issueExportChallenge(userId: string) {
+    const challenge = issueGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET, Date.now(), 'export:' + userId);
+    return {challenge, nonce:createHash('sha256').update(challenge).digest('hex')};
+  }
+
+  async verifyExport(userId:string, challenge:string, idToken:string) {
+    verifyGoogleLoginChallenge(this.config.env.JWT_ACCESS_SECRET, challenge, Date.now(), 'export:' + userId);
+    const digest=createHash('sha256').update(challenge).digest('hex');
+    const identity=await this.verifier.verify(idToken,digest);
+    await this.transactions.run(async tx=>{
+      await tx.$executeRaw`SELECT set_config('app.google_subject', ${identity.subject}, true)`;
+      const [match]=await tx.$queryRaw<{id:string}[]>`
+        SELECT "userId" AS id FROM "ExternalIdentity"
+        WHERE provider='google' AND subject=${identity.subject} AND "userId"=${userId}::uuid`;
+      if (!match) throw new DomainError('INVALID_CREDENTIALS','Confirm your linked account.',403);
+      await this.consume(tx,digest,identity.subject,identity.expiresAt);
+    },{userId});
   }
 
   issueLoginChallenge(linkUserId?: string): { challenge: string; nonce: string } {

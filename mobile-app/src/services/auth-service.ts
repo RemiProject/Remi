@@ -237,6 +237,24 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
         await save(result.registerWithGoogle, requestedAt);
       });
     },
+    async verifiedGoogleProfile(idToken: string, challenge: string) {
+      type Profile = { email: string; firstName: string; lastName: string; username: string; existing: boolean };
+      const result = await client.graphql<{ verifiedGoogleProfile: Profile }>(
+        'mutation GoogleProfile($idToken:String!,$challenge:String!){verifiedGoogleProfile(idToken:$idToken,challenge:$challenge){email firstName lastName username existing}}',
+        { idToken, challenge },
+      );
+      return result.verifiedGoogleProfile;
+    },
+    linkAndLoginWithGoogle(idToken: string, challenge: string, password: string): Promise<void> {
+      return serial(async () => {
+        const requestedAt = now();
+        const result = await client.graphql<{ linkAndLoginWithGoogle: AuthTokens }>(
+          'mutation GoogleLinkLogin($idToken:String!,$challenge:String!,$password:String!){linkAndLoginWithGoogle(idToken:$idToken,challenge:$challenge,password:$password){accessToken refreshToken expiresInSeconds}}',
+          { idToken, challenge, password },
+        );
+        await save(result.linkAndLoginWithGoogle, requestedAt);
+      });
+    },
     loginWithGoogle(idToken: string, challenge: string): Promise<void> {
       return serial(async () => {
         const requestedAt = now();

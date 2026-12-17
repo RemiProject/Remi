@@ -10,6 +10,14 @@ let passed = 0;
 const test = (name, fn) => { fn(); passed++; };
 const names = parse => parse.items.map(item => item.name);
 
+test('priced department names survive OCR while section headers stay out of totals', () => {
+  const receipt = parseReceipt(['REMI QA MARKET', 'APPLE 12.00', 'MILK 25.00', 'TOMATO 15.00', 'BREAD 10.00', 'TOTAL 62.00']);
+  assert.equal(receipt.items.length, 4);
+  assert.equal(receipt.items.reduce((sum, item) => sum + item.total, 0), 62);
+  const sections = parseReceipt(['APPLE 12.00', 'BAKERY', 'BREAD 10.00', 'خضروات', 'خضروات 15.00']);
+  assert.deepEqual(sections.items.map(item => item.total), [12, 10, 15]);
+});
+
 test('money formats', () => {
   assert.equal(parseMoney('1,234.50'), 1234.5);
   assert.equal(parseMoney('12,50'), 12.5);

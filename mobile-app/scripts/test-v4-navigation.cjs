@@ -23,7 +23,7 @@ test('the approved four-tab structure keeps meal planning in More', () => {
       '@/components/ui/core':{AppText:'AppText',TabBarClearance:{Provider:'Provider'}},
       '@/components/ui/icon':{Icon:'Icon'},
       '@/theme/tokens':{layout:{compactBreakpoint:360,tabletBreakpoint:768}},
-      '@/components/kitchen/pixel':{KITCHEN:{wall:'#fff'}},
+      '@/components/bloom/bloom-theme':{BLOOM:{}},'@/components/kitchen/pixel':{KITCHEN:{wall:'#fff'}},
       '@/theme/provider':{useRemyTheme:()=>({colors:{},mode:'light'})},
       '@/providers/language-provider':{useLanguage:()=>({language})},
       '@/providers/auth-provider':{useAuth:()=>({user:{id:'test'}})},

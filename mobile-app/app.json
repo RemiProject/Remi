@@ -62,7 +62,7 @@
         {
           "cameraPermission": "Remi uses the camera to photograph food and read receipts, so you can add groceries without typing.",
           "photosPermission": "Remi opens your photos so you can add a food photo or a receipt you already took.",
-          "microphonePermission": false
+          "microphonePermission": "Remi uses the microphone when you choose to dictate food."
         }
       ],
       [

@@ -12,16 +12,12 @@ const triggers = new Map([...tabList.matchAll(/<TabTrigger\s+name="([^"]+)"\s+hr
 const urlOf = (file) => { const name = file.replace(/\.tsx?$/, ''); return name === 'index' ? '/' : `/${name}`; };
 const tabRoutes = fs.readdirSync(TABS).filter(file => /\.tsx?$/.test(file) && !file.startsWith('_') && !file.startsWith('+'));
 
-/**
- * Route files that no tab reaches, kept on purpose. Each must stay unreachable from the app's own links, or be
- * served by a root route with the same URL, as checked below; delete an entry when its file goes.
- */
-const KNOWN_UNREACHABLE = {
-  // /plan resolves to src/app/plan.tsx in the root stack; this tab copy is never used.
-  'plan.tsx': 'shadowed by the root /plan route',
-  // The plus button opens /quick-add; nothing links to /add.
-  'add.tsx': 'unused; the plus button opens /quick-add',
-};
+// A headless tab without a trigger can silently select Home on Android.
+test('Meal Plan has one resolver in the root stack', () => {
+  assert.equal(tabRoutes.includes('plan.tsx'), false);
+  assert.ok(fs.existsSync('src/app/plan.tsx'));
+  assert.match(fs.readFileSync('src/app/_layout.tsx','utf8'), /Stack.Screen name="plan"/);
+});
 
 function sourceFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -33,16 +29,13 @@ function sourceFiles(dir) {
 const linkedUrls = new Set(sourceFiles('src').flatMap(file => [...fs.readFileSync(file, 'utf8')
   .matchAll(/(?:router\.(?:push|navigate|replace)\(\s*|href=\{?\s*)['"`](\/[a-z0-9-]*)(?=[?#'"`/])/g)].map(match => match[1])));
 
-test('every route file in (tabs) has a TabTrigger, or is a known, unlinked or shadowed copy', () => {
+test('every route file in (tabs) has a TabTrigger', () => {
   assert.ok(triggers.size >= 4, 'the tab bar triggers were parsed');
   for (const file of tabRoutes) {
     const url = urlOf(file);
-    if (triggers.has(url)) continue;
-    assert.ok(KNOWN_UNREACHABLE[file], `${TABS}/${file} (${url}) has no TabTrigger, so ${url} cannot be reached: add a hidden trigger or move it to the root stack`);
-    const rootCopy = fs.existsSync(`src/app/${file}`);
-    assert.ok(rootCopy || !linkedUrls.has(url), `${url} is linked from the app but only ${TABS}/${file} serves it, which no tab reaches`);
+    assert.ok(triggers.has(url), file + ' needs a TabTrigger or a stack route');
+    assert.ok(!fs.existsSync('src/app/' + file), 'Duplicate tab and stack path ' + url);
   }
-  for (const file of Object.keys(KNOWN_UNREACHABLE)) assert.ok(tabRoutes.includes(file), `remove ${file} from KNOWN_UNREACHABLE: the file is gone`);
 });
 
 test('every URL the app links to that a (tabs) file serves is a registered tab', () => {
