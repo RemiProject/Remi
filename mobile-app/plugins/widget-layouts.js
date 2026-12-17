@@ -151,7 +151,7 @@ module.exports=function generate(put){
    for(const kind of Object.keys(headings))for(const variant of ['wide','small','tall','idle','preview']){
     if(variant==='preview' && dark)continue;
     // Tall (3 × 3 and up) gets its own composition where a stretched 3 × 2 layout would leave dead space.
-    if(variant==='tall' && !['water','kitchen','meals'].includes(kind))continue;
+    if(variant==='tall' && !['water','kitchen','meals','nutrition'].includes(kind))continue;
     const tall=variant==='tall';
     const small=variant==='small', preview=variant==='preview', idle=variant==='idle';
     const water=kind==='water', shop=kind==='shopping', kitchen=kind==='kitchen', meals=kind==='meals';
@@ -192,6 +192,11 @@ module.exports=function generate(put){
      const photo=frame('feature',img('photo0','dish_fallback'+suffix,fill,fill,'android:scaleType="fitXY"')+txt('period0','tag','night','android:layout_gravity="start|top" android:layout_margin="8dp" android:paddingHorizontal="8dp" android:gravity="center" '+bg('tag'),auto,'20dp'),weight,fill,'0dp');
      const mini=i=>col('tile'+i,img('','meals_rule'+suffix,fill,'1dp')+row('',img('photo'+i,'dish_fallback_small'+suffix,'24dp','24dp','android:scaleType="fitXY"')+txt('period'+i,'meta','meals_sub',start(8)+' android:textSize="10.5sp"',auto)+txt('recipe'+i,'secondary','meals_ink',start(8)+' '+weight,'0dp'),mid+' '+top(6),fill,auto),top(6),fill,auto);
      body=root(col('tile0',photo+txt('recipe0','value','meals_ink',top(10)+' android:textSize="18sp"',fill,auto,2)+txt('serv0','secondary','meals_sub',top(3)),weight,fill,'0dp')+mini(1)+mini(2));
+    }else if(tall && kind==='nutrition'){
+     // Rings become the hero; the three readings sit in one row beneath them.
+     const cell=i=>col('tile'+i,row('',img('dot'+i,'dot_'+['energy','protein','fibre'][i]+suffix,'7dp','7dp')+txt('metric'+i,'meta','subtle',start(5)+' android:textSize="11.5sp"',auto),'android:gravity="center"',auto,auto)+
+       txt('pct'+i,'value','text','android:gravity="center" android:textSize="18sp" '+top(3),fill)+txt('sub'+i,'meta','subtle','android:gravity="center" '+top(1),fill),'android:gravity="center_horizontal" '+weight,'0dp',auto);
+     body=root(header('text','nutrition')+frame('',img('rings','','140dp','140dp','android:layout_gravity="center" android:scaleType="fitCenter"'),weight,fill,'0dp')+row('rows',cell(0)+cell(1)+cell(2),top(10),fill,auto));
     }else if(idle){
      const ink=water?'water_ink':meals?'meals_ink':'text', sub=water?'water_sub':meals?'meals_sub':'subtle';
      body=root(col('top',icon('',kind,26)+space(fill,'10dp')+txt('name','value',ink)+space(fill,'6dp')+txt('value','secondary',sub,'android:lineSpacingExtra="2dp"',fill,auto,4),mid,fill,fill));

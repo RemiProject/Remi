@@ -4,8 +4,8 @@
 |---|---|
 | Direction | **C · Signature Modern**, approved by the owner on 2026-12-17 |
 | Branch | `feat/premium-signature-widgets` from `main` at `78189d4d6ebbebff1b590084cac25c1cdeb0de51` |
-| QA APK | `artifacts/signature-widgets/Remi-Signature-Widgets-QA.apk` (git-ignored), 126,131,366 bytes |
-| SHA-256 | `5381931dd8957ae92763be7a80e5f2d532b4b09089431f94731b14855fceeb7b` (adds tall layouts; previous build `2cf71244…`) |
+| QA APK | `artifacts/signature-widgets/Remi-Signature-Widgets-QA.apk` (git-ignored), 126,142,922 bytes |
+| SHA-256 | `f4ee3ae05ca4da31bc216a26bb339fd10ea503912a0587fa27a13d96d1c4211d` (tall layouts incl. Nutrition; earlier `5381931d…`, `2cf71244…`). Verified on the emulator; **not yet installed on the Samsung** (the phone disconnected; it still has `5381931d…`) |
 | Instrumentation APK | `Remi-Signature-Widgets-QA-Instrumentation.apk`, SHA-256 `365ada4789faf968741f8d79be0fb344eecb4e7e0f62ca7616fa748d8a6aaf9d` |
 | Package | `com.remi.cookbook.v4.phasezero` (QA), version 4.0.0 (1), arm64-v8a and x86_64, signer SHA-1 `5e8f1606…` (existing QA certificate) |
 | Status | Implemented and verified on an Android 15 emulator and on the physical Samsung SM-S948B (QA package only, 3 × 3, EN/AR × light/dark). **Still open: 3 × 3 height use, a physical 2 × 2 and 3 × 2 check, a signed-in end-to-end pass, and your sign-off.** Not merged |
@@ -88,3 +88,7 @@
 ## Home-screen note (Samsung)
 
 While capturing the second Samsung pass, horizontal swipes that began on a widget opened One UI's widget menu instead of changing page. Afterwards three **QA** instances (Water 32, Kitchen 34, Meals 35) reported 4 × 3 instead of 3 × 3; they may have been resized by those gestures. No widget was removed. Your original app's five widgets kept their 3 × 3 size. Page swipes are no longer used on the Samsung; later evidence comes from in-app snapshot renders and single frames.
+
+## Build-disk note
+
+The temporary build worktrees filled drive D: to 0 GB during the Nutrition build, stalling the native compile. The two leftover build folders (`D:\RS`, `D:\RT`, both detached, unregistered copies) were deleted, freeing 20 GB; the build then succeeded and the APK was verified (signature, zip integrity, identical JS bundle size). Your original API answered `/health/ready` 200 and the `ai-kitchen-db` container stayed healthy throughout.

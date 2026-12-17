@@ -23,7 +23,7 @@ internal class Bento(
     private val scale=c.resources.configuration.fontScale
     private val compact=width < 224 || scale>1.25f && width<300
     // 3 × 3 and taller hosts get their own composition for Hydration, Kitchen and Meals.
-    private val tall=!compact && height>=250 && kind in listOf(0,2,3)
+    private val tall=!compact && height>=250 && kind in listOf(0,2,3,4)
     private val sized=android.os.Build.VERSION.SDK_INT>=31
     // Some hosts (One UI) report a larger layout area and scale the whole view down.
     // Type grows with the reported height so the physical result matches the reference.
@@ -382,7 +382,12 @@ internal class Bento(
             val raw=metrics.getString(i)
             val value=raw.substringBefore("/")
             val goal=if(raw.contains("/"))raw.substringAfter("/") else ""
-            if(compact && i==0){
+            if(tall){
+                text(id("metric"+i),names[i])
+                text(id("pct"+i),value,18f)
+                // Without a configured goal: the real quantity only. No percentage, no ring.
+                text(id("sub"+i),if(goal.isNotBlank())"/ "+goal+" "+units[i] else units[i]+" · "+t("no goal","بلا هدف"))
+            }else if(compact && i==0){
                 text(id("metric0"),names[0])
                 text(id("pct0"),value,fit(value,20f*k,width-24f-64f))
                 text(id("sub0"),if(goal.isNotBlank())t("of ","من ")+goal+" "+units[0] else units[0]+" · "+t("no goal","بلا هدف"))
@@ -400,6 +405,13 @@ internal class Bento(
         }
         val drawn=progress.any{it>=0}
         show(R.id.widget_rings,drawn)
-        if(drawn)v.setImageViewBitmap(R.id.widget_rings,Ink.rings(progress,tones.map{color(it)},color("track"),px(if(compact)54f else 96f)))
+        if(tall){
+            val size=(height-28-18-80).coerceIn(120,176).coerceAtMost(width-28)
+            if(sized){
+                v.setViewLayoutWidth(R.id.widget_rings,size.toFloat(),TypedValue.COMPLEX_UNIT_DIP)
+                v.setViewLayoutHeight(R.id.widget_rings,size.toFloat(),TypedValue.COMPLEX_UNIT_DIP)
+            }
+            if(drawn)v.setImageViewBitmap(R.id.widget_rings,Ink.rings(progress,tones.map{color(it)},color("track"),minOf(px((if(sized)size else 140).toFloat()),360)))
+        }else if(drawn)v.setImageViewBitmap(R.id.widget_rings,Ink.rings(progress,tones.map{color(it)},color("track"),px(if(compact)54f else 96f)))
     }
 }
