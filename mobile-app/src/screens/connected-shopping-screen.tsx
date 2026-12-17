@@ -67,10 +67,15 @@ function ShoppingContent() {
   const [unit, setUnit] = useState<Unit>('GRAM');
   const [listId, setListId] = useState(focusList ?? '');
   // Expo may update the current feature route instead of remounting it.
-  useEffect(() => {
-    if (focusList) setListId(focusList);
-    if (add === '1') setEditing(true);
-  }, [add, focusList]);
+  // Preserve the current draft and idempotency key while it is open.
+  const [entry, setEntry] = useState({ add, focusList });
+  if (entry.add !== add || entry.focusList !== focusList) {
+    setEntry({ add, focusList });
+    if (!editing) {
+      if (focusList) setListId(focusList);
+      if (add === '1') setEditing(true);
+    }
+  }
   const [searchError, setSearchError] = useState(false);
   const [attempt, retry] = useState(0);
   const nameOf = (item: CatalogFood) => catalogChoiceName({ ...item, aliases: item.aliases ?? [] }, language);
