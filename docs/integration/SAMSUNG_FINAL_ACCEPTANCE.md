@@ -34,7 +34,7 @@ The Samsung IPv4 client received HTTPS 200 on liveness and 403 for an administra
 - Both Remi ADB reverse mappings were removed. The owner physically unplugged USB and confirmed signed-in data loaded. Fresh GraphQL responses arrived through the paired HTTPS listener while the handset was absent from ADB. The device remained associated with an active Google-linked session family.
 - Local typecheck and lint passed. Mobile passed 741 tests, with the opt-in live-backend check passing separately against loopback. All three gateway tests passed. Source checks passed on [Backend CI](https://github.com/RemiProject/Remi/actions/runs/50056133413) and [Mobile CI](https://github.com/RemiProject/Remi/actions/runs/50056133362).
 
-## Physical widget results
+## Original installation checks before the QA follow-up
 
 Samsung Home reported a bound instance of each of the five providers. The original Signature design is unchanged. Tests after reconnecting USB used ADB for controls and timing only, with both network mappings absent.
 
@@ -63,13 +63,45 @@ One run per action, measured in milliseconds from native widget operation start 
 
 The process was absent before the cold tap. Runtime initialization took 349 ms and JavaScript startup took 528 ms. Together they accounted for about 69% of cold confirmation time. Warm runtime initialization took 3–6 ms. The slowest warm authentication stage was 256 ms on Shopping check. These samples support prioritizing startup and authentication profiling over a visual redesign. The app still uses normal authentication and replay protection.
 
-### Acceptance still open
+## Follow-up acceptance on the Samsung
 
-- Same-provider duplicate synchronization and manual launcher resizing. Only one instance per type was verified.
-- A controlled interruption during an actual write, with replay and duplicate checks on disposable data.
-- Populated alert, meal and nutrition comparisons, full palette review and spoken accessibility. No meal or inventory records were manufactured for these checks.
-- End-to-end media upload and download over the paired gateway, repeated timing samples and post-reboot lease persistence. No router reservation was made.
-- Final owner acceptance. Phase 3 and public release remain on hold.
+The original application remained installed and signed in. The executable baseline is unchanged from `51b3d1de65aa71bfc490c695017ac9f6124ad5c2`. Populated and failure tests used the separate signed QA package, a new disposable identity, a synthetic nutrition profile and an isolated test backend. Its native widgets, card projection and sync implementation match the paired build. QA used USB forwarding to a test service. The cable-free test above applies to the paired owner app. No owner meal, inventory, shopping or hydration records were used for the failure scenario.
+
+- The launcher registered two Hydration instances, two Shopping instances and one each of Kitchen, Meals and Nutrition in the QA package.
+- Meals rendered Oat Bowl at breakfast, lunch and dinner. Tapping the lunch tile opened the daily meal plan with three planned servings.
+- Nutrition displayed 600 kcal of 2,000 and 30 g of protein out of 100 g. Both progress values were 30%. Fibre was 14 g. The app and QA query agreed on all three amounts. The widget reported no configured fibre goal. Daily Bloom uses a 25 g fallback while the goal settings correctly show no explicit target.
+- The original timing samples meet the connected performance targets. No architecture or visual redesign was warranted.
+
+- The owner resized and restored the QA Meals card and confirmed that content adapted without clipping. The owner also reported clear TalkBack announcements for the meal actions and nutrition values and turned TalkBack back off.
+- Both Kitchen columns displayed a count of one, including a recorded expiry and a low-stock item. Both alert types were present in the isolated data.
+- In a separate backend test, a disposable hydration request and two concurrent exact retries returned one record ID. Reusing the key for a different amount was rejected. Removing the test record returned the data to baseline.
+- Targeted local checks passed for 35 widget tests and three gateway tests.
+- The automated interruption test ran the actual TypeScript widget sync service with a simulated native bridge and the live isolated QA API. A loopback test relay discarded the response after a 250 ml mutation committed. The operation persisted as ambiguous with its original key. Retry sent the same request body, returned the same row ID, cleared pending state and left one record. The disposable record was removed. An initial harness run omitted a required nutrition preference and left refresh incomplete. The corrected harness supplied that preference and passed.
+- The Shopping test discarded a successful check response. The next refresh reconciled the existing purchased status without a second mutation. A second simulated instance unchecked the row. The resulting status matched the starting status. This confirms the service behavior, not redraw timing on two physical launcher instances.
+- The populated dark Shopping and Kitchen cards were inspected for clipping and legibility. The initial physical run also verified a system-theme change and restoration. A complete visual pass across every card in both palettes was not completed.
+
+## Paired transport and recovery recheck
+
+The original API and dedicated gateway were both stopped and started with the local Wi-Fi launcher. Both process IDs changed. API readiness and a TLS hostname and trust check passed. The database and object service stayed on loopback. The original Google-linked device retained an active session family. The paired certificate is valid until 17 December 2027 at 12:25 UTC. Renew before that date.
+
+On the Samsung, a synthetic PNG uploaded and downloaded with signed URLs over the paired HTTPS endpoint. Both requests returned HTTP 200. The returned bytes matched by SHA-256. The temporary object was removed and absence verified. This exercises the storage transport independently of the owner's app records. The two inbound rules remained enabled only for the paired peer, dedicated executable, Wi-Fi interface, specified local addresses and service ports, with edge traversal blocked.
+
+### Router reservation guide
+
+1. Use the router's local administration interface from the home network. Find LAN or DHCP settings and the client lease list. No router change was made during this work.
+2. Match the computer's active Wi-Fi adapter and the handset's entry for this Wi-Fi network to their current leases. If the Samsung uses a randomized address for this network, use that address in the reservation. Avoid changing its privacy settings.
+3. Reserve the two existing addresses listed in the private owner guide for these two clients. Check for conflicting static assignments before saving. Do not configure WAN access, DMZ or port forwarding.
+4. Reconnect one client at a time and confirm the leases remain the same. With Docker running, launch the local Wi-Fi helper, unplug USB and refresh Remi. If the addresses cannot be retained, revalidate the pairing and narrowly scoped rules before use. A new computer address also requires updating the paired Android build.
+
+## Workspace recovery
+
+A local inventory excluded canonical source, configuration, Git metadata, QA, backups, certificates, APKs, evidence and database volumes. The owner authorized exactly 96 historical Android build directories. Each source and archive file was compared by SHA-256. The cleanup recovered 30,905,028,608 bytes and left 31,079,903,232 bytes free on the development volume at measurement time. Historical worktrees remain in place. Generated outputs can be rebuilt from their original lockfiles or recovered individually from the protected archive using the local inventory. The retained private archive and recovery instructions are outside Git.
+
+## Acceptance decision
+
+**Conditional acceptance for the existing private installation.** The owner requested an automated-only finish. Physical duplicate redraw and recovery during an interrupted mutation remain unverified. So do the complete light and dark visual matrix and navigation from each populated Kitchen alert. Router reservations and post-reboot lease persistence remain owner-side checks. The original APK was neither rebuilt nor replaced during housekeeping. The temporary QA installation is separate.
+
+The review is ready for owner sign-off with those limitations. Phase 3 and public release remain on hold.
 
 ## Recovery
 
