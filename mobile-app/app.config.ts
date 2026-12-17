@@ -29,6 +29,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     result.android = { ...result.android, googleServicesFile: process.env.REMI_ORIGINAL_GOOGLE_SERVICES };
     result.plugins = [...(result.plugins ?? []), './plugins/with-original-firebase.js'];
   }
+  if (process.env.EXPO_PUBLIC_REMI_USB_UPGRADE || process.env.REMI_LAN_CA) {
+    if (process.env.EXPO_PUBLIC_REMI_USB_UPGRADE !== '1' || !process.env.REMI_LAN_CA || !process.env.REMI_ORIGINAL_GOOGLE_SERVICES)
+      throw new Error('The paired USB upgrade requires the original Android build and its private LAN authority.');
+    result.android = { ...result.android, versionCode: Math.max(result.android?.versionCode ?? 1, 2) };
+    result.plugins = [...(result.plugins ?? []), './plugins/with-private-lan.js'];
+  }
   // Android Credential Manager autolinks. The optional config plugin requires Firebase or iOS setup.
   result.plugins = [...(result.plugins ?? []), './plugins/with-embedded-android.js', './plugins/with-remi-widgets.js'];
   // Expo applies expo-notifications even when it is left out of the plugin list, so remove its entitlement instead.

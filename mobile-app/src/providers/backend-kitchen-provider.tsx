@@ -45,7 +45,7 @@ function EnabledBackendKitchenProvider({ children }: PropsWithChildren) {
       async list() {
         const userId = ownerRef.current;
         const identity = auth.getIdentityRevision();
-        const backend = getBackend().url;
+        const backend = getBackend().storageUrl;
         const cacheKey = (id: string) => 'kitchen:' + JSON.stringify([backend, id]);
         try {
           const { items, household } = await readWithNames(repository.list);

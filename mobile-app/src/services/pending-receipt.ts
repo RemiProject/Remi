@@ -13,5 +13,5 @@ export function pendingReceipt(owner: string) {
     read: key => SecureStore.getItemAsync(key, options),
     save: (key, value) => SecureStore.setItemAsync(key, value, options),
     remove: key => SecureStore.deleteItemAsync(key, options),
-  }, getBackend().url, owner);
+  }, getBackend().storageUrl, owner);
 }

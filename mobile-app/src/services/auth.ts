@@ -8,7 +8,7 @@ let service: ReturnType<typeof createAuthService> | undefined;
 export function getAuth() {
   if (!service) {
     const backend = getBackend();
-    service = createAuthService(backend, authStorage, backend.url);
+    service = createAuthService(backend, authStorage, backend.storageUrl);
   }
   return service;
 }

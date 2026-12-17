@@ -32,7 +32,7 @@ export function ConnectedScreen({ title, children, footer, back = true, headerAc
     {!ready || busy ? <AppText>{copy('Loading your account…', 'جارٍ تحميل حسابك…')}</AppText> : !user ? <EmptyState title={copy('Your kitchen, together', 'مطبخك في مكان واحد')} description={copy('Sign in to sync recipes, plans and shopping with your household.', 'سجّل الدخول لمزامنة الوصفات والخطط والمشتريات مع أسرتك.')} action={copy('Sign in', 'تسجيل الدخول')} onPress={() => router.push('/login')} /> : children}</Screen></SafeAreaView>;
 }
 async function householdCacheKey(userId: string, resource: string) {
-  const backend = getBackend().url;
+  const backend = getBackend().storageUrl;
   const id = await AsyncStorage.getItem(activeHouseholdKey(backend, userId)).catch(() => null);
   return id ? JSON.stringify([backend, id, resource]) : null;
 }
