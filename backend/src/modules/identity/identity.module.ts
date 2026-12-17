@@ -1,3 +1,4 @@
+import { PrivateCleanup } from './application/services/private-cleanup.js';
 import { DeleteAccountHandler } from './application/commands/delete-account/delete-account.handler.js';
 import { Module } from '@nestjs/common';
 import { RequestEmailVerificationCodeHandler } from './application/commands/request-email-verification-code/request-email-verification-code.handler.js';
@@ -118,7 +119,7 @@ const OutboxHandlers = [
 @Module({
   controllers: [AvatarUploadController],
   providers: [
-    AvatarResolver, AvatarService, PersonalExportService,
+    AvatarResolver, AvatarService, PersonalExportService, PrivateCleanup,
     GoogleSessionExchange,
     { provide: GOOGLE_ID_TOKEN_VERIFIER, useFactory: () => new GoogleIdTokenVerifier() },
     ...CommandHandlers,

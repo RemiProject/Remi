@@ -44,7 +44,7 @@ export class LoginHandler implements ICommandHandler<LoginCommand> {
 
     await this.tx.run(
       async (tx) => {
-        await this.users.touchLogin(tx, user.id);
+        await this.users.touchLogin(tx, user.id, user.passwordHash);
         await this.sessions.insert(tx, {
           id: sessionId,
           userId: user.id,

@@ -15,6 +15,7 @@ export interface CurrentUser {
 }
 interface Session { accessToken: string; refreshToken: string; expiresAt: number }
 export interface AuthStorage {
+  revocations?: ReturnType<typeof import('./revocation-journal').revocationJournal>;
   read(): Promise<string | null>;
   write(value: string): Promise<void>;
   clear(): Promise<void>;
@@ -33,6 +34,8 @@ export const authOperations = {
   logout: 'mutation Logout($input: LogoutInput!) { logout(input: $input) }',
   deleteAccount: 'mutation DeleteAccount($input: DeleteAccountInput!) { deleteAccount(input: $input) }',
 } as const;
+
+export type DeleteAccountProof = { password: string } | { challenge: string; idToken: string };
 
 export class AuthError extends Error {
   constructor(readonly code: 'NO_SESSION' | 'STORAGE' | 'INVALID_RESPONSE', message: string) {
@@ -76,6 +79,18 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
     try { await storage.clear(); }
     catch { throw new AuthError('STORAGE', 'Could not clear secure session storage.'); }
   }
+  // Serialized with credential transitions. A proof authorizes only remote family revocation.
+  async function revokePending() {
+    const journal = storage.revocations;
+    if (!journal) return;
+    const pending = await journal.read(backendUrl);
+    for (const proof of pending) {
+      const response = await client.graphql<{ revokeOfflineSession: boolean }>(
+        'mutation RevokeOfflineSession($proof:String!){revokeOfflineSession(proof:$proof)}', { proof });
+      if (response.revokeOfflineSession !== true) throw new AuthError('INVALID_RESPONSE', 'Sign-out is pending.');
+      await journal.remove(backendUrl, proof);
+    }
+  }
   async function load() {
     if (loaded) return;
     let raw: string | null;
@@ -86,6 +101,11 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
       try { record = JSON.parse(raw); } catch { /* invalid record is removed below */ }
       if (record?.version === 1 && record.backendUrl === backendUrl && isSession(record.session)) {
         identityRevision++;
+        const journal = storage.revocations;
+        if (journal && (await journal.read(backendUrl)).includes(journal.digest(record.session.refreshToken))) {
+          await clear();
+          return;
+        }
         session = record.session;
         cachedUser = record.user && typeof record.user.id === 'string' ? record.user : null;
       }
@@ -107,6 +127,7 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
     // Request start is conservative: network time does not extend server token lifetime.
     const next = { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken,
       expiresAt: requestedAt + tokens.expiresInSeconds * 1000 };
+    if (!rotation) cachedUser = null;
     try { await storage.write(JSON.stringify({ version: 1, backendUrl, session: next, user: cachedUser })); }
     catch {
       await clear();
@@ -152,7 +173,9 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
     }
   }
   async function authenticatedGraphql<T>(query: string, variables: Record<string, unknown> = {}, householdId?: string): Promise<T> {
+    const expectedRevision = loaded ? identityRevision : undefined;
     const initial = await serial(async () => {
+      if (expectedRevision !== undefined && expectedRevision !== identityRevision) throw signedOut();
       await load();
       const previous = requireSession();
       const current = await validSession(refreshForRequest);
@@ -196,6 +219,7 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
   return {
     authenticatedGraphql,
     getIdentityRevision: () => identityRevision,
+    retryRevocations: () => serial(async () => { await load(); await revokePending(); }),
     async getIdentityContext() {
       await serial(load);
       const revision = identityRevision;
@@ -313,6 +337,12 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
         try {
           await load();
           if (!session) return;
+          if (storage.revocations) {
+            await storage.revocations.add(backendUrl, session.refreshToken);
+            await clear();
+            await revokePending();
+            return;
+          }
           // Logout is guarded by a valid access token in the backend.
           const current = await validSession();
           await clear();
@@ -325,9 +355,11 @@ export function createAuthService(client: Client, storage: AuthStorage, backendU
         }
       });
     },
-    deleteAccount(password: string): Promise<void> {
+    /** Fresh proof only: a current password, or an unchanged deletion challenge with a fresh Google ID token. Never stored or retried. */
+    deleteAccount(proof: DeleteAccountProof): Promise<void> {
       return serial(async () => {
-        const result = await client.graphql<{ deleteAccount: boolean }>(authOperations.deleteAccount, { input: { password } }, await validSession());
+        const input = 'password' in proof ? { password: proof.password } : { challenge: proof.challenge, idToken: proof.idToken };
+        const result = await client.graphql<{ deleteAccount: boolean }>(authOperations.deleteAccount, { input }, await validSession());
         if (result.deleteAccount !== true) throw new AuthError('INVALID_RESPONSE', 'Deletion was not confirmed by the server.');
         // The server has revoked every session; only the local copy is left.
         await clear();

@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$OutputDirectory)
+param([string]$OutputDirectory, [switch]$PhaseZeroQA)
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot '..\..\artifacts' }
 $ErrorActionPreference = 'Stop'
 $mobile = (Resolve-Path "$PSScriptRoot\..").Path
@@ -10,7 +10,19 @@ $tools = Get-ChildItem "$sdk\build-tools" -Directory | Where-Object { $_.Name -m
 if (!$tools) { throw 'Install Android build tools first.' }
 $tools = $tools.FullName
 $values = @{}
+$expectedPackage = 'com.remi.cookbook.v4'
+if ($PhaseZeroQA) {
+  $expectedPackage += '.phasezero'
+  $env:EXPO_PUBLIC_API_URL = 'http://127.0.0.1:3101'
+  $env:EXPO_NO_DOTENV = '1'
+  $env:NODE_ENV = 'production'
+  $gradle = "$mobile\android\app\build.gradle"
+  $text = [IO.File]::ReadAllText($gradle).Replace("applicationId 'com.remi.cookbook.v4'", "applicationId '$expectedPackage'")
+  if (!$text.Contains("applicationId '$expectedPackage'")) { throw 'Unexpected generated applicationId' }
+  [IO.File]::WriteAllText($gradle,$text)
+}
 foreach ($key in 'EXPO_PUBLIC_API_URL','EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID') {
+  if ($PhaseZeroQA -and $key -eq 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID') { continue }
   $value = [Environment]::GetEnvironmentVariable($key)
   if (!$value -and (Test-Path "$mobile\.env")) {
     $line = Get-Content "$mobile\.env" | Where-Object { $_ -match "^$key=" } | Select-Object -First 1
@@ -38,7 +50,7 @@ try {
   $sig = & "$tools\apksigner.bat" verify --print-certs $apk
   if ($LASTEXITCODE -or !($sig -match 'SHA-1 digest: 5e8f16062ea3cd2c4a0d547876baa6f38cabf625$')) { throw 'Unexpected development certificate.' }
   $manifest = & "$tools\aapt.exe" dump badging $apk
-  if ($LASTEXITCODE -or !($manifest -match "^package: name='com\.remi\.cookbook\.v4'") -or !($manifest -match "android.permission.CAMERA") -or !($manifest -match "android.permission.RECORD_AUDIO")) { throw 'Unexpected package or missing camera or dictation permission.' }
+  if ($LASTEXITCODE -or !($manifest -match "^package: name='$([regex]::Escape($expectedPackage))'") -or !($manifest -match "android.permission.CAMERA") -or !($manifest -match "android.permission.RECORD_AUDIO")) { throw 'Unexpected package or missing camera or dictation permission.' }
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $zip = [System.IO.Compression.ZipFile]::OpenRead($apk)
   try {
@@ -49,9 +61,9 @@ try {
     $reader = [System.IO.StreamReader]::new($bundle.Open(), [System.Text.Encoding]::GetEncoding(28591))
     try { $js = $reader.ReadToEnd() } finally { $reader.Dispose() }
     foreach ($key in $values.Keys) { if (!$js.Contains($values[$key])) { throw "Bundle does not contain expected $key" } }
-    Write-Output "Embedded bundle verified ($($bundle.Length) bytes), API, OAuth client, ARM64, fonts, images, camera, microphone, package and development signature checked."
+    Write-Output "Embedded bundle verified ($($bundle.Length) bytes), configured API values, ARM64, fonts, images, camera, microphone, package and development signature checked."
   } finally { $zip.Dispose() }
-  $output = Join-Path $dest 'Remi-review-arm64.apk'
+  $output = Join-Path $dest $(if ($PhaseZeroQA) { 'Remi-Phase0-QA-arm64.apk' } else { 'Remi-review-arm64.apk' })
   Copy-Item -LiteralPath $apk -Destination $output
   Get-FileHash $output -Algorithm SHA256 | Format-List
 } finally { Pop-Location }

@@ -1,3 +1,4 @@
+import { DomainError } from '@/shared/domain-error.js';
 import { Injectable } from '@nestjs/common';
 import type { Tx } from '@/platform/db/tx-context.js';
 import type { UserRecord } from '@/modules/identity/domain/entities/identity.records.js';
@@ -34,8 +35,12 @@ export class PrismaUserRepository implements UserRepository {
     return r ? toRecord(r) : null;
   }
 
-  async touchLogin(tx: Tx, id: string): Promise<void> {
-    await tx.user.update({ where: { id }, data: { lastLoginAt: new Date() } });
+  async touchLogin(tx: Tx, id: string, expectedHash?: string | null): Promise<void> {
+    const updated = await tx.user.updateMany({
+      where: { id, deletedAt: null, ...(expectedHash === undefined ? {} : { passwordHash: expectedHash }) },
+      data: { lastLoginAt: new Date() },
+    });
+    if (!updated.count) throw new DomainError('INVALID_CREDENTIALS', 'Sign in again.', 401);
   }
 
   async markEmailVerified(tx: Tx, id: string): Promise<void> {

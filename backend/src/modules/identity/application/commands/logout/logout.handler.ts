@@ -13,17 +13,18 @@ export class LogoutHandler implements ICommandHandler<LogoutCommand> {
   ) {}
 
   async execute({ userId, refreshToken }: LogoutCommand): Promise<void> {
-    const hash = hashToken(refreshToken);
+    // Null identity is the public revocation-only proof path. Never mint a session from this digest.
+    const hash = userId === null ? refreshToken : hashToken(refreshToken);
     await this.tx.run(
       async (tx) => {
         const row = await this.sessions.findByRefreshHashForUpdate(tx, hash);
-        if (!row || row.userId !== userId) return; // idempotent: already gone or not yours
-        if (row.revokedAt) return;
-        await this.sessions.revokeById(tx, userId, row.id);
+        if (!row || (userId !== null && row.userId !== userId)) return; // idempotent: already gone or not yours
+
+        await this.sessions.revokeById(tx, row.userId, row.id);
         // Also revoke any rotated siblings in the family so the chain cannot be revived.
         await this.sessions.revokeFamily(tx, row.familyId);
       },
-      { userId },
+      userId ? { userId } : undefined,
     );
   }
 }

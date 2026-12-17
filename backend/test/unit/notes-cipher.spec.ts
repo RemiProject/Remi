@@ -16,7 +16,7 @@ describe('NotesCipher', () => {
   });
 
   it('refuses health notes when no keyring is configured', () => {
-    expect(() => new NotesCipher(undefined).encrypt('private note', 'UserHealthCondition', 'row', 'user'))
+    expect(() => new NotesCipher('').encrypt('private note', 'UserHealthCondition', 'row', 'user'))
       .toThrow(/PROFILE_NOTES_KEYRING/);
   });
 });

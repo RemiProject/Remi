@@ -85,7 +85,8 @@ export class OutboxPoller implements OnApplicationBootstrap, OnApplicationShutdo
       await handler.handle(message);
       // A producer may have moved nextAttemptAt forward while the handler was running.
       // In that case the coalesced event still represents newer work and must be retried.
-      await this.prisma.$executeRaw`UPDATE "OutboxEvent" SET "processedAt" = now(), "lastError" = NULL WHERE "id" = ${row.id} AND "processedAt" IS NULL AND "deadLetteredAt" IS NULL AND "nextAttemptAt" <= now() + (${LEASE_SECONDS} * interval '1 second')`;
+      await this.prisma.$executeRaw`UPDATE "OutboxEvent" SET "processedAt" = now(), "lastError" = NULL,
+        "payload" = CASE WHEN "topic" = 'identity.private_cleanup' THEN '{}'::jsonb ELSE "payload" END WHERE "id" = ${row.id} AND "processedAt" IS NULL AND "deadLetteredAt" IS NULL AND "nextAttemptAt" <= now() + (${LEASE_SECONDS} * interval '1 second')`;
     } catch (err) {
       const attempts = row.attempts + 1;
       const error = String((err as Error)?.message ?? err).slice(0, 500);

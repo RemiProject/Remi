@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { DomainError } from '@/shared/domain-error.js';
 import { newId } from '@/shared/ids.js';
@@ -11,7 +12,7 @@ import { estimateExpiry, type ShelfLife } from '@/modules/inventory/domain/shelf
 
 type FoodRow = { id: string; densityGPerMl: string | null; gramsPerPiece: string | null };
 type BatchRow = { id: string; quantity: string; unit: Unit; version: number; estimatedExpiryAt: Date | null };
-type ExistingRow = { id: string; type: string; foodId: string; quantity: string; unit: Unit; source: string; inventoryItemId: string | null; storageLocation: string | null; purchaseDate: string | null; estimatedExpiryAt: Date | null };
+type ExistingRow = { batchInputHash: string | null; expiryEstimated: boolean | null; id: string; type: string; foodId: string; quantity: string; unit: Unit; source: string; inventoryItemId: string | null; storageLocation: string | null; purchaseDate: string | null; estimatedExpiryAt: Date | null };
 type LedgerRow = { inventoryItemId: string; quantityDelta: string; balanceAfter: string };
 type TransactionHistoryRow = { id: string; eventId: string; movementType: string; quantityDelta: string; balanceAfter: string; createdAt: Date };
 
@@ -337,7 +338,7 @@ function decodeTransactionCursor(after?: string): string | null {
 }
 
 async function findEvent(tx: Tx, householdId: string, key: string): Promise<ExistingRow | null> {
-  const rows = await tx.$queryRaw<ExistingRow[]>`SELECT e."id", e."type"::text AS "type", e."foodId", e."quantity"::text AS "quantity", e."unit"::text AS "unit", e."source"::text AS "source", e."inventoryItemId", i."storageLocation"::text AS "storageLocation", i."purchaseDate"::text AS "purchaseDate", i."estimatedExpiryAt" FROM "FoodEvent" e LEFT JOIN "InventoryItem" i ON i."id" = e."inventoryItemId" AND i."householdId" = e."householdId" WHERE e."householdId" = ${householdId}::uuid AND e."idempotencyKey" = ${key}`;
+  const rows = await tx.$queryRaw<ExistingRow[]>`SELECT e."id", e."batchInputHash", i."expiryEstimated", e."type"::text AS "type", e."foodId", e."quantity"::text AS "quantity", e."unit"::text AS "unit", e."source"::text AS "source", e."inventoryItemId", i."storageLocation"::text AS "storageLocation", i."purchaseDate"::text AS "purchaseDate", i."estimatedExpiryAt" FROM "FoodEvent" e LEFT JOIN "InventoryItem" i ON i."id" = e."inventoryItemId" AND i."householdId" = e."householdId" WHERE e."householdId" = ${householdId}::uuid AND e."idempotencyKey" = ${key}`;
   return rows[0] ?? null;
 }
 
@@ -346,9 +347,22 @@ async function loadReplay(tx: Tx, householdId: string, event: ExistingRow): Prom
   return { eventId: event.id, replayed: true, foodId: event.foodId, quantity: event.quantity, unit: event.unit, balances: rows };
 }
 
+// Compare the original request even if a generated date rolls over or the batch is edited.
+function batchInputHash(input: StockInput) {
+  return createHash('sha256').update(JSON.stringify([
+    input.storageLocation ?? 'PANTRY', input.purchaseDate ?? null, input.estimatedExpiryAt?.toISOString() ?? null,
+  ])).digest('hex');
+}
+
 function assertReplayMatches(event: ExistingRow, foodId: string, type: 'ADDED' | 'PURCHASED' | 'EATEN' | 'WASTED', source: 'USER' | 'RECEIPT', input: StockInput): void {
   const samePayload = event.foodId === foodId && event.type === type && event.source === source && event.unit === input.unit && milli(event.quantity) === milli(input.amount)
-    && (!(type === 'ADDED' || type === 'PURCHASED') || (event.storageLocation === (input.storageLocation ?? 'PANTRY') && event.purchaseDate === (input.purchaseDate ?? null) && (event.estimatedExpiryAt?.getTime() ?? null) === (input.estimatedExpiryAt?.getTime() ?? null)));
+    && (!(type === 'ADDED' || type === 'PURCHASED') || (event.batchInputHash
+      ? event.batchInputHash === batchInputHash(input)
+      : event.storageLocation === (input.storageLocation ?? 'PANTRY')
+        && (input.purchaseDate == null || event.purchaseDate === input.purchaseDate)
+        && (input.estimatedExpiryAt == null
+          ? event.expiryEstimated || event.estimatedExpiryAt == null
+          : event.estimatedExpiryAt?.getTime() === input.estimatedExpiryAt.getTime())));
   if (!samePayload) {
     throw new DomainError('IDEMPOTENCY_KEY_REUSED', 'This idempotencyKey was already used with a different request.', 422);
   }
@@ -380,7 +394,8 @@ async function shelfLife(tx: Tx, foodId: string): Promise<ShelfLife | null> {
 }
 
 async function insertEvent(tx: Tx, id: string, householdId: string, actorUserId: string, foodId: string, itemId: string | null, type: 'ADDED' | 'PURCHASED' | 'EATEN' | 'WASTED' | 'REMOVED', source: 'USER' | 'RECEIPT', input: StockInput): Promise<boolean> {
-  const inserted = await tx.$queryRaw<Array<{ id: string }>>`INSERT INTO "FoodEvent" ("id", "householdId", "actorUserId", "foodId", "inventoryItemId", "type", "origin", "source", "quantity", "unit", "idempotencyKey") VALUES (${id}::uuid, ${householdId}::uuid, ${actorUserId}::uuid, ${foodId}::uuid, ${itemId}::uuid, ${type}::"FoodEventType", 'HOME'::"ItemOrigin", ${source}::"EventSource", ${input.amount}::numeric, ${input.unit}::"Unit", ${input.idempotencyKey}) ON CONFLICT ("householdId", "idempotencyKey") DO NOTHING RETURNING "id"`;
+  const batch = !itemId && (type === 'ADDED' || type === 'PURCHASED') ? batchInputHash(input) : null;
+  const inserted = await tx.$queryRaw<Array<{ id: string }>>`INSERT INTO "FoodEvent" ("id", "householdId", "actorUserId", "foodId", "inventoryItemId", "type", "origin", "source", "quantity", "unit", "idempotencyKey", "batchInputHash") VALUES (${id}::uuid, ${householdId}::uuid, ${actorUserId}::uuid, ${foodId}::uuid, ${itemId}::uuid, ${type}::"FoodEventType", 'HOME'::"ItemOrigin", ${source}::"EventSource", ${input.amount}::numeric, ${input.unit}::"Unit", ${input.idempotencyKey}, ${batch}) ON CONFLICT ("householdId", "idempotencyKey") DO NOTHING RETURNING "id"`;
   return inserted.length > 0;
 }
 

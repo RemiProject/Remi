@@ -1,4 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { activeHouseholdKey, resolveActiveHousehold } from '@/services/active-household-service';
+import { getBackend } from '@/services/backend';
+import { getAuth } from '@/services/auth';
+import { pendingReceipt } from '@/services/pending-receipt';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Icon } from '@/components/ui/icon';
@@ -12,8 +17,8 @@ import { useBackendKitchen } from '@/providers/backend-kitchen-provider';
 import { parseReceipt, type ReceiptParse } from '@/domain/receipt-parser';
 import { parseSpokenItems } from '@/domain/spoken-items';
 import { VoiceInput } from '@/components/voice-input';
-import { amountValid, buildReview, groupByCategory, probableExpiry, RECEIPT_UNITS, submission, withFood, type ReceiptFoodOption, type ReviewLine, type Storage } from '@/domain/receipt-review';
-import { matchReceiptItems, receiveReceipt } from '@/services/receipt-api';
+import { amountValid, buildReview, groupByCategory, probableExpiry, RECEIPT_UNITS, receiptFailureOutcome, submission, withFood, type ReceiptFoodOption, type ReviewLine, type Storage } from '@/domain/receipt-review';
+import { matchReceiptItems, receiveBoundReceipt, type ReceiveReceiptInput } from '@/services/receipt-api';
 import { scanReceipt } from '@/services/receipt-ocr';
 import { uploadKitchenImage } from '@/services/intake-media';
 import { receiptReviewCopy } from '@/i18n/receipt-review';
@@ -63,12 +68,61 @@ function ReceiptBody() {
   const [addedSoFar, setAddedSoFar] = useState(0);
   // One key per reviewed receipt: retrying a failed add can't add the same foods twice.
   const key = useRef(newKey());
+  // A confirmation whose outcome is unknown is resent exactly (same key, lines, order and fields), and the review stays frozen until it settles.
+  const pending = useRef<{ input: Parameters<typeof receiveReceipt>[0]; keys: string[]; missing: string[] } | null>(null);
+  const [locked, setLocked] = useState(false);
   const guard = useRef(false);
+  const { user } = useAuth();
+  const owner = user?.id;
+  const journal = useMemo(() => owner ? pendingReceipt(owner) : null, [owner]);
+  const [resume, setResume] = useState<ReceiveReceiptInput | null | undefined>();
+  const [readError, setReadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const household = useRef('');
+  const identity = useRef(getAuth().getIdentityRevision());
+  useEffect(() => {
+    let active = true;
+    if (owner && journal) {
+      void journal.read().then(async saved => {
+        const id = saved?.household ?? await AsyncStorage.getItem(activeHouseholdKey(getBackend().url, owner));
+        if (!active) return;
+        household.current = id ?? '';
+        setResume(saved?.input ?? null);
+      }).catch(() => { if (active) setReadError(true); });
+    }
+    return () => { active = false; };
+  }, [owner, journal, attempt]);
+  async function receiveReceipt(input: ReceiveReceiptInput) {
+    const auth = getAuth();
+    const check = () => {
+      if (identity.current !== auth.getIdentityRevision()) throw Error('Session changed');
+    };
+    check();
+    if (!journal || !owner) throw Error('Missing owner');
+    if (!household.current) household.current = (await resolveActiveHousehold(auth, AsyncStorage)).id;
+    check();
+    await journal.stage(household.current, input);
+    check();
+    const current = await auth.getIdentityContext();
+    if (current.userId !== owner) throw Error('Account changed');
+    const selected = await resolveActiveHousehold(auth, AsyncStorage);
+    check();
+    if (selected.id !== household.current) throw Error('Return to the original kitchen');
+    try {
+      const result = await receiveBoundReceipt(input, selected.id);
+      await journal.finish(input.idempotencyKey);
+      return result;
+    } catch (failure) {
+      if (receiptFailureOutcome(failure) === 'rejected') await journal.finish(input.idempotencyKey);
+      throw failure;
+    }
+  }
+
 
   const run = async (state: Busy, work: () => Promise<void>) => {
     if (guard.current) return;
     guard.current = true; setBusy(state); setError(''); setNotice('');
-    try { await work(); } catch (failure) { setError(state === 'adding' ? t.saveFailed : state === 'saving' ? intakeError(failure, language) : t.matchFailed); }
+    try { await work(); } catch (failure) { setError(state === 'adding' ? (pending.current ? t.saveFailed : t.saveRejected) : state === 'saving' ? intakeError(failure, language) : t.matchFailed); }
     finally { guard.current = false; setBusy(''); }
   };
   const review = async (printed: string[]) => reviewParse(parseReceipt(printed), printed.join('\n'));
@@ -82,7 +136,8 @@ function ReceiptBody() {
     if (!parse.items.length) { setNotice(t.noFood); setShowTyped(true); setTyped(text); return; }
     setBusy('matching');
     const matches = await matchReceiptItems(parse.items.map(item => item.name));
-    setLines(buildReview(parse, matches)); key.current = newKey();
+    household.current = (await resolveActiveHousehold(getAuth(), AsyncStorage)).id;
+    setLines(buildReview(parse, matches)); key.current = newKey(); pending.current = null; setLocked(false);
     setPhase({ name: 'review', parse });
   };
   const read = () => run('reading', async () => {
@@ -93,9 +148,21 @@ function ReceiptBody() {
   });
   const add = () => run('adding', async () => {
     if (phase.name !== 'review') return;
-    const { items, keys, missing } = submission(lines);
-    if (!items.length) { setError(t.missing(missing.length)); return; }
-    const done = await receiveReceipt({ idempotencyKey: key.current, purchaseDate: phase.parse.date ?? undefined, items });
+    if (!pending.current) {
+      const { items, keys, missing } = submission(lines);
+      if (!items.length) { setError(t.missing(missing.length)); return; }
+      pending.current = { input: { idempotencyKey: key.current, purchaseDate: phase.parse.date ?? undefined, items }, keys, missing };
+    }
+    const { input, keys, missing } = pending.current;
+    let done: Awaited<ReturnType<typeof receiveReceipt>>;
+    try { done = await receiveReceipt(input); }
+    catch (failure) {
+      if (receiptFailureOutcome(failure) === 'unknown') setLocked(true);
+      // The server answered: nothing was stored, so the person may edit and the next attempt is a new receipt.
+      else { pending.current = null; key.current = newKey(); setLocked(false); }
+      throw failure;
+    }
+    pending.current = null; setLocked(false);
     try { await kitchen.retry(); } catch { /* The foods were added; Kitchen refreshes when it opens. */ }
     // Foods still waiting for an amount stay on screen; the next add is a new request.
     const rest = lines.filter(line => !keys.includes(line.key));
@@ -103,14 +170,33 @@ function ReceiptBody() {
     feedback.success();
     setPhase({ name: 'done', added: addedSoFar + done.added, replayed: done.replayed });
   });
-  const restart = () => { setAddedSoFar(0); setPhase({ name: 'capture' }); setLines([]); setPhotoRef(undefined); setTyped(''); setShowTyped(purchaseMode); setNotice(''); setError(''); };
+  const restart = () => { pending.current = null; setLocked(false); key.current = newKey(); setAddedSoFar(0); setPhase({ name: 'capture' }); setLines([]); setPhotoRef(undefined); setTyped(''); setShowTyped(purchaseMode); setNotice(''); setError(''); };
 
+  if (resume === undefined) return <StudioPanel tone="mint">
+    {readError ? <Button label={language === 'ar' ? 'إعادة المحاولة' : 'Retry'} onPress={() => { setReadError(false); setAttempt(x => x + 1); }} /> : <AppText>…</AppText>}
+  </StudioPanel>;
+  if (resume) return <StudioPanel tone="mint">
+    <AppText>{language === 'ar' ? 'إيصال سابق غير مؤكد. ارجع إلى نفس المطبخ وأعد إرساله بنفس الكميات.' : 'A previous receipt is unconfirmed. Return to the same kitchen and retry the original quantities.'}</AppText>
+    <AppText>{resume.items.map(item => item.amount + ' ' + item.unit).join(', ')}</AppText>
+    {!!error && <AppText>{error}</AppText>}
+    <Button disabled={!!busy} label={language === 'ar' ? 'تأكيد الإيصال' : 'Retry receipt'} onPress={() => void run('adding', async () => {
+      try {
+        const done = await receiveReceipt(resume);
+        setResume(null);
+        setPhase({ name: 'done', added: done.added, replayed: done.replayed });
+        await kitchen.retry().catch(() => undefined);
+      } catch (failure) {
+        if (receiptFailureOutcome(failure) === 'rejected') { setResume(null); setError(t.saveRejected); }
+        else setError(t.saveFailed);
+      }
+    })} />
+  </StudioPanel>;
   if (phase.name === 'done') return <StudioPanel tone="mint">
     <AppText variant="heading" accessibilityLiveRegion="polite">{phase.replayed ? t.alreadyAdded : t.added(phase.added)}</AppText>
     <View style={uiStyles.wrap}><Button label={t.openKitchen} onPress={() => router.replace('/kitchen')} /><Button label={t.another} variant="secondary" onPress={restart} /></View>
   </StudioPanel>;
 
-  if (phase.name === 'review') return <ReviewView purchaseMode={purchaseMode} parse={phase.parse} lines={lines} setLines={setLines} busy={busy !== ''} adding={busy === 'adding'} error={error} notice={notice} language={language} onAdd={() => { void add(); }} onRestart={restart} />;
+  if (phase.name === 'review') return <ReviewView purchaseMode={purchaseMode} parse={phase.parse} lines={lines} setLines={setLines} busy={busy !== ''} locked={locked} adding={busy === 'adding'} error={error} notice={notice} language={language} onAdd={() => { void add(); }} onRestart={restart} />;
 
   const ar = language === 'ar';
   return <>
@@ -122,7 +208,7 @@ function ReceiptBody() {
       <AppText muted>{purchaseMode ? (ar ? 'راجع القائمة قبل إضافتها.' : 'Review your list before adding it.') : (ar ? 'تأكد من وضوح كل سطر في الصورة.' : 'Keep every line in focus and in the frame.')}</AppText>
     </View>
     {!purchaseMode && <>
-    <FoodPhotoField label={t.photo} note={ar ? 'حفظ الصورة يضيفها إلى أرشيف الأسرة.' : 'Saving the image adds it to your household archive.'} photoRef={photoRef} onChange={ref => { setPhotoRef(ref); setNotice(''); setUploadedRef(''); }} disabled={busy !== ''} onBusy={setPicking} Actions={ReceiptPhotoActions} />
+    <FoodPhotoField label={t.photo} note={ar ? 'صورة الإيصال خاصة بحسابك.' : 'The receipt photo is private to your account.'} photoRef={photoRef} onChange={ref => { setPhotoRef(ref); setNotice(''); setUploadedRef(''); }} disabled={busy !== ''} onBusy={setPicking} Actions={ReceiptPhotoActions} />
     {photoRef && <Button label={ar ? 'أزل الصورة' : 'Remove photo'} variant="text" disabled={busy !== '' || picking} onPress={() => { setPhotoRef(undefined); setUploadedRef(''); setNotice(''); }} />}
     {photoRef && <View style={{ gap: 8 }}>
       <Pressable accessibilityRole="button" accessibilityState={{ disabled: !photoRef || busy !== '' || picking, busy: busy !== '' }} disabled={!photoRef || busy !== '' || picking} onPress={() => { void read(); }} style={{ minHeight: 52, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#197443', opacity: !photoRef || busy !== '' || picking ? 0.55 : 1 }}>
@@ -171,10 +257,10 @@ function ReceiptPhotoActions({ takePhoto, choosePhoto, busy, photoRef }: { takeP
   </View>;
 }
 
-function ReviewView({ purchaseMode, parse, lines, setLines, busy, adding, error, notice, language, onAdd, onRestart }: {
+function ReviewView({ purchaseMode, parse, lines, setLines, busy, locked, adding, error, notice, language, onAdd, onRestart }: {
   purchaseMode: boolean;
   parse: ReceiptParse; lines: ReviewLine[]; setLines: (update: (lines: ReviewLine[]) => ReviewLine[]) => void;
-  busy: boolean; adding: boolean; error: string; notice: string; language: Language; onAdd: () => void; onRestart: () => void;
+  busy: boolean; locked: boolean; adding: boolean; error: string; notice: string; language: Language; onAdd: () => void; onRestart: () => void;
 }) {
   const t = receiptReviewCopy[language];
   const { colors } = useRemyTheme();
@@ -209,13 +295,13 @@ function ReviewView({ purchaseMode, parse, lines, setLines, busy, adding, error,
 
     {groups.map(group => <View key={group.code} style={{ gap: spacing.sm }}>
       <SectionHeader title={category(group.code, group.name)} />
-      {group.lines.map(line => <ReviewRow key={line.key} line={line} language={language} disabled={busy} purchaseDay={parse.date ?? todayDay()} onChange={change => update(line.key, change)} />)}
+      {group.lines.map(line => <ReviewRow key={line.key} line={line} language={language} disabled={busy || locked} purchaseDay={parse.date ?? todayDay()} onChange={change => update(line.key, change)} />)}
     </View>)}
 
     {unmatched.length > 0 && <View style={{ gap: spacing.sm }}>
       <SectionHeader title={t.unmatched} />
       <AppText muted>{t.unmatchedHint}</AppText>
-      {unmatched.map(line => <ReviewRow key={line.key} line={line} language={language} disabled={busy} purchaseDay={parse.date ?? todayDay()} onChange={change => update(line.key, change)} />)}
+      {unmatched.map(line => <ReviewRow key={line.key} line={line} language={language} disabled={busy || locked} purchaseDay={parse.date ?? todayDay()} onChange={change => update(line.key, change)} />)}
     </View>}
 
     {skipped.length > 0 && <View style={{ gap: spacing.sm }}>
@@ -234,7 +320,7 @@ function ReviewView({ purchaseMode, parse, lines, setLines, busy, adding, error,
         style={{ minHeight: 52, padding: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: '#197443', opacity: busy || chosen === 0 ? 0.55 : 1 }}>
         <AppText variant="label" style={{ color: '#FFFFFF', textAlign: 'center' }}>{adding ? t.adding : chosen === 0 && missing.length ? t.enterAmounts : t.addAll(chosen)}</AppText>
       </Pressable>
-      <Button label={purchaseMode ? (language === 'ar' ? 'ابدأ قائمة جديدة' : 'Start a new list') : t.retake} variant="text" disabled={busy} onPress={onRestart} />
+      <Button label={purchaseMode ? (language === 'ar' ? 'ابدأ قائمة جديدة' : 'Start a new list') : t.retake} variant="text" disabled={busy || locked} onPress={onRestart} />
     </View>
   </>;
 }

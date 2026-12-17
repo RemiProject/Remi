@@ -51,7 +51,7 @@ export class PersonalExportService {
 
     const snapshot=await this.transactions.run(async tx=>{
       const [profile]=await tx.$queryRaw<Record<string,unknown>[]>`
-        SELECT id,email,name,username,"phoneNumber",timezone,"emailVerifiedAt","createdAt","updatedAt"
+        SELECT id,email,name,"firstName","lastName",username,"phoneNumber",timezone,"emailVerifiedAt","createdAt","updatedAt"
         FROM "User" WHERE id=${userId}::uuid AND "deletedAt" IS NULL
           AND "passwordHash" IS NOT DISTINCT FROM ${user.passwordHash}::text`;
       if (!profile) throw denied();

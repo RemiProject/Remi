@@ -64,13 +64,18 @@ export class NotificationService {
     }, { userId });
   }
 
-  async registerDevice(userId: string, platform: NotificationPlatform, pushToken: string, appVersion?: string) {
+  async registerDevice(userId: string, platform: NotificationPlatform, pushToken: string, appVersion?: string, sessionId?: string) {
+    if (!sessionId) throw new DomainError('INVALID_SESSION', 'Sign in again.', 401);
     const token = pushToken.trim();
-    if (token.length < 16 || token.length > 4096) throw new DomainError('INVALID_PUSH_TOKEN', 'Push token must be between 16 and 4096 characters.');
+    if (token.startsWith('retired:') || /\s/.test(token) || token.length < 16 || token.length > 4096) throw new DomainError('INVALID_PUSH_TOKEN', 'Push token must be between 16 and 4096 characters.');
     const rows = await this.transactions.run(async (tx) => tx.$queryRaw<Array<{ id: string; platform: NotificationPlatform; appVersion: string | null; lastSeenAt: Date; revokedAt: Date | null }>>`
-      INSERT INTO "UserDevice" (id, "userId", platform, "pushToken", "appVersion", "lastSeenAt", "revokedAt")
-      VALUES (${newId()}::uuid, ${userId}::uuid, ${platform}::"UserDevicePlatform", ${token}, ${appVersion ?? null}, now(), NULL)
-      ON CONFLICT ("pushToken") DO UPDATE SET platform = EXCLUDED.platform, "appVersion" = EXCLUDED."appVersion", "lastSeenAt" = now(), "revokedAt" = NULL
+      WITH session_scope AS (
+        SELECT "familyId" FROM "Session" WHERE id=${sessionId}::uuid AND "userId"=${userId}::uuid
+          AND "revokedAt" IS NULL AND "expiresAt" > now() FOR UPDATE
+      )
+      INSERT INTO "UserDevice" (id, "userId", platform, "pushToken", "appVersion", "lastSeenAt", "revokedAt", "sessionFamilyId")
+      SELECT ${newId()}::uuid, ${userId}::uuid, ${platform}::"UserDevicePlatform", ${token}, ${appVersion ?? null}, now(), NULL, "familyId" FROM session_scope
+      ON CONFLICT ("pushToken") DO UPDATE SET "sessionFamilyId" = EXCLUDED."sessionFamilyId", platform = EXCLUDED.platform, "appVersion" = EXCLUDED."appVersion", "lastSeenAt" = now(), "revokedAt" = NULL
       WHERE "UserDevice"."userId" = EXCLUDED."userId"
       RETURNING id, platform::text AS platform, "appVersion", "lastSeenAt", "revokedAt"`, { userId });
     if (!rows.length) throw new DomainError('PUSH_TOKEN_IN_USE', 'This device token is already registered to another account.', 409);

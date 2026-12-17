@@ -44,7 +44,7 @@ describe('APNs delivery', () => {
     expect(JSON.parse(Buffer.from(header, 'base64url').toString())).toEqual({ alg: 'ES256', kid: 'KEY123' });
     expect(JSON.parse(Buffer.from(claims, 'base64url').toString()).iss).toBe('TEAM123');
     expect(createVerify('SHA256').update(`${header}.${claims}`).verify({ key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64url'))).toBe(true);
-    expect(JSON.parse(first.body)).toMatchObject({ aps: { alert: { title: 'Expiry reminder' } }, notificationId: 'n-1', householdId: 'h-1' });
+    expect(JSON.parse(first.body)).toMatchObject({ aps: { alert: { title: 'Remi' } }, notificationId: 'n-1', householdId: 'h-1' });
   });
 
   it('maps an unregistered token and a missing key to the worker errors', async () => {

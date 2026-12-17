@@ -25,6 +25,8 @@ async function notificationsModule() {
 
 /** Registers this device's push token with the account. Asks for permission only when `ask` is true (a tap, never on launch). */
 export async function enablePush(ask: boolean): Promise<PushState> {
+  const auth = getAuth();
+  const revision = auth.getIdentityRevision();
   const Notifications = await notificationsModule();
   if (!Notifications) return 'unavailable';
   try {
@@ -32,10 +34,23 @@ export async function enablePush(ask: boolean): Promise<PushState> {
     if (!permission.granted && ask && permission.canAskAgain) permission = await Notifications.requestPermissionsAsync();
     if (!permission.granted) return permission.canAskAgain ? 'off' : 'blocked';
     const { data } = await Notifications.getDevicePushTokenAsync();
-    await getAuth().authenticatedGraphql(register, { platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID', pushToken: String(data), appVersion: Constants.expoConfig?.version ?? null });
+    if (auth.getIdentityRevision() !== revision) return 'unavailable';
+    await auth.authenticatedGraphql(register, { platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID', pushToken: String(data), appVersion: Constants.expoConfig?.version ?? null });
     return 'on';
   } catch {
     // A build without the push entitlement, or no network: reminders stay in the app.
     return 'unavailable';
   }
+}
+
+/**
+ * Releases this device's push token when the account signs out, is deleted or is signed out by the server.
+ * Deleting the token on the device means notifications for the previous account can no longer reach this phone,
+ * and the next account registers a fresh token instead of colliding with the old one (PUSH_TOKEN_IN_USE).
+ * Never asks for permission; failures (offline, no push in this build) leave nothing to undo.
+ */
+export async function releasePush(): Promise<void> {
+  const Notifications = await notificationsModule();
+  if (!Notifications) return;
+  try { await Notifications.unregisterForNotificationsAsync(); } catch { /* best effort */ }
 }

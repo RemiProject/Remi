@@ -28,7 +28,7 @@ export const authMessages: Record<'en' | 'ar', Record<string, string>> = {
     connectionError: 'Could not complete the request. Check your connection and try again.',
     serverError: 'Remi is temporarily unavailable. Please try again shortly.',
     rateLimit: 'Too many attempts. Please wait before trying again.', storageError: 'Secure session storage is unavailable. Please try again.',
-    logoutError: 'Signed out locally, but secure cleanup or server revocation could not be confirmed. Please retry logout.',
+    logoutError: 'Signed out locally, but secure cleanup or server revocation could not be confirmed. Reconnect and reopen the app to retry pending revocation.',
     validationError: 'The server rejected these details. Check the fields and try again.',
     emailInvalid: 'Enter a valid email address (maximum 254 characters for signup).', passwordSignup: 'Use 8–128 characters with an uppercase letter, a number and a special character.',
     passwordLogin: 'Enter your password (maximum 128 characters).', nameInvalid: 'Enter a name of 1–100 characters.',
@@ -38,6 +38,7 @@ export const authMessages: Record<'en' | 'ar', Record<string, string>> = {
     deleteAccount: 'Delete account', deleteIntro: 'This removes your profile, allergies, goals, devices and sign-ins for good. Households you share pass to the next member; ones only you use are closed.',
     deleteConfirmPassword: 'Enter your password to confirm', deleteAction: 'Delete my account', deleteCancel: 'Keep my account',
     deleteSureTitle: 'Delete your account?', deleteSureBody: 'This cannot be undone.', deletePassword: 'That password is not right.',
+    deleteGoogleRestart: 'That Google confirmation expired or did not match. Start again.', deleteGoogleUnavailable: 'Deleting a Google-only account needs a newer Remi server. Nothing was deleted.', deleteGoogleCancelled: 'Google confirmation was cancelled. Nothing was deleted.', deleteGoogleWrongAccount: 'That Google account is not the one linked to this Remi account. Nothing was deleted.',
   },
   ar: {
     authEyebrow: 'مطبخك ببساطة', loginTitle: 'أهلًا بعودتك.', signupTitle: 'أنشئ حسابك.',
@@ -68,7 +69,7 @@ export const authMessages: Record<'en' | 'ar', Record<string, string>> = {
     connectionError: 'تعذر إكمال الطلب. تحقق من الاتصال وأعد المحاولة.',
     serverError: 'خدمة Remi غير متاحة مؤقتًا. حاول مرة أخرى بعد قليل.',
     rateLimit: 'محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.', storageError: 'تخزين الجلسة الآمن غير متاح. أعد المحاولة.',
-    logoutError: 'تم تسجيل الخروج محليًا، لكن تعذر تأكيد الحذف الآمن أو إلغاء الجلسة على الخادم. أعد محاولة الخروج.',
+    logoutError: 'تم تسجيل الخروج محليًا، لكن تعذر تأكيد الحذف الآمن أو إلغاء الجلسة على الخادم. اتصل بالإنترنت وافتح التطبيق مجددًا لإعادة محاولة إلغاء الجلسة المعلقة.',
     validationError: 'رفض الخادم هذه البيانات. راجع الحقول وأعد المحاولة.',
     emailInvalid: 'أدخل بريدًا إلكترونيًا صالحًا (254 حرفًا كحد أقصى للتسجيل).', passwordSignup: 'استخدم من 8 إلى 128 حرفًا مع حرف إنجليزي كبير ورقم ورمز خاص.',
     passwordLogin: 'أدخل كلمة المرور (128 حرفًا كحد أقصى).', nameInvalid: 'أدخل اسمًا من حرف إلى 100 حرف.',
@@ -78,5 +79,6 @@ export const authMessages: Record<'en' | 'ar', Record<string, string>> = {
     deleteAccount: 'حذف الحساب', deleteIntro: 'يحذف هذا ملفك الشخصي وحساسياتك وأهدافك وأجهزتك وجلساتك نهائيًا. تنتقل الأسر المشتركة إلى العضو التالي، وتُغلق الأسر التي تستخدمها وحدك.',
     deleteConfirmPassword: 'أدخل كلمة المرور للتأكيد', deleteAction: 'احذف حسابي', deleteCancel: 'أبقِ حسابي',
     deleteSureTitle: 'حذف حسابك؟', deleteSureBody: 'لا يمكن التراجع عن ذلك.', deletePassword: 'كلمة المرور غير صحيحة.',
+    deleteGoogleRestart: 'انتهت صلاحية تأكيد Google أو لم يتطابق. ابدأ من جديد.', deleteGoogleUnavailable: 'حذف حساب مرتبط بـ Google فقط يحتاج إلى خادم ريمي أحدث. لم يُحذف شيء.', deleteGoogleCancelled: 'أُلغي تأكيد Google. لم يُحذف شيء.', deleteGoogleWrongAccount: 'حساب Google هذا ليس المرتبط بحساب ريمي هذا. لم يُحذف شيء.',
   },
 };

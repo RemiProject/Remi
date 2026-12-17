@@ -199,8 +199,9 @@ scalar DateTime
 scalar Decimal
 
 input DeleteAccountInput {
-  """The current password, to confirm it is really the account holder"""
-  password: String!
+  challenge: String
+  idToken: String
+  password: String
 }
 
 type DevicePairingClaimType {
@@ -313,6 +314,7 @@ type Food {
   id: ID!
   name: String!
   nutrition: NutritionProfile
+  suggestedStorage: StorageLocation
 }
 
 type FoodAlias {
@@ -744,6 +746,7 @@ type Mutation {
   addToShoppingList(input: AddToShoppingListInputType!): ShoppingListItemType!
   adjustStock(input: InventoryAdjustmentInput!): InventoryMutationResult!
   archiveRecipe(id: ID!): Boolean!
+  beginGoogleDeletion: GoogleLoginChallenge!
   beginGoogleExport: GoogleLoginChallenge!
   beginGoogleLink: GoogleLoginChallenge!
   beginGoogleLogin: GoogleLoginChallenge!
@@ -846,6 +849,11 @@ type Mutation {
   resetPassword(input: ResetPasswordInput!): Boolean!
   revokeDevice(id: String!): Boolean!
   revokeInvitation(input: RevokeInvitationInput!): Boolean!
+
+  """
+  Revoke only the refresh family identified by a SHA-256 proof. No account data returned.
+  """
+  revokeOfflineSession(proof: String!): Boolean!
   saveCookbookLeftover(input: SaveCookbookLeftoverInput!): CookbookLeftover!
 
   """

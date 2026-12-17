@@ -1,0 +1,16 @@
+# Operational decision
+
+Hold public release. This track changed no public infrastructure. The mobile and backend tracks still require semantic integration, a build from the final integration commit and native acceptance. No approval to run pending migrations on ai_kitchen has been given.
+
+## Deployment controls
+
+1. Use separate service environments and secret stores. QA uses loopback 3101, database 55481, objects 58381, isolated identities and suppressed delivery. Never reuse that configuration for public traffic. Inject independent signing keys, email code secret and a tested profile notes keyring with recovery keys. Verify rotations on synthetic accounts. Keep provider, migration and runtime credentials separate.
+2. Stage against the exact signed image digest, encrypted storage, a private database and distinct non-owner customer and staff logins. Migration privilege belongs in a controlled job. Current production validation still expects a distinct migrator setting. Separate boot configuration from actual migration credential injection before public deployment. Verify the effective SQL login, role and grants. Do not provision legacy administrators implicitly.
+3. Terminate HTTPS at a trusted edge, restrict direct access to the internal listener, sanitize forwarded headers, enforce explicit HTTPS origins, control GraphQL and upload body sizes and limit login attempts by account and source. Verify URL forwarding and header redaction with test canaries. The app's URL validation cannot enforce edge TLS. Keep introspection disabled and throttle shared endpoints. Resolve process-local throttles, pairing and upload tickets before horizontal scaling.
+4. Rehearse the approved migration set on a fresh snapshot. Validate schema and permissions. Keep production jobs stopped until there is one deliberate worker topology. Verify SMTP sender, links and verification codes, bounce handling, object read/write/delete and expiry, retries, dead-letter age and private cleanup. External email, push, OAuth and storage configuration need service-owner acceptance.
+5. Check /health/live for process availability, /health/ready for database connectivity, and protect /health/metrics with a separate bearer secret if enabled. Alert on saturation, 5xx, failed staff logins, high p95, backlog age, failed recovery, old backups and unresolved private deletion. Health endpoints do not certify storage, SMTP or mobile connectivity.
+6. Keep release traffic closed on failed gates. Retain the current and previous artifacts with their SQL compatibility matrix. Roll back code only if it is compatible with the current grants and schema. Otherwise restore into new infrastructure and reconcile writes and object state as described in DATABASE_BACKUP_AND_RECOVERY.md.
+
+## Outstanding owner decisions
+
+Approve migration scope and timing, key custody, backup retention and off-site objectives, staff trust boundary and MFA, public recipe and product rights, clinical/safety review, account erasure exceptions, firmware distribution and physical-device results. Shared CI files stayed unchanged pending coordination. Existing backend CI invokes the extended staff check. Local execution does not certify hosted CI.

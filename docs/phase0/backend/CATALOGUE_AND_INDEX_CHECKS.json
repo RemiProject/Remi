@@ -1,0 +1,701 @@
+{
+  "p0fresh": {
+    "facts": {
+      "recipes": "400",
+      "aliases": "2079",
+      "arabic": "1491",
+      "english": "588",
+      "ambiguous": "0",
+      "invalid_weights": "0",
+      "bad_shelf": "0",
+      "no_brand": "55",
+      "no_nutrition": "144",
+      "indexes": "260",
+      "fk_without_leading_index": "82"
+    },
+    "lengths": {
+      "8": 18,
+      "13": 644
+    },
+    "bad": 0,
+    "missing": [
+      {
+        "relation": "\"AdminRolePermission\"",
+        "conname": "AdminRolePermission_permission_fkey"
+      },
+      {
+        "relation": "\"AdminSession\"",
+        "conname": "AdminSession_staffUserId_fkey"
+      },
+      {
+        "relation": "\"AdminStaffRole\"",
+        "conname": "AdminStaffRole_grantedByUserId_fkey"
+      },
+      {
+        "relation": "\"AdminStaffRole\"",
+        "conname": "AdminStaffRole_roleId_fkey"
+      },
+      {
+        "relation": "\"AdminStaffRole\"",
+        "conname": "AdminStaffRole_staffUserId_fkey"
+      },
+      {
+        "relation": "\"AIFoodDepletionPrediction\"",
+        "conname": "AIFoodDepletionPrediction_foodId_fkey"
+      },
+      {
+        "relation": "\"AIFoodDepletionPrediction\"",
+        "conname": "AIFoodDepletionPrediction_prediction_fk"
+      },
+      {
+        "relation": "\"AIPrediction\"",
+        "conname": "AIPrediction_household_user_fk"
+      },
+      {
+        "relation": "\"AIPrediction\"",
+        "conname": "AIPrediction_userId_fkey"
+      },
+      {
+        "relation": "\"AIRecommendation\"",
+        "conname": "AIRecommendation_household_user_fk"
+      },
+      {
+        "relation": "\"AIRecommendation\"",
+        "conname": "AIRecommendation_source_prediction_fk"
+      },
+      {
+        "relation": "\"AIRecommendation\"",
+        "conname": "AIRecommendation_userId_fkey"
+      },
+      {
+        "relation": "\"AIRecommendationSafetyCheck\"",
+        "conname": "AIRecommendationSafetyCheck_blockedFoodId_fkey"
+      },
+      {
+        "relation": "\"AIRecommendationSafetyCheck\"",
+        "conname": "AIRecommendationSafetyCheck_recommendationId_fkey"
+      },
+      {
+        "relation": "\"AIShoppingRecommendation\"",
+        "conname": "AIShoppingRecommendation_foodId_fkey"
+      },
+      {
+        "relation": "\"AIShoppingRecommendation\"",
+        "conname": "AIShoppingRecommendation_parent_fk"
+      },
+      {
+        "relation": "\"CookbookFeedback\"",
+        "conname": "CookbookFeedback_householdId_fkey"
+      },
+      {
+        "relation": "\"CookbookFeedback\"",
+        "conname": "CookbookFeedback_userId_fkey"
+      },
+      {
+        "relation": "\"CookbookLeftover\"",
+        "conname": "CookbookLeftover_createdByUserId_fkey"
+      },
+      {
+        "relation": "\"DietaryRule\"",
+        "conname": "DietaryRule_categoryId_fkey"
+      },
+      {
+        "relation": "\"DietaryRule\"",
+        "conname": "DietaryRule_foodId_fkey"
+      },
+      {
+        "relation": "\"FoodEvent\"",
+        "conname": "FoodEvent_actorUserId_fkey"
+      },
+      {
+        "relation": "\"FoodEvent\"",
+        "conname": "FoodEvent_foodId_fkey"
+      },
+      {
+        "relation": "\"FoodEvent\"",
+        "conname": "FoodEvent_item_household_fk"
+      },
+      {
+        "relation": "\"FoodEvent\"",
+        "conname": "FoodEvent_purchase_item_household_fk"
+      },
+      {
+        "relation": "\"FoodSubstitution\"",
+        "conname": "FoodSubstitution_substituteFoodId_fkey"
+      },
+      {
+        "relation": "\"FreshnessPrediction\"",
+        "conname": "FreshnessPrediction_image_fk"
+      },
+      {
+        "relation": "\"FreshnessPrediction\"",
+        "conname": "FreshnessPrediction_item_fk"
+      },
+      {
+        "relation": "\"HealthConditionDietRule\"",
+        "conname": "HealthConditionDietRule_categoryId_fkey"
+      },
+      {
+        "relation": "\"HealthConditionDietRule\"",
+        "conname": "HealthConditionDietRule_foodId_fkey"
+      },
+      {
+        "relation": "\"HouseholdInvitation\"",
+        "conname": "HouseholdInvitation_inviter_fk"
+      },
+      {
+        "relation": "\"HouseholdMember\"",
+        "conname": "HouseholdMember_userId_fkey"
+      },
+      {
+        "relation": "\"HydrationWriteKey\"",
+        "conname": "HydrationWriteKey_recordId_fkey"
+      },
+      {
+        "relation": "\"Image\"",
+        "conname": "Image_uploadedByUserId_fkey"
+      },
+      {
+        "relation": "\"InventoryItem\"",
+        "conname": "InventoryItem_foodId_fkey"
+      },
+      {
+        "relation": "\"InventoryItem\"",
+        "conname": "InventoryItem_householdId_fkey"
+      },
+      {
+        "relation": "\"InventoryItem\"",
+        "conname": "InventoryItem_product_food_fk"
+      },
+      {
+        "relation": "\"InventoryTransaction\"",
+        "conname": "InventoryTransaction_event_household_origin_fk"
+      },
+      {
+        "relation": "\"InventoryTransaction\"",
+        "conname": "InventoryTransaction_item_household_fk"
+      },
+      {
+        "relation": "\"Locale\"",
+        "conname": "Locale_languageId_fkey"
+      },
+      {
+        "relation": "\"MealItem\"",
+        "conname": "MealItem_foodId_fkey"
+      },
+      {
+        "relation": "\"MealItem\"",
+        "conname": "MealItem_meal_household_fk"
+      },
+      {
+        "relation": "\"Notification\"",
+        "conname": "Notification_food_fk"
+      },
+      {
+        "relation": "\"Notification\"",
+        "conname": "Notification_inventory_fk"
+      },
+      {
+        "relation": "\"Notification\"",
+        "conname": "Notification_member_fk"
+      },
+      {
+        "relation": "\"NotificationDelivery\"",
+        "conname": "NotificationDelivery_device_user_fk"
+      },
+      {
+        "relation": "\"NotificationDelivery\"",
+        "conname": "NotificationDelivery_notification_user_fk"
+      },
+      {
+        "relation": "\"PlannedMeal\"",
+        "conname": "PlannedMeal_plan_household_fk"
+      },
+      {
+        "relation": "\"PlannedMeal\"",
+        "conname": "PlannedMeal_recipeId_fkey"
+      },
+      {
+        "relation": "\"ProductSource\"",
+        "conname": "ProductSource_currencyId_fkey"
+      },
+      {
+        "relation": "\"PurchaseOrder\"",
+        "conname": "PurchaseOrder_createdByUserId_fkey"
+      },
+      {
+        "relation": "\"PurchaseOrder\"",
+        "conname": "PurchaseOrder_currencyId_fkey"
+      },
+      {
+        "relation": "\"PurchaseOrder\"",
+        "conname": "PurchaseOrder_productSourceId_fkey"
+      },
+      {
+        "relation": "\"PurchaseOrderItem\"",
+        "conname": "PurchaseOrderItem_foodId_fkey"
+      },
+      {
+        "relation": "\"PurchaseOrderItem\"",
+        "conname": "PurchaseOrderItem_order_currency_fk"
+      },
+      {
+        "relation": "\"PurchaseOrderItem\"",
+        "conname": "PurchaseOrderItem_order_household_fk"
+      },
+      {
+        "relation": "\"PurchaseOrderItem\"",
+        "conname": "PurchaseOrderItem_product_food_fk"
+      },
+      {
+        "relation": "\"Recipe\"",
+        "conname": "Recipe_createdByUserId_fkey"
+      },
+      {
+        "relation": "\"Recipe\"",
+        "conname": "Recipe_cuisineId_fkey"
+      },
+      {
+        "relation": "\"Recipe\"",
+        "conname": "Recipe_householdId_fkey"
+      },
+      {
+        "relation": "\"Recipe\"",
+        "conname": "Recipe_originRecipeId_fkey"
+      },
+      {
+        "relation": "\"RecipeIngredientLine\"",
+        "conname": "RecipeIngredientLine_recipeIngredientId_fkey"
+      },
+      {
+        "relation": "\"SearchDocument\"",
+        "conname": "SearchDocument_user_fk"
+      },
+      {
+        "relation": "\"Session\"",
+        "conname": "Session_userId_fkey"
+      },
+      {
+        "relation": "\"ShoppingListItem\"",
+        "conname": "ShoppingListItem_foodId_fkey"
+      },
+      {
+        "relation": "\"ShoppingListItem\"",
+        "conname": "ShoppingListItem_list_household_fk"
+      },
+      {
+        "relation": "\"ShoppingListItem\"",
+        "conname": "ShoppingListItem_product_food_fk"
+      },
+      {
+        "relation": "\"SupportAssignment\"",
+        "conname": "SupportAssignment_staffUserId_fkey"
+      },
+      {
+        "relation": "\"SupportMessage\"",
+        "conname": "SupportMessage_authorUserId_fkey"
+      },
+      {
+        "relation": "\"SupportMessage\"",
+        "conname": "SupportMessage_requestId_fkey"
+      },
+      {
+        "relation": "\"SupportRequest\"",
+        "conname": "SupportRequest_attachmentImageId_fkey"
+      },
+      {
+        "relation": "\"SupportRequest\"",
+        "conname": "SupportRequest_householdId_fkey"
+      },
+      {
+        "relation": "\"Token\"",
+        "conname": "Token_userId_fkey"
+      },
+      {
+        "relation": "\"User\"",
+        "conname": "User_countryId_fkey"
+      },
+      {
+        "relation": "\"User\"",
+        "conname": "User_localeId_fkey"
+      },
+      {
+        "relation": "\"User\"",
+        "conname": "User_preferredLanguageId_fkey"
+      },
+      {
+        "relation": "\"UserDevice\"",
+        "conname": "UserDevice_userId_fkey"
+      },
+      {
+        "relation": "\"UserDislikedCategory\"",
+        "conname": "UserDislikedCategory_categoryId_fkey"
+      },
+      {
+        "relation": "\"UserDislikedFood\"",
+        "conname": "UserDislikedFood_foodId_fkey"
+      },
+      {
+        "relation": "\"UserFoodPreference\"",
+        "conname": "UserFoodPreference_foodId_fkey"
+      },
+      {
+        "relation": "\"UserPreferredCuisine\"",
+        "conname": "UserPreferredCuisine_cuisineId_fkey"
+      },
+      {
+        "relation": "\"UserSafetyProfileEvent\"",
+        "conname": "UserSafetyProfileEvent_actorUserId_fkey"
+      }
+    ]
+  },
+  "p0restore": {
+    "facts": {
+      "recipes": "400",
+      "aliases": "2079",
+      "arabic": "1491",
+      "english": "588",
+      "ambiguous": "0",
+      "invalid_weights": "0",
+      "bad_shelf": "0",
+      "no_brand": "0",
+      "no_nutrition": "144",
+      "indexes": "264",
+      "fk_without_leading_index": "82"
+    },
+    "lengths": {
+      "13": 79
+    },
+    "bad": 0,
+    "missing": [
+      {
+        "relation": "\"AdminRolePermission\"",
+        "conname": "AdminRolePermission_permission_fkey"
+      },
+      {
+        "relation": "\"AdminSession\"",
+        "conname": "AdminSession_staffUserId_fkey"
+      },
+      {
+        "relation": "\"AdminStaffRole\"",
+        "conname": "AdminStaffRole_grantedByUserId_fkey"
+      },
+      {
+        "relation": "\"AdminStaffRole\"",
+        "conname": "AdminStaffRole_roleId_fkey"
+      },
+      {
+        "relation": "\"AdminStaffRole\"",
+        "conname": "AdminStaffRole_staffUserId_fkey"
+      },
+      {
+        "relation": "\"AIFoodDepletionPrediction\"",
+        "conname": "AIFoodDepletionPrediction_foodId_fkey"
+      },
+      {
+        "relation": "\"AIFoodDepletionPrediction\"",
+        "conname": "AIFoodDepletionPrediction_prediction_fk"
+      },
+      {
+        "relation": "\"AIPrediction\"",
+        "conname": "AIPrediction_household_user_fk"
+      },
+      {
+        "relation": "\"AIPrediction\"",
+        "conname": "AIPrediction_userId_fkey"
+      },
+      {
+        "relation": "\"AIRecommendation\"",
+        "conname": "AIRecommendation_household_user_fk"
+      },
+      {
+        "relation": "\"AIRecommendation\"",
+        "conname": "AIRecommendation_source_prediction_fk"
+      },
+      {
+        "relation": "\"AIRecommendation\"",
+        "conname": "AIRecommendation_userId_fkey"
+      },
+      {
+        "relation": "\"AIRecommendationSafetyCheck\"",
+        "conname": "AIRecommendationSafetyCheck_blockedFoodId_fkey"
+      },
+      {
+        "relation": "\"AIRecommendationSafetyCheck\"",
+        "conname": "AIRecommendationSafetyCheck_recommendationId_fkey"
+      },
+      {
+        "relation": "\"AIShoppingRecommendation\"",
+        "conname": "AIShoppingRecommendation_foodId_fkey"
+      },
+      {
+        "relation": "\"AIShoppingRecommendation\"",
+        "conname": "AIShoppingRecommendation_parent_fk"
+      },
+      {
+        "relation": "\"CookbookFeedback\"",
+        "conname": "CookbookFeedback_householdId_fkey"
+      },
+      {
+        "relation": "\"CookbookFeedback\"",
+        "conname": "CookbookFeedback_userId_fkey"
+      },
+      {
+        "relation": "\"CookbookLeftover\"",
+        "conname": "CookbookLeftover_createdByUserId_fkey"
+      },
+      {
+        "relation": "\"DietaryRule\"",
+        "conname": "DietaryRule_categoryId_fkey"
+      },
+      {
+        "relation": "\"DietaryRule\"",
+        "conname": "DietaryRule_foodId_fkey"
+      },
+      {
+        "relation": "\"FoodEvent\"",
+        "conname": "FoodEvent_actorUserId_fkey"
+      },
+      {
+        "relation": "\"FoodEvent\"",
+        "conname": "FoodEvent_foodId_fkey"
+      },
+      {
+        "relation": "\"FoodEvent\"",
+        "conname": "FoodEvent_item_household_fk"
+      },
+      {
+        "relation": "\"FoodEvent\"",
+        "conname": "FoodEvent_purchase_item_household_fk"
+      },
+      {
+        "relation": "\"FoodSubstitution\"",
+        "conname": "FoodSubstitution_substituteFoodId_fkey"
+      },
+      {
+        "relation": "\"FreshnessPrediction\"",
+        "conname": "FreshnessPrediction_image_fk"
+      },
+      {
+        "relation": "\"FreshnessPrediction\"",
+        "conname": "FreshnessPrediction_item_fk"
+      },
+      {
+        "relation": "\"HealthConditionDietRule\"",
+        "conname": "HealthConditionDietRule_categoryId_fkey"
+      },
+      {
+        "relation": "\"HealthConditionDietRule\"",
+        "conname": "HealthConditionDietRule_foodId_fkey"
+      },
+      {
+        "relation": "\"HouseholdInvitation\"",
+        "conname": "HouseholdInvitation_inviter_fk"
+      },
+      {
+        "relation": "\"HouseholdMember\"",
+        "conname": "HouseholdMember_userId_fkey"
+      },
+      {
+        "relation": "\"HydrationWriteKey\"",
+        "conname": "HydrationWriteKey_recordId_fkey"
+      },
+      {
+        "relation": "\"Image\"",
+        "conname": "Image_uploadedByUserId_fkey"
+      },
+      {
+        "relation": "\"InventoryItem\"",
+        "conname": "InventoryItem_foodId_fkey"
+      },
+      {
+        "relation": "\"InventoryItem\"",
+        "conname": "InventoryItem_householdId_fkey"
+      },
+      {
+        "relation": "\"InventoryItem\"",
+        "conname": "InventoryItem_product_food_fk"
+      },
+      {
+        "relation": "\"InventoryTransaction\"",
+        "conname": "InventoryTransaction_event_household_origin_fk"
+      },
+      {
+        "relation": "\"InventoryTransaction\"",
+        "conname": "InventoryTransaction_item_household_fk"
+      },
+      {
+        "relation": "\"Locale\"",
+        "conname": "Locale_languageId_fkey"
+      },
+      {
+        "relation": "\"MealItem\"",
+        "conname": "MealItem_foodId_fkey"
+      },
+      {
+        "relation": "\"MealItem\"",
+        "conname": "MealItem_meal_household_fk"
+      },
+      {
+        "relation": "\"Notification\"",
+        "conname": "Notification_food_fk"
+      },
+      {
+        "relation": "\"Notification\"",
+        "conname": "Notification_inventory_fk"
+      },
+      {
+        "relation": "\"Notification\"",
+        "conname": "Notification_member_fk"
+      },
+      {
+        "relation": "\"NotificationDelivery\"",
+        "conname": "NotificationDelivery_device_user_fk"
+      },
+      {
+        "relation": "\"NotificationDelivery\"",
+        "conname": "NotificationDelivery_notification_user_fk"
+      },
+      {
+        "relation": "\"PlannedMeal\"",
+        "conname": "PlannedMeal_plan_household_fk"
+      },
+      {
+        "relation": "\"PlannedMeal\"",
+        "conname": "PlannedMeal_recipeId_fkey"
+      },
+      {
+        "relation": "\"ProductSource\"",
+        "conname": "ProductSource_currencyId_fkey"
+      },
+      {
+        "relation": "\"PurchaseOrder\"",
+        "conname": "PurchaseOrder_createdByUserId_fkey"
+      },
+      {
+        "relation": "\"PurchaseOrder\"",
+        "conname": "PurchaseOrder_currencyId_fkey"
+      },
+      {
+        "relation": "\"PurchaseOrder\"",
+        "conname": "PurchaseOrder_productSourceId_fkey"
+      },
+      {
+        "relation": "\"PurchaseOrderItem\"",
+        "conname": "PurchaseOrderItem_foodId_fkey"
+      },
+      {
+        "relation": "\"PurchaseOrderItem\"",
+        "conname": "PurchaseOrderItem_order_currency_fk"
+      },
+      {
+        "relation": "\"PurchaseOrderItem\"",
+        "conname": "PurchaseOrderItem_order_household_fk"
+      },
+      {
+        "relation": "\"PurchaseOrderItem\"",
+        "conname": "PurchaseOrderItem_product_food_fk"
+      },
+      {
+        "relation": "\"Recipe\"",
+        "conname": "Recipe_createdByUserId_fkey"
+      },
+      {
+        "relation": "\"Recipe\"",
+        "conname": "Recipe_cuisineId_fkey"
+      },
+      {
+        "relation": "\"Recipe\"",
+        "conname": "Recipe_householdId_fkey"
+      },
+      {
+        "relation": "\"Recipe\"",
+        "conname": "Recipe_originRecipeId_fkey"
+      },
+      {
+        "relation": "\"RecipeIngredientLine\"",
+        "conname": "RecipeIngredientLine_recipeIngredientId_fkey"
+      },
+      {
+        "relation": "\"SearchDocument\"",
+        "conname": "SearchDocument_user_fk"
+      },
+      {
+        "relation": "\"Session\"",
+        "conname": "Session_userId_fkey"
+      },
+      {
+        "relation": "\"ShoppingListItem\"",
+        "conname": "ShoppingListItem_foodId_fkey"
+      },
+      {
+        "relation": "\"ShoppingListItem\"",
+        "conname": "ShoppingListItem_list_household_fk"
+      },
+      {
+        "relation": "\"ShoppingListItem\"",
+        "conname": "ShoppingListItem_product_food_fk"
+      },
+      {
+        "relation": "\"SupportAssignment\"",
+        "conname": "SupportAssignment_staffUserId_fkey"
+      },
+      {
+        "relation": "\"SupportAuditLog\"",
+        "conname": "SupportAuditLog_actorUserId_fkey"
+      },
+      {
+        "relation": "\"SupportMessage\"",
+        "conname": "SupportMessage_authorUserId_fkey"
+      },
+      {
+        "relation": "\"SupportRequest\"",
+        "conname": "SupportRequest_attachmentImageId_fkey"
+      },
+      {
+        "relation": "\"SupportRequest\"",
+        "conname": "SupportRequest_householdId_fkey"
+      },
+      {
+        "relation": "\"Token\"",
+        "conname": "Token_userId_fkey"
+      },
+      {
+        "relation": "\"User\"",
+        "conname": "User_countryId_fkey"
+      },
+      {
+        "relation": "\"User\"",
+        "conname": "User_localeId_fkey"
+      },
+      {
+        "relation": "\"User\"",
+        "conname": "User_preferredLanguageId_fkey"
+      },
+      {
+        "relation": "\"UserDevice\"",
+        "conname": "UserDevice_userId_fkey"
+      },
+      {
+        "relation": "\"UserDislikedCategory\"",
+        "conname": "UserDislikedCategory_categoryId_fkey"
+      },
+      {
+        "relation": "\"UserDislikedFood\"",
+        "conname": "UserDislikedFood_foodId_fkey"
+      },
+      {
+        "relation": "\"UserFoodPreference\"",
+        "conname": "UserFoodPreference_foodId_fkey"
+      },
+      {
+        "relation": "\"UserPreferredCuisine\"",
+        "conname": "UserPreferredCuisine_cuisineId_fkey"
+      },
+      {
+        "relation": "\"UserSafetyProfileEvent\"",
+        "conname": "UserSafetyProfileEvent_actorUserId_fkey"
+      }
+    ]
+  }
+}

@@ -17,7 +17,9 @@ export class RegisterInput {
 
 @InputType()
 export class DeleteAccountInput {
-  @Field({ description: 'The current password, to confirm it is really the account holder' }) @IsString() @IsNotEmpty() @MaxLength(128) password!: string;
+  @Field({ nullable: true }) @IsOptional() @IsString() @IsNotEmpty() @MaxLength(128) password?: string;
+  @Field({ nullable: true }) @IsOptional() @IsString() @Length(101, 101) challenge?: string;
+  @Field({ nullable: true }) @IsOptional() @IsString() @IsNotEmpty() @MaxLength(8192) idToken?: string;
 }
 
 @InputType()

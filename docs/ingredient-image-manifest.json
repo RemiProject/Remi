@@ -5,7 +5,10 @@
     "bundledPath": "mobile-app/assets/cookbook/ingredient-tomatoes.png",
     "sha256": "af5c4607248be5f1ba6ec972b22d24b8c94bae29f8b1a3c018718a2ade6221a9",
     "bytes": 331732,
-    "transparent": true
+    "transparent": true,
+    "status": "retired",
+    "retiredBy": "14308f2 (catalogue food photography for every recipe and 474 ingredients)",
+    "note": "Not bundled and not referenced by the app. Kept for provenance; restore only if a screen needs it again."
   },
   {
     "slug": "spinach",
@@ -13,7 +16,10 @@
     "bundledPath": "mobile-app/assets/cookbook/ingredient-spinach.png",
     "sha256": "33211b3fa89f66efe9951e6d1eed0f9b9dd43d781a104584db849e6240a04803",
     "bytes": 354008,
-    "transparent": true
+    "transparent": true,
+    "status": "retired",
+    "retiredBy": "14308f2 (catalogue food photography for every recipe and 474 ingredients)",
+    "note": "Not bundled and not referenced by the app. Kept for provenance; restore only if a screen needs it again."
   },
   {
     "slug": "lemon",
@@ -21,7 +27,10 @@
     "bundledPath": "mobile-app/assets/cookbook/ingredient-lemon.png",
     "sha256": "410be2a0f6c520b8aeba5e00b593ed43cb3b51f8fccd7bf155e242a869b830e3",
     "bytes": 326109,
-    "transparent": true
+    "transparent": true,
+    "status": "retired",
+    "retiredBy": "14308f2 (catalogue food photography for every recipe and 474 ingredients)",
+    "note": "Not bundled and not referenced by the app. Kept for provenance; restore only if a screen needs it again."
   },
   {
     "slug": "yogurt",
@@ -29,6 +38,9 @@
     "bundledPath": "mobile-app/assets/cookbook/ingredient-yogurt.png",
     "sha256": "fc3ccb1274690026b657ca579451e59cd40b562b6c0eb34613a40a4561d15963",
     "bytes": 250661,
-    "transparent": true
+    "transparent": true,
+    "status": "retired",
+    "retiredBy": "14308f2 (catalogue food photography for every recipe and 474 ingredients)",
+    "note": "Not bundled and not referenced by the app. Kept for provenance; restore only if a screen needs it again."
   }
 ]

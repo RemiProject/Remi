@@ -28,14 +28,17 @@ export class ImageService {
 
   /** Step 2: verify the object really exists and really is an image, then record it. Safe to call twice. */
   async confirmUpload(householdId: string, userId: string, storageKey: string, type: ImageKind) {
-    if (!storageKey.startsWith(imageKeyPrefix(householdId))) throw new DomainError('IMAGE_NOT_FOUND', 'Image upload not found.', 404);
+    const prefix = imageKeyPrefix(householdId);
+    if (!storageKey.startsWith(prefix) || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(storageKey.slice(prefix.length))) throw new DomainError('IMAGE_NOT_FOUND', 'Image upload not found.', 404);
     const existing = await this.findByKey(householdId, storageKey, userId);
     if (existing) return this.present(existing);
 
     const head = await this.storage.head(storageKey);
     if (!head) throw new DomainError('IMAGE_NOT_UPLOADED', 'Upload the file to uploadUrl before confirming.', 409);
     const mimeType = detectImageMime(await this.storage.readFirstBytes(storageKey, IMAGE_SIGNATURE_BYTES));
-    if (!mimeType || head.contentLength <= 0 || head.contentLength > this.config.env.IMAGE_MAX_BYTES) {
+    if (!mimeType || (head.contentType && head.contentType !== mimeType)
+      || !this.config.env.IMAGE_ALLOWED_MIME.split(',').map(value => value.trim()).includes(mimeType)
+      || head.contentLength <= 0 || head.contentLength > this.config.env.IMAGE_MAX_BYTES) {
       await this.storage.delete(storageKey);
       throw new DomainError('INVALID_IMAGE', 'The uploaded file is not a supported image or is too large.');
     }
@@ -50,10 +53,11 @@ export class ImageService {
     return this.present(saved);
   }
 
-  async get(householdId: string, id: string) {
+  async get(householdId: string, id: string, userId: string) {
     const rows = await this.transactions.run((tx) => tx.$queryRaw<ImageRow[]>`
       SELECT "id", "type", "storageKey", "mimeType", "sizeBytes", "createdAt" FROM "Image"
-      WHERE "id" = ${id}::uuid AND "householdId" = ${householdId}::uuid AND "type"::text <> 'SUPPORT'`, { householdId });
+      WHERE "id" = ${id}::uuid AND "householdId" = ${householdId}::uuid AND "type"::text <> 'SUPPORT'
+        AND ("type"::text <> 'RECEIPT' OR "uploadedByUserId" = ${userId}::uuid)`, { householdId, userId });
     if (!rows[0]) throw new DomainError('IMAGE_NOT_FOUND', 'Image not found.', 404);
     return this.present(rows[0]);
   }
@@ -61,7 +65,7 @@ export class ImageService {
   private findByKey(householdId: string, storageKey: string, userId: string): Promise<ImageRow | undefined> {
     return this.transactions.run(async (tx) => (await tx.$queryRaw<ImageRow[]>`
       SELECT "id", "type", "storageKey", "mimeType", "sizeBytes", "createdAt" FROM "Image"
-      WHERE "storageKey" = ${storageKey} AND "householdId" = ${householdId}::uuid`)[0], { householdId, userId });
+      WHERE "uploadedByUserId" = ${userId}::uuid AND "storageKey" = ${storageKey} AND "householdId" = ${householdId}::uuid`)[0], { householdId, userId });
   }
 
   private async present(row: ImageRow) {

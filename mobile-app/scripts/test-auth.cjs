@@ -191,9 +191,9 @@ test('secure storage errors fail login instead of silently persisting elsewhere'
 test('deleteAccount sends the password with bearer auth and clears the session only once the server confirms', async () => {
   const h = harness([{ data: { login: tokens(1) } }, { errors: [{ message: 'That password is not right.', extensions: { code: 'INVALID_PASSWORD', status: 403 } }] }, { data: { deleteAccount: true } }]);
   await login(h);
-  await assert.rejects(h.auth.deleteAccount('wrong'), { codes: ['INVALID_PASSWORD'] });
+  await assert.rejects(h.auth.deleteAccount({ password: 'wrong' }), { codes: ['INVALID_PASSWORD'] });
   assert.ok(h.stored(), 'a refused deletion keeps the person signed in');
-  await h.auth.deleteAccount('test-password');
+  await h.auth.deleteAccount({ password: 'test-password' });
   assert.equal(h.calls[2].query, authOperations.deleteAccount);
   assert.equal(h.calls[2].headers.Authorization, 'Bearer test-access-1');
   assert.deepEqual(h.calls[2].variables, { input: { password: 'test-password' } });
@@ -217,4 +217,118 @@ test('without a saved account, an unreachable server is still an error, not a si
   await login(h);
   h.net.offline = true;
   await assert.rejects(h.make().me(), { name: 'BackendError' });
+});
+
+test('Google-only deletion sends only the unchanged challenge and fresh ID token, and a rejected proof keeps the session', async () => {
+  const h = harness([{ data: { login: tokens(1) } },
+    { errors: [{ message: 'Start again.', extensions: { code: 'INVALID_GOOGLE_CHALLENGE', status: 401 } }] },
+    { data: { deleteAccount: true } }]);
+  await login(h);
+  await assert.rejects(h.auth.deleteAccount({ challenge: 'test-challenge-1', idToken: 'test-id-token-1' }), { codes: ['INVALID_GOOGLE_CHALLENGE'] });
+  assert.ok(h.stored(), 'a refused Google proof keeps the person signed in');
+  assert.equal(h.calls.length, 2, 'no silent retry after a refused proof');
+  await h.auth.deleteAccount({ challenge: 'test-challenge-2', idToken: 'test-id-token-2' });
+  assert.deepEqual(h.calls[2].variables, { input: { challenge: 'test-challenge-2', idToken: 'test-id-token-2' } }, 'no password field is invented');
+  assert.equal(h.stored(), null);
+  assert.doesNotMatch(JSON.stringify(h.calls.map(call => call.headers)), /test-id-token/, 'the proof never travels as a header');
+});
+
+test('deletion documents validate against the published Phase 0 account-deletion contract', () => {
+  const { buildSchema, parse, validate } = require('../../backend/node_modules/graphql');
+  const { beginGoogleDeletionOperation } = loadAccountOperations();
+  let sdl = fs.readFileSync('../backend/schema.graphql', 'utf8');
+  // Until the backend track's schema is integrated, apply exactly the delta its API_CONTRACT_HANDOVER publishes.
+  if (!/beginGoogleDeletion/.test(sdl)) sdl = sdl.replace(/input DeleteAccountInput \{[\s\S]*?\n\}/, 'input DeleteAccountInput { password: String challenge: String idToken: String }')
+    + '\nextend type Mutation { beginGoogleDeletion: GoogleLoginChallenge! }\n';
+  const schema = buildSchema(sdl);
+  for (const operation of [authOperations.deleteAccount, beginGoogleDeletionOperation]) assert.deepEqual(validate(schema, parse(operation)), []);
+});
+
+test('deletion errors map to localized keys, including an older server without Google deletion', () => {
+  const { deletionErrorKey } = require('../src/services/auth-validation.ts');
+  const messages = require('../src/i18n/auth.ts').authMessages;
+  const cases = [[new BackendError('x', undefined, ['GRAPHQL_VALIDATION_FAILED']), 'deleteGoogleUnavailable'], [new BackendError('x', undefined, ['INVALID_GOOGLE_CHALLENGE']), 'deleteGoogleRestart'],
+    [new BackendError('x', undefined, ['INVALID_PASSWORD']), 'deletePassword'], [new Error('Google sign-in unavailable'), 'deleteGoogleUnavailable']];
+  for (const [error, key] of cases) {
+    assert.equal(deletionErrorKey(error), key);
+    for (const language of ['en', 'ar']) assert.ok(messages[language][key], `${language}.${key}`);
+  }
+  assert.ok(messages.ar.deleteGoogleCancelled && messages.en.deleteGoogleCancelled);
+});
+
+function loadAccountOperations() {
+  // account-service imports app aliases; read only the exported operation string.
+  const source = fs.readFileSync('src/services/account-service.ts', 'utf8');
+  return { beginGoogleDeletionOperation: source.match(/beginGoogleDeletionOperation = '([^']+)'/)[1] };
+}
+
+test('a lost deletion response checks the session before offering another destructive confirmation', async () => {
+  const { AuthStore } = require('../src/repositories/auth-store.ts');
+  const lost = new BackendError('Backend request failed.');
+  const make = me => new AuthStore(() => ({ deleteAccount: async () => { throw lost; }, me, login: async () => {}, logout: async () => {} }));
+  // The server finished the deletion before the response was lost: the session is gone, so the account is treated as deleted.
+  const gone = make(async () => { throw new BackendError('Unauthenticated', 401, ['UNAUTHENTICATED']); });
+  assert.equal(await gone.deleteAccount({ password: 'test-password' }), null);
+  assert.equal(gone.getSnapshot().user, null);
+  // Still signed in (or offline with the cached account): report the connection problem and keep the account.
+  const kept = make(async () => user);
+  assert.equal(await kept.deleteAccount({ password: 'test-password' }), 'connectionError');
+  for (const code of ['INVALID_GOOGLE_CREDENTIAL', 'GOOGLE_CREDENTIAL_USED', 'INVALID_GOOGLE_CHALLENGE']) {
+    const store = new AuthStore(() => ({ deleteAccount: async () => { throw new BackendError('x', 401, [code]); }, me: async () => assert.fail('a refused proof needs no session check') }));
+    assert.equal(await store.deleteAccount({ challenge: 'test-challenge', idToken: 'test-id-token' }), 'deleteGoogleRestart', code);
+  }
+});
+
+test('a Google proof for a different linked account says so instead of blaming an email or password', async () => {
+  const { AuthStore } = require('../src/repositories/auth-store.ts');
+  const messages = require('../src/i18n/auth.ts').authMessages;
+  const refused = () => new AuthStore(() => ({ deleteAccount: async () => { throw new BackendError('x', 401, ['INVALID_CREDENTIALS']); }, me: async () => user }));
+  assert.equal(await refused().deleteAccount({ challenge: 'test-challenge', idToken: 'test-id-token' }), 'deleteGoogleWrongAccount');
+  assert.equal(await refused().deleteAccount({ password: 'test-password' }), 'credentials');
+  for (const language of ['en', 'ar']) assert.ok(messages[language].deleteGoogleWrongAccount);
+});
+
+test('offline logout journals only a digest, survives restart and cannot replay another session', async () => {
+  const { revocationJournal } = require('../src/services/revocation-journal.ts');
+  const mem = new Map();
+  const h = harness([{data:{login:tokens(1)}},{data:{login:tokens(2)}},{data:{revokeOfflineSession:true}}]);
+  h.storage.revocations = revocationJournal(async k=>mem.get(k),async(k,v)=>{mem.set(k,v)});
+  await login(h);
+  const stale=h.stored();
+  h.net.offline=true;
+  await assert.rejects(h.auth.logout());
+  assert.equal(h.stored(),null);
+  assert.doesNotMatch([...mem.values()].join(''), /test-refresh|test-access/);
+  await h.storage.write(stale);
+  const restored=h.make();
+  await assert.rejects(restored.me());
+  h.net.offline=false;
+  await restored.login({identifier:'next',password:'fixture'});
+  await restored.retryRevocations();
+  assert.equal(h.calls.at(-1).variables.proof,require('crypto').createHash('sha256').update(tokens(1).refreshToken).digest('hex'));
+  assert.match(h.stored(),/test-refresh-2/);
+  assert.deepEqual([...mem.values()],['[]']);
+});
+
+test('receipt journal restores exact input across restart and rejects cross-scope or modified retries',async()=>{
+  const {receiptJournal}=require('../src/services/receipt-journal.ts');
+  const m=new Map(), store={read:async k=>m.get(k),save:async(k,v)=>m.set(k,v),remove:async k=>m.delete(k)};
+  const a=()=>receiptJournal(store,'api','a');
+  const input={idempotencyKey:'key1',items:[{foodId:'food',amount:'2',unit:'GRAM',storageLocation:'FRIDGE'}]};
+  await a().stage('home',input);
+  assert.deepEqual(await a().read(),{household:'home',input});
+  assert.equal(await receiptJournal(store,'api','b').read(),null);
+  assert.equal(await receiptJournal(store,'other','a').read(),null);
+  await assert.rejects(a().stage('other',input));
+  await assert.rejects(a().stage('home',{...input,idempotencyKey:'key2'}));
+  await a().stage('home',input);
+  await a().finish('unrelated');
+  assert.ok(await a().read());
+  await a().finish('key1');
+  assert.equal(await a().read(),null);
+});
+
+test('experimental widget registration and snapshot writes are disabled',()=>{
+  assert.ok(!JSON.stringify(require('../app.json').expo.plugins).includes('expo-widgets'));
+  assert.doesNotMatch(fs.readFileSync('src/services/remi-widget.ts','utf8'),/updateSnapshot/);
 });

@@ -28,6 +28,6 @@ export class ImageResolver {
 
   @Query(() => ImageObjectType)
   image(@Ctx() ctx: RequestContext, @Args('id', { type: () => ID }) id: string) {
-    return this.service.get(ctx.householdId!, id);
+    return this.service.get(ctx.householdId!, id, ctx.userId);
   }
 }

@@ -29,14 +29,7 @@ const copy: Record<string, { en: string; ar: string }> = {
   MEMBER_CHANGED: { en: 'Your household membership changed.', ar: 'حدث تغيير في أعضاء المنزل.' },
 };
 
-const pushCopy: Record<string, { en: string; ar: string }> = {
-  EXPIRY_SOON: { en: 'Expiry reminder', ar: 'تذكير بانتهاء الصلاحية' },
-  LOW_STOCK: { en: 'Low stock reminder', ar: 'تذكير بنقص المخزون' },
-  RECOMMENDATION_READY: { en: 'A recommendation is ready', ar: 'توصية جديدة جاهزة' },
-  SAFETY_REVIEW: { en: 'Safety review needed', ar: 'مراجعة السلامة مطلوبة' },
-  PURCHASE_RECEIVED: { en: 'Purchase received', ar: 'تم استلام مشتريات' },
-  MEMBER_CHANGED: { en: 'Household update', ar: 'تحديث في المنزل' },
-};
+const pushCopy = { en: 'Remi', ar: 'ريمي' };
 
 @Injectable()
 export class EmailDeliveryChannel implements DeliveryChannel {
@@ -65,7 +58,7 @@ export class PushDeliveryChannel implements DeliveryChannel {
 
     const token = await this.getAccessToken(clientEmail, privateKey, tokenUri);
     const language = delivery.language === 'ar' ? 'ar' : 'en';
-    const message = pushCopy[delivery.notificationType] ?? pushCopy.RECOMMENDATION_READY;
+    const message = pushCopy;
     const response = await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`, {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json; charset=utf-8' },
@@ -95,7 +88,7 @@ export class PushDeliveryChannel implements DeliveryChannel {
       this.apnsJwt = { value: `${unsigned}.${signature}`, issuedAt: now };
     }
     const language = delivery.language === 'ar' ? 'ar' : 'en';
-    const message = pushCopy[delivery.notificationType] ?? pushCopy.RECOMMENDATION_READY;
+    const message = pushCopy;
     const payload = JSON.stringify({
       aps: { alert: { title: message[language], body: language === 'ar' ? 'افتح التطبيق لعرض التفاصيل.' : 'Open the app to view details.' }, sound: 'default' },
       notificationId: delivery.notificationId, householdId: delivery.householdId,

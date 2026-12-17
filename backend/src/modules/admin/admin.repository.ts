@@ -56,12 +56,7 @@ export class AdminRepository {
 
   async findLoginCandidate(normalizedEmail: string): Promise<LoginCandidate | null> {
     const rows = await this.prisma.$queryRaw<LoginCandidate[]>`
-      SELECT u."id" AS "userId", u."name", u."passwordHash", u."emailVerifiedAt",
-             s."status" AS "staffStatus", s."mfaRequired"
-      FROM "User" u
-      LEFT JOIN "AdminStaff" s ON s."userId" = u."id"
-      WHERE lower(u."email") = ${normalizedEmail} AND u."deletedAt" IS NULL
-      LIMIT 1`;
+      SELECT * FROM public.remi_staff_credential(${normalizedEmail}::text)`;
     return rows[0] ?? null;
   }
 
@@ -105,9 +100,8 @@ export class AdminRepository {
     const id = newId();
     await this.tx.run(async (tx) => {
       await tx.$executeRaw`
-        INSERT INTO "AdminSession" ("id", "staffUserId", "tokenHash", "csrfTokenHash", "expiresAt", "userAgent")
-        VALUES (${id}::uuid, ${args.userId}::uuid, ${args.tokenHash}, ${args.csrfTokenHash},
-                now() + make_interval(mins => ${args.ttlMinutes}::int), ${args.userAgent})`;
+        SELECT public.remi_open_staff_session(${id}::uuid, ${args.userId}::uuid,
+          ${args.tokenHash}::text, ${args.csrfTokenHash}::text, ${args.ttlMinutes}::integer, ${args.userAgent}::text)`;
     }, { userId: args.userId });
     return id;
   }

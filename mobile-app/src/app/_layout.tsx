@@ -4,7 +4,7 @@ import { LaunchOverlay } from '@/components/launch/launch-overlay';
 import { AppErrorBoundary } from '@/components/app-error-boundary';
 import { OfflineBanner } from '@/components/offline-banner';
 import { feedbackSettings } from '@/services/feedback';
-import { ShoppingProvider } from '@/providers/shopping-provider';
+import { ShoppingAccountBinding, ShoppingProvider } from '@/providers/shopping-provider';
 import { PlannerProvider } from '@/providers/planner-provider';
 import { OnboardingProvider } from '@/providers/onboarding-provider';
 import { Stack, ThemeProvider, DarkTheme, DefaultTheme } from 'expo-router';
@@ -97,7 +97,7 @@ function Navigation() {
 }
 
 function RootProviders() {
-  return <SafeAreaProvider><PreferenceTransitionProvider><RemyThemeProvider><RemyFontProvider><LanguageProvider><InventoryProvider><PlannerProvider><ShoppingProvider><AuthProvider><BackendKitchenProvider><BackendRecipesProvider><OnboardingProvider><LaunchProvider><StartupGate><Navigation /></StartupGate><LaunchOverlay /></LaunchProvider></OnboardingProvider></BackendRecipesProvider></BackendKitchenProvider></AuthProvider></ShoppingProvider></PlannerProvider></InventoryProvider></LanguageProvider></RemyFontProvider></RemyThemeProvider></PreferenceTransitionProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><PreferenceTransitionProvider><RemyThemeProvider><RemyFontProvider><LanguageProvider><InventoryProvider><PlannerProvider><ShoppingProvider><AuthProvider><ShoppingAccountBinding /><BackendKitchenProvider><BackendRecipesProvider><OnboardingProvider><LaunchProvider><StartupGate><Navigation /></StartupGate><LaunchOverlay /></LaunchProvider></OnboardingProvider></BackendRecipesProvider></BackendKitchenProvider></AuthProvider></ShoppingProvider></PlannerProvider></InventoryProvider></LanguageProvider></RemyFontProvider></RemyThemeProvider></PreferenceTransitionProvider></SafeAreaProvider>;
 }
 
 export default function RootLayout() {
