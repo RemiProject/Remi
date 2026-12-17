@@ -1,5 +1,5 @@
 import type { PropsWithChildren, ReactNode } from 'react';
-import { Pressable, Switch, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, Switch, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { AppText } from '@/components/ui/core';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { useRemyTheme } from '@/theme/provider';
@@ -62,15 +62,17 @@ export function SigButton({ label, onPress, kind = 'primary', icon, disabled = f
 }
 
 /** Segmented control: a raised surface thumb on an input-coloured track, optional icons. */
-export function SegmentedControl<K extends string>({ options, value, onChange, label }: { options: readonly { key: K; label: string; icon?: IconName }[]; value: K; onChange: (key: K) => void; label?: string }) {
+export function SegmentedControl<K extends string>({ options, value, onChange, label, disabled=false }: { disabled?:boolean; options: readonly { key: K; label: string; icon?: IconName }[]; value: K; onChange: (key: K) => void; label?: string }) {
   const { colors, mode } = useRemyTheme();
   const { language } = useLanguage();
+  const {width,fontScale}=useWindowDimensions();
+  const showIcon=width>=380 && fontScale<=1.1;
   return <View accessibilityRole="tablist" accessibilityLabel={label} style={{ direction: language === 'ar' ? 'rtl' : 'ltr', flexDirection: 'row', padding: 4, gap: 4, borderRadius: 16, backgroundColor: colors.inputSurface }}>
-    {options.map(option => { const on = option.key === value; return <Pressable key={option.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(option.key)}
-      style={{ flex: 1, minHeight: 44, borderRadius: 12, direction: language === 'ar' ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 6,
+    {options.map(option => { const on = option.key === value; return <Pressable key={option.key} accessibilityRole="tab" disabled={disabled} accessibilityState={{ selected: on, disabled }} onPress={() => onChange(option.key)}
+      style={{ flex: 1, minHeight: 48, borderRadius: 12, direction: language === 'ar' ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 6,
         backgroundColor: on ? (mode === 'dark' ? colors.surfaceElevated : colors.surface) : 'transparent', ...(on ? { elevation: 1, shadowColor: '#0B1030', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } } : {}) }}>
-      {option.icon && <Icon name={option.icon} size={20} strokeWidth={on ? 2 : 1.75} color={on ? colors.brand : colors.textSecondary} />}
-      <SigText role={on ? 'bodyStrong' : 'body'} numberOfLines={1} color={on ? colors.text : colors.textSecondary} style={{ fontSize: 15 }}>{option.label}</SigText>
+      {showIcon && option.icon && <Icon name={option.icon} size={20} strokeWidth={on ? 2 : 1.75} color={on ? colors.brand : colors.textSecondary} />}
+      <SigText role={on ? 'bodyStrong' : 'body'} color={on ? colors.text : colors.textSecondary} style={{ fontSize: 15, flexShrink: 1, textAlign: 'center' }}>{option.label}</SigText>
     </Pressable>; })}
   </View>;
 }
@@ -107,7 +109,7 @@ export function MethodRow({ icon, tone, title, subtitle, onPress, divider = fals
 export function ScopeChip({ icon, label, tone = 'brand' }: { icon: IconName; label: string; tone?: Tone }) {
   const t = useTone(tone); const { language } = useLanguage();
   return <View style={{ alignSelf: 'flex-start', marginTop: 6, direction: language === 'ar' ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 4, paddingStart: 8, paddingEnd: 10, borderRadius: 999, backgroundColor: t.bg }}>
-    <Icon name={icon} size={15} strokeWidth={2} color={t.fg} /><SigText role="meta" color={t.fg} style={{ fontWeight: '600' }}>{label}</SigText>
+    <Icon name={icon} size={15} strokeWidth={2} color={t.fg} /><SigText role="meta" color={t.fg} style={{ fontWeight: '600', flexShrink:1 }}>{label}</SigText>
   </View>;
 }
 
@@ -141,7 +143,7 @@ export function SelectionTiles<K extends string>({ options, value, onChange, dis
         backgroundColor: on ? colors.brandSoft : pressed ? colors.pressedSurface : colors.surface, borderWidth: on ? 2 : 1, borderColor: on ? colors.brand : colors.line })}>
       {on && <View style={{ position: 'absolute', top: 5, end: 5 }}><Icon name="check" size={15} strokeWidth={2.4} color={colors.brand} /></View>}
       <Icon name={option.icon} size={24} strokeWidth={on ? 2 : 1.75} color={on ? colors.brand : colors.textSecondary} />
-      <SigText role={on ? 'bodyStrong' : 'body'} color={on ? colors.brand : colors.text} numberOfLines={1} style={{ fontSize: 14, lineHeight: 18 }}>{option.label}</SigText>
+      <SigText role={on ? 'bodyStrong' : 'body'} color={on ? colors.brand : colors.text} style={{ fontSize: 14, lineHeight: 20, textAlign: 'center' }}>{option.label}</SigText>
     </Pressable>; })}
   </View>;
 }
@@ -169,4 +171,13 @@ export function FoodThumb({ name, size = 40, radius = 10 }: { name: string; size
   const source = ingredientImage(name);
   if (!source) return <View style={{ width: size, height: size, borderRadius: radius, backgroundColor: colors.surfaceSoft, alignItems: 'center', justifyContent: 'center' }}><Icon name="food" size={Math.round(size * 0.5)} color={colors.textTertiary} /></View>;
   return <Image source={source} contentFit="cover" accessibilityIgnoresInvertColors style={{ width: size, height: size, borderRadius: radius }} />;
+}
+
+export function StatusMessage({text,error=false}:{text:string;error?:boolean}) {
+  const {colors}=useRemyTheme();
+  const {language}=useLanguage();
+  return <View style={{direction:language==='ar'?'rtl':'ltr',flexDirection:'row',alignItems:'center',padding:12,gap:10,borderRadius:14,backgroundColor:colors.surfaceSoft}}>
+    <Icon name={error?'retry':'info'} size={20} color={error?colors.errorText:colors.brand} />
+    <AppText accessibilityRole={error?'alert':undefined} accessibilityLiveRegion="polite" style={{flex:1,color:error?colors.errorText:colors.text}}>{text}</AppText>
+  </View>;
 }
