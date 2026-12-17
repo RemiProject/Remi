@@ -1,5 +1,7 @@
 # REMI SIGNATURE · Signature Modern: design system
 
+> See the [readability follow-up](READABILITY.md) for the current layouts, measured comparisons, signed-in checks and remaining owner review. This page records the earlier handover.
+
 You approved this direction on 2026-12-17 ([concept C](concepts/concept-c-signature-modern.html)). The source of truth for every value below is `mobile-app/plugins/widget-layouts.js`. Clean Expo prebuild generates the Android resources from it, so nothing under `android/` is edited by hand.
 
 ## Principles

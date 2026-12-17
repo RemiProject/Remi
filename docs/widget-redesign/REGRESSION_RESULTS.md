@@ -1,5 +1,7 @@
 # Regression results: Signature Modern widgets
 
+> See the [readability follow-up](READABILITY.md) for the current layouts, measured comparisons, signed-in checks and remaining owner review. This page records the earlier handover.
+
 Run on 2026-12-17 against branch `feat/premium-signature-widgets`, which branches from `main` at `78189d4`.
 
 ## Automated

@@ -1,5 +1,7 @@
 # Visual acceptance: Signature Modern
 
+> See the [readability follow-up](READABILITY.md) for the current layouts, measured comparisons, signed-in checks and remaining owner review. This page records the earlier handover.
+
 Reference: [concept C](concepts/concept-c-signature-modern.html), approved on 2026-12-17. Build: QA APK `f4ee3ae0…` (tall layouts for all four data-dense widgets; earlier passes used `2cf71244…` and `5381931d…`) (see [MASTER_REPORT.md](MASTER_REPORT.md)).
 
 **Verdict: matches the approved reference on the emulator and on the physical Samsung SM-S948B (One UI, Android 17), with the documented differences below. Still open: tighter use of extra height at 3 × 3, a physical 2 × 2 and 3 × 2 check, and your sign-off.**

@@ -1,5 +1,7 @@
 # REMI SIGNATURE: premium widget redesign · master report
 
+> See the [readability follow-up](READABILITY.md) for the current layouts, measured comparisons, signed-in checks and remaining owner review. This page records the earlier handover.
+
 | | |
 |---|---|
 | Direction | **C · Signature Modern**, approved by the owner on 2026-12-17 |
