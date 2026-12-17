@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, TextInput, View } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ActionRow, AppText, Button, Chip, EmptyState, Screen, SearchField, uiStyles } from '@/components/ui/core';
-import { FieldGroup, FormField } from '@/components/ui/form-field';
+import { AppText, EmptyState, Screen, SearchField, uiStyles } from '@/components/ui/core';
+import { Icon, type IconName } from '@/components/ui/icon';
+import { AppHeader, FilterChip, FoodThumb, NoteLine, SectionLabel, SelectionTiles, SigButton, SigText, SurfaceCard } from '@/components/ui/signature';
+import { FormField } from '@/components/ui/form-field';
 import { storageOptions, unitOptions } from '@/domain/inventory';
 import { useAuth } from '@/providers/auth-provider';
 import { useBackendKitchen } from '@/providers/backend-kitchen-provider';
@@ -21,11 +22,8 @@ import { matchReceiptItems } from '@/services/receipt-api';
 import type { BackendStorageLocation } from '@/domain/backend-inventory';
 import { isSignedOutError } from '@/services/auth-validation';
 import { feedback } from '@/services/feedback';
-import { StudioHeader } from '@/components/add-studio/add-studio-ui';
 import { useRemyTheme } from '@/theme/provider';
-import { useBloomPalette } from '@/components/bloom/bloom-theme';
 import { shiftDay, todayKey } from '@/services/kitchen-api';
-import { AddStudioArt } from '@/components/add-studio/add-studio-art';
 
 export default function BackendAddFoodScreen() {
   const { user, busy, ready } = useAuth();
@@ -78,100 +76,109 @@ function BackendAddFoodForm() {
     const current = Number(draft.quantity.replace(',', '.'));
     store.change('quantity', String(Math.max(0, Number.isFinite(current) ? current + delta : delta)));
   };
-  const palette = useBloomPalette();
   const { colors } = useRemyTheme();
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
   const [unitsOpen, setUnitsOpen] = useState(false);
   const [dateField, setDateField] = useState<'purchaseDate' | 'expiryDay' | null>(null);
+  const tr = (en: string, ar: string) => rtl ? ar : en;
+  const storageIcons: Record<string, IconName> = { refrigerator: 'fridge', freezer: 'freezer', pantry: 'pantry', counter: 'counter' };
   const step = (delta: number, label: string, hint: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={hint} disabled={saving} onPress={() => changeQuantity(delta)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-      <AppText variant="heading" style={{ color: palette.cobalt }}>{label}</AppText>
+    <Pressable accessibilityRole="button" accessibilityLabel={hint} disabled={saving} onPress={() => changeQuantity(delta)} style={({ pressed }) => ({ width: 50, minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: pressed ? colors.pressedSurface : 'transparent' })}>
+      <SigText role="title" color={colors.brand} style={{ fontWeight: '400' }}>{label}</SigText>
     </Pressable>
   );
-  const dateButton = (field: 'purchaseDate' | 'expiryDay', label: string) => (
-    <View style={{ flexGrow: 1, flexBasis: 130 }}>
-      <Button label={draft[field] ? label + ' · ' + draft[field] : label} icon="calendar" variant="secondary" disabled={saving} onPress={() => setDateField(dateField === field ? null : field)} />
-    </View>
-  );
-  return <SafeAreaView style={{ flex: 1, backgroundColor: palette.dark ? palette.background : '#F8F6EE' }}>
-    <Screen rtl={rtl} contentGap={16}>
-      <StudioHeader title={rtl ? 'أضف مكوّناً' : 'Add an ingredient'} action="back" actionLabel={f.back} onAction={() => router.canGoBack() ? router.back() : router.replace('/kitchen')} rtl={rtl} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 24, backgroundColor: colors.marketIntro }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <AppText variant="heading">{rtl ? 'أضف إلى مطبخك' : 'Stock your kitchen'}</AppText>
-          <AppText variant="caption" muted>{rtl ? 'اختر المكوّن والكمية ومكان التخزين.' : 'Find an ingredient, set the amount, and choose where to keep it.'}</AppText>
-        </View>
-        <AddStudioArt kind="ingredient" size={80} />
-      </View>
-      <SearchField value={draft.search} onChangeText={value => { if (!saving) store.change('search', value); }} placeholder={t.search} />
-      {errors.food && <AppText accessibilityRole="alert">{t.choose}</AppText>}
-      {draft.food && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, borderRadius: 16, backgroundColor: palette.surface }}>
-        <AddStudioArt kind="ingredient" size={44} />
-        <AppText variant="label" style={{ flex: 1 }}>{catalogChoiceName(draft.food, language)}</AppText>
-      </View>}
-      {state.searchStatus === 'loading' && <AppText accessibilityLiveRegion="polite">{t.searching}</AppText>}
-      {state.searchStatus === 'ready' && state.results.length === 0 && <AppText accessibilityLiveRegion="polite">{t.noMatch}</AppText>}
-      {state.searchStatus === 'error' && <View><AppText accessibilityRole="alert">{t.searchError}</AppText><Button label={backendKitchenMessages[language].retry} disabled={saving} onPress={() => { void store.search(); }} /></View>}
-      {state.results.map(food => <ActionRow key={food.id} title={catalogChoiceName(food, language)} disabled={saving} rtl={rtl} onPress={() => store.select(food)} />)}
-      {state.cursor && <Button label={t.more} variant="text" disabled={saving || state.searchStatus === 'loading'} onPress={() => { void store.search(true); }} />}
-
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
-        <FieldGroup label={f.quantity}>
-          <View style={{ flexDirection: 'row', backgroundColor: colors.inputSurface, borderRadius: 14, borderWidth: 1, borderColor: errors.quantity ? colors.errorText : colors.inputBorder, alignItems: 'center' }}>
-            {step(-1, '−', rtl ? 'إنقاص الكمية' : 'Decrease quantity')}
-            <TextInput accessibilityLabel={f.quantity} value={draft.quantity} placeholder="0" placeholderTextColor={colors.placeholder} editable={!saving} keyboardType="decimal-pad" onChangeText={value => store.change('quantity', value)} style={{ minWidth: 64, maxWidth: 132, minHeight: 48, includeFontPadding: true, direction: 'ltr', textAlign: 'center', color: palette.text, fontWeight: '700' }} />
-            {step(1, '+', rtl ? 'زيادة الكمية' : 'Increase quantity')}
-          </View>
-        </FieldGroup>
-        <View style={{ flexGrow: 1, flexBasis: 128, gap: 8 }}>
-          <AppText variant="label">{f.unit}</AppText>
-          <Button label={draft.unit ? homeUnitLabels[language][draft.unit] : f.chooseUnit} variant="secondary" disabled={saving} onPress={() => setUnitsOpen(open => !open)} />
-        </View>
-      </View>
-      {errors.quantity && <AppText accessibilityRole="alert">{t.quantity}</AppText>}
-      {errors.unit && <AppText accessibilityRole="alert">{t.required}</AppText>}
-      {unitsOpen && <View style={uiStyles.wrap}>{unitOptions.filter(unit => unit.id !== 'packs').map(unit =>
-        <Chip key={unit.id} label={homeUnitLabels[language][unit.id]} selected={draft.unit === unit.id} disabled={saving} onPress={() => { store.change('unit', unit.id); setUnitsOpen(false); }} />
-      )}</View>}
-
-      <FieldGroup label={f.storage} error={errors.storage && t.required}>
-        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {storageOptions.map((storage, index) => {
-            const selected = draft.storage === storage.id;
-            return <Pressable key={storage.id} accessibilityRole="radio" accessibilityState={{ checked: selected, disabled: saving }} disabled={saving} onPress={() => store.change('storage', storage.id)}
-              style={{ flexGrow: 1, flexBasis: '42%', minWidth: 100, minHeight: 76, alignItems: 'center', justifyContent: 'center', padding: 5, borderRadius: 16, borderWidth: 2, borderColor: selected ? colors.successText : 'transparent', backgroundColor: colors.storageTiles[index] }}>
-              <StorageArt index={index} />
-              <AppText variant="caption" style={{ textAlign: 'center', color: colors.marketInk, fontWeight: selected ? '700' : '500' }}>{inventoryMessages[language][storage.id]}</AppText>
-            </Pressable>;
-          })}
-        </View>
-      </FieldGroup>
-
-      {state.storageSource === 'suggested' && <AppText variant="caption" muted accessibilityLiveRegion="polite">{rtl ? 'مكان مقترح من إرشادات التخزين في ريمي. غيّره إن كنت تحفظه في مكان آخر.' : "Suggested from Remi's storage guidance. Change it if you keep it somewhere else."}</AppText>}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {dateButton('purchaseDate', f.purchase)}
-        {dateButton('expiryDay', f.expiration)}
-      </View>
-      {dateField && <View style={{ gap: 8, padding: 12, borderRadius: 16, backgroundColor: palette.surface }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-          {[-1, 1].map(delta => <Button key={delta} label={delta < 0 ? (rtl ? 'اليوم السابق' : 'Previous day') : (rtl ? 'اليوم التالي' : 'Next day')} variant="secondary" disabled={saving} onPress={() => {
-            const value = draft[dateField];
+  const dateRow = (field: 'purchaseDate' | 'expiryDay', icon: IconName, label: string, divider: boolean) => (
+    <View>
+      {divider && <View style={{ height: 1, backgroundColor: colors.line, marginStart: 48 }} />}
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: dateField === field, disabled: saving }} disabled={saving} onPress={() => setDateField(dateField === field ? null : field)}
+        style={({ pressed }) => ({ minHeight: 54, paddingHorizontal: 16, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? colors.pressedSurface : 'transparent' })}>
+        <Icon name={icon} size={20} color={colors.textSecondary} />
+        <SigText role="body" style={{ flex: 1 }}>{label}</SigText>
+        <SigText role="body" color={draft[field] ? colors.text : colors.textTertiary} style={{ direction: 'ltr' }}>{draft[field] || tr('Not set', 'غير محدد')}</SigText>
+        <Icon name={dateField === field ? 'chevronDown' : 'chevron'} size={18} strokeWidth={1.9} color={colors.textTertiary} />
+      </Pressable>
+      {dateField === field && <View style={{ gap: 10, paddingHorizontal: 16, paddingBottom: 14 }}>
+        <FormField label={label} value={draft[field]} hint={field === 'purchaseDate' ? t.purchaseHint : t.datesHint} editable={!saving} inputDirection="ltr" placeholder="YYYY-MM-DD" autoCorrect={false} onChangeText={value => store.change(field, value)} />
+        <View style={{ direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {[-1, 1].map(delta => <SigButton key={delta} kind="outline" style={{ flexGrow: 1 }} label={delta < 0 ? tr('Previous day', 'اليوم السابق') : tr('Next day', 'اليوم التالي')} disabled={saving} onPress={() => {
+            const value = draft[field];
             const valid = /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(new Date(value + 'T12:00:00').getTime());
-            store.change(dateField, shiftDay(valid ? value : todayKey(), delta));
+            store.change(field, shiftDay(valid ? value : todayKey(), delta));
           }} />)}
         </View>
-        <FormField label={dateField === 'purchaseDate' ? f.purchase : f.expiration} value={draft[dateField]} hint={dateField === 'purchaseDate' ? t.purchaseHint : t.datesHint} editable={!saving} inputDirection="ltr" placeholder="YYYY-MM-DD" autoCorrect={false} onChangeText={value => store.change(dateField, value)} />
-        <View style={uiStyles.wrap}>
-          <Button label={rtl ? 'اليوم' : 'Today'} variant="secondary" disabled={saving} onPress={() => { store.change(dateField, todayKey()); setDateField(null); }} />
-          <Button label={rtl ? 'مسح التاريخ' : 'Clear date'} variant="text" disabled={saving} onPress={() => { store.change(dateField, ''); setDateField(null); }} />
+        <View style={{ direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', gap: 8 }}>
+          <SigButton kind="tonal" style={{ flex: 1 }} label={tr('Today', 'اليوم')} disabled={saving} onPress={() => { store.change(field, todayKey()); setDateField(null); }} />
+          <SigButton kind="text" style={{ flex: 1 }} label={tr('Clear date', 'مسح التاريخ')} disabled={saving} onPress={() => { store.change(field, ''); setDateField(null); }} />
         </View>
       </View>}
-      {errors.purchaseDate && <AppText accessibilityRole="alert">{f.purchase} · {t.date}</AppText>}
-      {errors.expiryDay && <AppText accessibilityRole="alert">{f.expiration} · {errors.expiryDay === 'dateOrder' ? t.dateOrder : t.date}</AppText>}
-      {state.error !== null && <AppText accessibilityRole="alert">{message}</AppText>}
-      {completionError && <AppText accessibilityRole="alert">{backendKitchenMessages[language].error}</AppText>}
-      <Pressable accessibilityRole="button" accessibilityState={{ disabled: saving, busy: saving }} disabled={saving} onPress={() => { void save(); }} style={{ minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundColor: saving ? colors.disabledSurface : colors.marketAction }}>
-        <AppText variant="label" style={{ color: saving ? colors.disabledText : '#FFFFFF' }}>{saving ? f.saving : f.save}</AppText>
-      </Pressable>
+    </View>
+  );
+  const footer = <View style={{ gap: 8 }}>
+    {state.error !== null && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{message}</AppText>}
+    {completionError && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{backendKitchenMessages[language].error}</AppText>}
+    <SigButton icon="check" label={saving ? f.saving : tr('Add to Kitchen', 'أضف إلى المطبخ')} busy={saving} onPress={() => { void save(); }} />
+  </View>;
+  return <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: colors.canvas }}>
+    <Screen rtl={rtl} contentGap={18} footer={footer}>
+      <AppHeader variant="detail" title={rtl ? 'أضف مكوّنًا' : 'Add ingredient'} backLabel={f.back} onBack={() => router.canGoBack() ? router.back() : router.replace('/kitchen')} />
+      {draft.food ? <SurfaceCard style={{ padding: 12, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <FoodThumb name={draft.food.name} size={52} radius={12} />
+        <SigText role="bodyStrong" style={{ flex: 1, fontSize: 18, lineHeight: 24 }}>{catalogChoiceName(draft.food, language)}</SigText>
+        <SigButton kind="text" label={tr('Change', 'تغيير')} disabled={saving} onPress={() => store.change('search', '')} />
+      </SurfaceCard> : <>
+        <SearchField value={draft.search} autoFocus={focus === '1'} onChangeText={value => { if (!saving) store.change('search', value); }} placeholder={t.search} />
+        {errors.food && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{t.choose}</AppText>}
+        {state.searchStatus === 'loading' && <SigText role="supporting" color={colors.textSecondary}>{t.searching}</SigText>}
+        {state.searchStatus === 'ready' && state.results.length === 0 && <SigText role="supporting" color={colors.textSecondary}>{t.noMatch}</SigText>}
+        {state.searchStatus === 'error' && <View style={{ gap: 8 }}><AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{t.searchError}</AppText><SigButton kind="tonal" icon="retry" label={backendKitchenMessages[language].retry} disabled={saving} onPress={() => { void store.search(); }} /></View>}
+        {state.results.length > 0 && <SurfaceCard padded={false} style={{ overflow: 'hidden' }}>{state.results.map((food, index) => <View key={food.id}>
+          {index > 0 && <View style={{ height: 1, backgroundColor: colors.line, marginStart: 66 }} />}
+          <Pressable accessibilityRole="button" disabled={saving} onPress={() => store.select(food)} style={({ pressed }) => ({ minHeight: 58, paddingHorizontal: 12, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? colors.pressedSurface : 'transparent' })}>
+            <FoodThumb name={food.name} size={40} />
+            <SigText role="body" style={{ flex: 1 }}>{catalogChoiceName(food, language)}</SigText>
+          </Pressable></View>)}</SurfaceCard>}
+        {state.cursor && <SigButton kind="text" label={t.more} disabled={saving || state.searchStatus === 'loading'} onPress={() => { void store.search(true); }} />}
+      </>}
+
+      <View style={{ gap: 8 }}>
+        <SectionLabel>{f.quantity}</SectionLabel>
+        <View style={{ direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', gap: 10 }}>
+          <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', backgroundColor: colors.inputSurface, borderRadius: 14, borderWidth: errors.quantity ? 1.5 : 0, borderColor: colors.errorText }}>
+            {step(-1, '−', rtl ? 'إنقاص الكمية' : 'Decrease quantity')}
+            <TextInput accessibilityLabel={f.quantity} value={draft.quantity} placeholder="0" placeholderTextColor={colors.placeholder} editable={!saving} keyboardType="decimal-pad" onChangeText={value => store.change('quantity', value)} style={{ minWidth: 64, maxWidth: 110, minHeight: 54, includeFontPadding: true, direction: 'ltr', textAlign: 'center', color: colors.text, fontSize: 20, fontWeight: '600' }} />
+            {step(1, '+', rtl ? 'زيادة الكمية' : 'Increase quantity')}
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={f.unit + ': ' + (draft.unit ? homeUnitLabels[language][draft.unit] : f.chooseUnit)} accessibilityState={{ expanded: unitsOpen, disabled: saving }} disabled={saving} onPress={() => setUnitsOpen(open => !open)}
+            style={{ flex: 1, minHeight: 54, borderRadius: 14, paddingHorizontal: 14, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.inputSurface, borderWidth: errors.unit ? 1.5 : 0, borderColor: colors.errorText }}>
+            <SigText role="bodyStrong" style={{ flex: 1, fontWeight: '500' }} numberOfLines={1} color={draft.unit ? colors.text : colors.textTertiary}>{draft.unit ? homeUnitLabels[language][draft.unit] : f.chooseUnit}</SigText>
+            <Icon name="chevronDown" size={20} color={colors.textSecondary} />
+          </Pressable>
+        </View>
+        {errors.quantity && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{t.quantity}</AppText>}
+        {errors.unit && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{t.required}</AppText>}
+        {unitsOpen && <View style={[uiStyles.wrap, { direction: rtl ? 'rtl' : 'ltr' }]}>{unitOptions.filter(unit => unit.id !== 'packs').map(unit =>
+          <FilterChip key={unit.id} label={homeUnitLabels[language][unit.id]} selected={draft.unit === unit.id} disabled={saving} onPress={() => { store.change('unit', unit.id); setUnitsOpen(false); }} />
+        )}</View>}
+      </View>
+
+      <View style={{ gap: 8 }}>
+        <SectionLabel>{tr('Keep in', 'مكان الحفظ')}</SectionLabel>
+        <SelectionTiles label={f.storage} value={draft.storage} disabled={saving} onChange={id => store.change('storage', id)}
+          options={storageOptions.map(option => ({ key: option.id, label: inventoryMessages[language][option.id], icon: storageIcons[option.id] }))} />
+        {errors.storage && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{t.required}</AppText>}
+        {state.storageSource === 'suggested' && <NoteLine>{rtl ? 'مقترح من إرشادات التخزين في ريمي. غيّره إن كنت تحفظه في مكان آخر.' : "Suggested from Remi's storage guidance. Change it if you keep it somewhere else."}</NoteLine>}
+      </View>
+
+      <View style={{ gap: 8 }}>
+        <SectionLabel>{tr('Optional details', 'تفاصيل اختيارية')}</SectionLabel>
+        <SurfaceCard padded={false} style={{ overflow: 'hidden' }}>
+          {dateRow('purchaseDate', 'calendar', f.purchase, false)}
+          {dateRow('expiryDay', 'clock', f.expiration, true)}
+        </SurfaceCard>
+        {errors.purchaseDate && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{f.purchase} · {t.date}</AppText>}
+        {errors.expiryDay && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{f.expiration} · {errors.expiryDay === 'dateOrder' ? t.dateOrder : t.date}</AppText>}
+        <SigText role="meta" color={colors.textTertiary}>{tr('Leave the expiry empty if you’re not sure. Remi never turns an estimate into a real expiry date.', 'اترك تاريخ الانتهاء فارغًا إن لم تكن متأكدًا. ريمي لا يحوّل التقدير إلى تاريخ انتهاء حقيقي.')}</SigText>
+      </View>
     </Screen>
   </SafeAreaView>;
 }
@@ -183,23 +190,3 @@ const suggestStorage: StorageSuggester = async food => {
   const option = [match?.food, ...(match?.alternatives ?? [])].find(candidate => candidate?.foodId === food.id);
   return (option?.storageLocation as BackendStorageLocation | undefined) ?? null;
 };
-
-function StorageArt({ index }: { index: number }) {
-  return <Svg width={36} height={36} viewBox="0 0 36 36">
-    {index === 0 ? <>
-      <Rect x="9" y="3" width="19" height="30" rx="4" fill="#4C9FDB" />
-      <Path d="M9 15h19M14 8v4m0 7v6" stroke="#EFFAFF" strokeWidth="2.5" strokeLinecap="round" />
-    </> : index === 1 ? <>
-      <Rect x="3" y="8" width="30" height="22" rx="4" fill="#78BCED" />
-      <Path d="M3 13h30M18 16v11m-5-8 10 6m0-6-10 6" stroke="#EFFAFF" strokeWidth="2" strokeLinecap="round" />
-    </> : index === 2 ? <>
-      <Rect x="8" y="8" width="21" height="24" rx="5" fill="#EAA951" />
-      <Rect x="8" y="4" width="21" height="6" rx="2" fill="#9F5328" />
-      <Rect x="12" y="16" width="13" height="9" rx="2" fill="#FFF2BA" />
-    </> : <>
-      <Path d="M4 18h28c-2 9-7 13-14 13S6 27 4 18Z" fill="#EAA02C" />
-      <Path d="M9 17c-2-7 2-12 7-12 3 5 3 8 1 12m2 0c1-6 6-9 11-7 0 4-3 7-7 7" fill="#33874A" />
-      <Circle cx="18" cy="16" r="5" fill="#D85541" />
-    </>}
-  </Svg>;
-}

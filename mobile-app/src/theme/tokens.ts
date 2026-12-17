@@ -37,6 +37,13 @@ export const themes = {
     glassHighlight: 'rgba(255, 255, 255, 0.92)', glassSheen: 'rgba(255, 255, 255, 0.16)', glassGlow: 'rgba(23, 52, 190, 0.18)', glassShadow: palette['Cobalt Blue'],
     glassIndicator: 'rgba(248, 228, 92, 0.70)', glassIndicatorBorder: 'rgba(255, 255, 255, 0.72)', glassPressed: 'rgba(23, 52, 190, 0.08)',
     glassActive: palette['Cobalt Blue'], glassInactive: '#545B7C', glassAddHalo: 'rgba(237, 43, 140, 0.18)', glassAddBorder: 'rgba(255, 255, 255, 0.82)',
+    // REMI SIGNATURE semantic roles (app redesign). Added beside the keys above so existing screens are unchanged.
+    canvas: '#FAF8F1', surfaceSoft: '#F3F1E8', line: '#E6E3D6', textTertiary: '#6E7389',
+    brand: palette['Cobalt Blue'], brandSoft: '#E8ECFB', onBrandStrong: '#FFFFFF',
+    lemon: palette['Lemon Yellow'], onLemon: palette.Night, lemonSoft: '#FBF4C4', lemonInk: '#6B5A00',
+    amberText: '#9A5A07', amberSoft: '#FBEFD8', bloomText: '#C2146C', bloomSoft: '#FCE7F1', freshText: '#1F7A47', freshSoft: '#E4F2E9',
+    navBar: '#FFFFFF', navBorder: '#E6E3D6', navActive: palette['Cobalt Blue'], navInactive: '#4E5470', navIndicator: '#E8ECFB',
+    captureSurface: '#0E1226', scrim: 'rgba(11, 16, 48, 0.42)',
   },
   dark: {
     elevation: '0 4px 16px rgba(0, 0, 0, 0.30)',
@@ -63,6 +70,12 @@ export const themes = {
     glassHighlight: 'rgba(255, 255, 255, 0.30)', glassSheen: 'rgba(255, 255, 255, 0.07)', glassGlow: 'rgba(23, 52, 190, 0.42)', glassShadow: '#000000',
     glassIndicator: 'rgba(248, 228, 92, 0.18)', glassIndicatorBorder: 'rgba(248, 228, 92, 0.34)', glassPressed: 'rgba(255, 255, 255, 0.08)',
     glassActive: palette['Lemon Yellow'], glassInactive: '#B4B9DD', glassAddHalo: 'rgba(255, 111, 181, 0.20)', glassAddBorder: 'rgba(255, 255, 255, 0.22)',
+    canvas: palette.Night, surfaceSoft: '#1B2250', line: '#2A3268', textTertiary: '#8F95B8',
+    brand: '#9DB0FF', brandSoft: '#232E6B', onBrandStrong: palette.Night,
+    lemon: '#F3DF5B', onLemon: palette.Night, lemonSoft: '#3A3517', lemonInk: '#F3DF5B',
+    amberText: '#F2B86A', amberSoft: '#3B2C17', bloomText: '#FF8CC4', bloomSoft: '#3A1838', freshText: '#6FD49A', freshSoft: '#163A2C',
+    navBar: '#121838', navBorder: '#262E60', navActive: '#F3F4FF', navInactive: '#B6BBD8', navIndicator: '#2B3672',
+    captureSurface: '#05070F', scrim: 'rgba(0, 0, 0, 0.55)',
   },
 } as const;
 
@@ -77,7 +90,20 @@ export const typography = {
   body: { fontSize: 16, lineHeight: 24 },
   label: { fontSize: 15, lineHeight: 22, fontWeight: '600' as const },
 };
-export const iconRoles = { inline: 18, action: 22, navigation: 22, stroke: 1.8, activeStroke: 2.15 } as const;
+export const iconRoles = { inline: 18, action: 22, navigation: 26, stroke: 1.75, activeStroke: 2.1 } as const;
+// Signature type roles (DM Sans / IBM Plex Sans Arabic via AppText). Body 16, supporting 14, metadata 13.
+export const signatureType = {
+  title: { fontSize: 24, lineHeight: 30, fontWeight: '600' as const },
+  detailTitle: { fontSize: 19, lineHeight: 24, fontWeight: '600' as const },
+  section: { fontSize: 15, lineHeight: 20, fontWeight: '600' as const },
+  body: { fontSize: 16, lineHeight: 22 },
+  bodyStrong: { fontSize: 16.5, lineHeight: 22, fontWeight: '600' as const },
+  supporting: { fontSize: 14, lineHeight: 20 },
+  meta: { fontSize: 13, lineHeight: 18 },
+  button: { fontSize: 16, lineHeight: 20, fontWeight: '600' as const },
+  metric: { fontSize: 30, lineHeight: 36, fontWeight: '600' as const },
+  nav: { fontSize: 12.5, lineHeight: 16 },
+};
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 // control: buttons and text fields (a calm rounded rectangle, not a pill); pill: chips, segmented thumbs and badges only.
 // card: surfaces and recipe photos (one radius for every card); lg: large sheets and hero photos.

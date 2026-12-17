@@ -5,10 +5,10 @@ import { getAuth } from '@/services/auth';
 import { pendingReceipt } from '@/services/pending-receipt';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
-import { Icon } from '@/components/ui/icon';
+import { Icon, type IconName } from '@/components/ui/icon';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AppText, Badge, Button, Card, Chip, SectionHeader, uiStyles } from '@/components/ui/core';
+import { NoteLine, SigButton, SigText, SurfaceCard } from '@/components/ui/signature';
 import { FormField } from '@/components/ui/form-field';
 import { FoodPhotoField } from '@/components/food-photo-field';
 import { useAuth } from '@/providers/auth-provider';
@@ -199,61 +199,70 @@ function ReceiptBody() {
   if (phase.name === 'review') return <ReviewView purchaseMode={purchaseMode} parse={phase.parse} lines={lines} setLines={setLines} busy={busy !== ''} locked={locked} adding={busy === 'adding'} error={error} notice={notice} language={language} onAdd={() => { void add(); }} onRestart={restart} />;
 
   const ar = language === 'ar';
+  const { colors } = useRemyTheme();
+  const tr = (en: string, arabic: string) => ar ? arabic : en;
+  const typedPath = !showTyped
+    ? <MethodRowCard icon="keyboard" label={purchaseMode ? tr('Type your purchases instead', 'اكتب مشترياتك بدلًا من ذلك') : t.typeInstead} onPress={() => setShowTyped(true)} />
+    : <View style={{ gap: 10 }}>
+      <FormField label={purchaseMode ? (ar ? 'قائمتك' : 'Your list') : t.typeLabel} hint={purchaseMode ? (ar ? 'اكتب مشترياتك أو صحّح النص قبل المراجعة.' : 'Type or correct your purchases before review.') : t.typeHint} value={typed} onChangeText={setTyped} multiline numberOfLines={5} />
+      <SigButton icon="check" label={busy === 'matching' ? t.matching : purchaseMode ? tr('Review purchases', 'راجع المشتريات') : t.readText} busy={busy === 'matching'} disabled={!typed.trim() || busy !== ''} onPress={() => { void run('matching', () => reviewTyped(typed)); }} />
+    </View>;
   return <>
-    <View style={{ alignItems: 'center', gap: 12 }}>
-      {(!photoRef || purchaseMode) && <View style={{ alignSelf: 'stretch', minHeight: 160, borderRadius: 24, backgroundColor: purchaseMode ? '#E3EEFC' : '#DFF2D9', alignItems: 'center', justifyContent: 'center' }}>
-        {purchaseMode ? <AddStudioArt kind="voice" size={132} /> : <ReceiptCaptureArt />}
-      </View>}
-      <AppText variant="heading">{purchaseMode ? (ar ? 'ماذا اشتريت؟' : 'What did you buy?') : photoRef ? (ar ? 'راجع الصورة' : 'Check your photo') : (ar ? 'التقط. راجع. أضف.' : 'Snap. Review. Add.')}</AppText>
-      <AppText muted>{purchaseMode ? (ar ? 'راجع القائمة قبل إضافتها.' : 'Review your list before adding it.') : (ar ? 'تأكد من وضوح كل سطر في الصورة.' : 'Keep every line in focus and in the frame.')}</AppText>
-    </View>
     {!purchaseMode && <>
-    <FoodPhotoField label={t.photo} note={ar ? 'صورة الإيصال خاصة بحسابك.' : 'The receipt photo is private to your account.'} photoRef={photoRef} onChange={ref => { setPhotoRef(ref); setNotice(''); setUploadedRef(''); }} disabled={busy !== ''} onBusy={setPicking} Actions={ReceiptPhotoActions} />
-    {photoRef && <Button label={ar ? 'أزل الصورة' : 'Remove photo'} variant="text" disabled={busy !== '' || picking} onPress={() => { setPhotoRef(undefined); setUploadedRef(''); setNotice(''); }} />}
-    {photoRef && <View style={{ gap: 8 }}>
-      <Pressable accessibilityRole="button" accessibilityState={{ disabled: !photoRef || busy !== '' || picking, busy: busy !== '' }} disabled={!photoRef || busy !== '' || picking} onPress={() => { void read(); }} style={{ minHeight: 52, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#197443', opacity: !photoRef || busy !== '' || picking ? 0.55 : 1 }}>
-        <AppText variant="label" style={{ color: '#FFFFFF' }}>{busy === 'reading' ? t.reading : busy === 'matching' ? t.matching : t.read}</AppText>
-      </Pressable>
-      <Button label={uploadedRef === photoRef && photoRef ? (ar ? 'حُفظت الصورة' : 'Image saved') : (ar ? 'حفظ صورة الإيصال' : 'Save receipt image')} variant="secondary" disabled={!photoRef || busy !== '' || picking || uploadedRef === photoRef}
-        onPress={() => { void run('saving', async () => { if (photoRef) { await uploadKitchenImage(photoRef, 'RECEIPT'); setUploadedRef(photoRef); setNotice(ar ? 'حُفظت الصورة في أرشيف صور الأسرة.' : 'Saved to your household image archive.'); } }); }} />
-    </View>}
+      {!photoRef && <ReceiptCaptureArt />}
+      <FoodPhotoField label={t.photo} note={ar ? 'صورة الإيصال خاصة بحسابك.' : 'The receipt photo is private to your account.'} photoRef={photoRef} onChange={ref => { setPhotoRef(ref); setNotice(''); setUploadedRef(''); }} disabled={busy !== ''} onBusy={setPicking} Actions={ReceiptPhotoActions} />
+      {photoRef && <View style={{ gap: 8 }}>
+        <SigButton icon="check" label={busy === 'reading' ? t.reading : busy === 'matching' ? t.matching : t.read} busy={busy === 'reading' || busy === 'matching'} disabled={!photoRef || busy !== '' || picking} onPress={() => { void read(); }} />
+        <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', gap: 8 }}>
+          <SigButton kind="outline" style={{ flex: 1 }} label={uploadedRef === photoRef && photoRef ? (ar ? 'حُفظت الصورة' : 'Image saved') : (ar ? 'حفظ صورة الإيصال' : 'Save receipt image')} disabled={!photoRef || busy !== '' || picking || uploadedRef === photoRef}
+            onPress={() => { void run('saving', async () => { if (photoRef) { await uploadKitchenImage(photoRef, 'RECEIPT'); setUploadedRef(photoRef); setNotice(ar ? 'حُفظت الصورة في أرشيف صور الأسرة.' : 'Saved to your household image archive.'); } }); }} />
+          <SigButton kind="text" label={ar ? 'أزل الصورة' : 'Remove photo'} disabled={busy !== '' || picking} onPress={() => { setPhotoRef(undefined); setUploadedRef(''); setNotice(''); }} />
+        </View>
+      </View>}
+      {!photoRef && <SurfaceCard style={{ paddingVertical: 8, gap: 0 }}>
+        {([['frame', tr('Whole receipt flat and inside the frame', 'الإيصال كاملًا ومسطحًا داخل الإطار')], ['lightbulb', tr('Bright, even light without shadows', 'إضاءة ساطعة متساوية بلا ظلال')], ['receipt', tr('One receipt per photo', 'إيصال واحد في كل صورة')]] as const).map(([icon, tip]) =>
+          <View key={icon} style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 }}><Icon name={icon} size={20} color={colors.textSecondary} /><SigText role="supporting" style={{ flex: 1 }}>{tip}</SigText></View>)}
+      </SurfaceCard>}
     </>}
-    {purchaseMode && <VoiceInput prompt={ar ? 'قل ما اشتريته' : 'Say what you bought'} disabled={busy !== '' || picking}
+    {purchaseMode && <VoiceInput prompt={ar ? 'قل ما اشتريته بكلماتك' : 'Say what you bought, in your own words'} disabled={busy !== '' || picking}
       example={ar ? 'مثال: «كيلو طماطم و٢ لتر لبن وعلبة جبنة»' : 'For example: "two kilos of tomatoes, a litre of milk and some basil"'}
       onResult={text => { setTyped(text); setShowTyped(true); }} />}
     {notice !== '' && <AppText accessibilityLiveRegion="polite">{notice}</AppText>}
-    {error !== '' && <AppText accessibilityRole="alert">{error}</AppText>}
-    {!showTyped ? <Button label={t.typeInstead} variant="text" onPress={() => setShowTyped(true)} /> : <>
-      <FormField label={purchaseMode ? (ar ? 'المشتريات' : 'Purchases') : t.typeLabel} hint={purchaseMode ? (ar ? 'اكتب مشترياتك أو صحّح النص قبل المراجعة.' : 'Type or correct your purchases before review.') : t.typeHint} value={typed} onChangeText={setTyped} multiline editable={busy === ''} />
-      <Button label={busy === 'matching' ? t.matching : t.readText} variant="secondary" disabled={!typed.trim() || busy !== ''} onPress={() => { void run('matching', () => reviewTyped(typed)); }} />
-    </>}
+    {error !== '' && <AppText accessibilityRole="alert" style={{ color: colors.errorText }}>{error}</AppText>}
+    {typedPath}
+    <NoteLine icon="lock">{purchaseMode ? tr('You review every item before anything is added to your kitchen.', 'تراجع كل عنصر قبل إضافة أي شيء إلى مطبخك.') : tr('Receipt photos stay private to your account. You review every item before it’s added.', 'صور الإيصالات خاصة بحسابك، وتراجع كل عنصر قبل إضافته.')}</NoteLine>
   </>;
 }
 
+/** A single tappable row inside a surface, used for the manual path. */
+function MethodRowCard({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const { colors } = useRemyTheme(); const { language } = useLanguage();
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ minHeight: 56, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: pressed ? colors.pressedSurface : colors.surface, paddingHorizontal: 16, direction: language === 'ar' ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 12 })}>
+    <Icon name={icon} size={22} color={colors.textSecondary} /><SigText role="bodyStrong" style={{ flex: 1, fontWeight: '500' }}>{label}</SigText><Icon name="chevron" size={20} strokeWidth={1.9} color={colors.textTertiary} />
+  </Pressable>;
+}
+
 function ReceiptCaptureArt() {
-  return <Svg width="100%" height={156} viewBox="0 0 280 156" accessible={false}>
-    <Path d="M7 117c23-22 45-23 72-9 29 15 54 14 84-7 38-26 81-24 110 13v29H7z" fill="#C1DFB6" />
-    <Path d="M40 123c-10-19-3-35 16-42 9 15 4 30-16 42m8 0c11-21 25-25 40-17-7 14-20 20-40 17m185 1c-13-17-8-32 8-44 13 15 10 30-8 44" fill="#69A76A" />
-    <Path d="M96 28h89l-9 100-9-7-9 7-9-7-9 7-9-7-9 7-9-7-8 7z" fill="#AAC69D" />
-    <Path d="M98 22h84l-7 100-9-6-8 6-9-6-8 6-9-6-8 6-9-6-8 6z" fill="#FFFCF1" />
-    <Path d="M118 44h43m-45 13h34m-31 17h43m-43 12h25m-24 13h39" stroke="#8FAB9D" strokeWidth="3" strokeLinecap="round" />
-    <Path d="M79 45V29q0-9 9-9h16m73 0h16q9 0 9 9v16m0 62v16q0 9-9 9h-16m-73 0H88q-9 0-9-9v-16" stroke="#176B40" strokeWidth="4" strokeLinecap="round" fill="none" />
-    <Circle cx="65" cy="56" r="4" fill="#EAA843" /><Circle cx="217" cy="68" r="5" fill="#EAA843" />
-  </Svg>;
+  const { colors } = useRemyTheme();
+  const corner = (style: object) => <View style={[{ position: 'absolute', width: 28, height: 28, borderColor: '#F8E45C' }, style]} />;
+  return <View accessible={false} style={{ height: 250, borderRadius: 22, backgroundColor: colors.captureSurface, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 150, height: 200, transform: [{ rotate: '-2deg' }], backgroundColor: '#FBFAF6', borderRadius: 4, padding: 14, gap: 7 }}>
+      {[70, 52, 64, 44, 58, 38].map((width, index) => <View key={index} style={{ height: 6, width: `${width}%`, borderRadius: 3, backgroundColor: '#C9CCD8', marginTop: index === 3 ? 6 : 0 }} />)}
+      <View style={{ height: 8, width: '40%', alignSelf: 'flex-end', marginTop: 10, borderRadius: 3, backgroundColor: '#8C91A6' }} />
+    </View>
+    <View style={{ position: 'absolute', top: 14, bottom: 14, left: '17%', right: '17%' }}>
+      {corner({ top: 0, left: 0, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 10 })}{corner({ top: 0, right: 0, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 10 })}
+      {corner({ bottom: 0, left: 0, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 10 })}{corner({ bottom: 0, right: 0, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 10 })}
+    </View>
+  </View>;
 }
 
 function ReceiptPhotoActions({ takePhoto, choosePhoto, busy, photoRef }: { takePhoto: () => void; choosePhoto: () => void; busy: boolean; photoRef?: string }) {
   const { language } = useLanguage();
-  const { colors } = useRemyTheme();
   const ar = language === 'ar';
   return <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', gap: 8 }}>
-    {([
-      ['camera', photoRef ? (ar ? 'أعد التصوير' : 'Retake photo') : (ar ? 'التقط صورة' : 'Take photo'), takePhoto],
-      ['photo', ar ? 'المعرض' : 'Gallery', choosePhoto],
-    ] as const).map(([icon, label, onPress], index) => <Pressable key={icon} accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={onPress} style={{ flex: 1, minHeight: 62, padding: 8, gap: 4, borderRadius: 16, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.55 : 1, backgroundColor: index === 0 ? '#176B40' : colors.inputSurface }}>
-      <Icon name={icon} size={20} color={index === 0 ? '#FFFFFF' : colors.primary} />
-      <AppText variant="label" style={{ textAlign: 'center', color: index === 0 ? '#FFFFFF' : colors.text }}>{label}</AppText>
-    </Pressable>)}
+    <SigButton style={{ flex: 1 }} kind={photoRef ? 'outline' : 'primary'} icon="camera" disabled={busy} label={photoRef ? (ar ? 'أعد التصوير' : 'Retake photo') : (ar ? 'التقط صورة' : 'Take photo')} onPress={takePhoto} />
+    <SigButton kind="outline" icon="photo" disabled={busy} label={ar ? 'المعرض' : 'Gallery'} onPress={choosePhoto} />
   </View>;
 }
 

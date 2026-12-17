@@ -3,11 +3,12 @@ import { useFocusEffect } from 'expo-router';
 import { AppState, PermissionsAndroid, Platform, Pressable, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AppText, Button } from '@/components/ui/core';
+import { Icon } from '@/components/ui/icon';
 import { useLanguage } from '@/providers/language-provider';
 import { feedback } from '@/services/feedback';
 import { speech, speechLocale } from '@/services/speech';
 import { useRemyTheme } from '@/theme/provider';
-import { palette, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 
 let nextSession = 0;
 /** Locales this phone could not recognize during this app session (no language pack, or no on-device recognizer).
@@ -22,7 +23,7 @@ type State = 'asking' | 'idle' | 'listening' | 'finishing' | 'denied' | 'failed'
  */
 export function VoiceInput({ prompt, example, disabled, onResult }: { prompt: string; example: string; disabled?: boolean; onResult: (text: string) => void }) {
   const { language } = useLanguage(); const ar = language === 'ar';
-  const { colors } = useRemyTheme(); const reduced = useReducedMotion();
+  const { colors, mode } = useRemyTheme(); const reduced = useReducedMotion();
   const [state, setState] = useState<State>('idle');
   const [heard, setHeard] = useState('');
   const active = useRef<{id: string; phase: 'asking' | 'running' | 'stopping'} | null>(null);
@@ -126,17 +127,29 @@ export function VoiceInput({ prompt, example, disabled, onResult }: { prompt: st
         onPress={() => { unavailableLocales.delete(locale.current); void start(); }} />
     </View>;
   }
+  // REMI SIGNATURE capture card: one large control and the real recognizer state. No waveform is drawn,
+  // because the speech engine reports no audio level; the live transcript is the honest feedback.
+  const red = mode === 'dark' ? '#FF7A92' : '#D12A4A';
+  const title = listening ? (ar ? 'أستمع…' : 'Listening…') : state === 'finishing' ? (ar ? 'جارٍ الفهم…' : 'Understanding…') : state === 'asking' ? (ar ? 'في انتظار الإذن…' : 'Waiting for permission…') : (ar ? 'اضغط للتحدث' : 'Tap to speak');
   return <View style={{ gap: spacing.sm }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: waiting, disabled: disabled || waiting }}
-      disabled={disabled || waiting} onPress={() => { void (listening ? stop() : start()); }}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.lg, borderRadius: 28,
-        backgroundColor: listening ? palette['Hot Pink'] : colors.primary, opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-      <Animated.View style={[{ width: 12, height: 12, borderRadius: 6, backgroundColor: ink },
-        listening && !reduced && { animationName: { from: { opacity: 1 }, to: { opacity: 0.25 } }, animationDuration: 700, animationDirection: 'alternate', animationIterationCount: 'infinite' }]} />
-      <AppText variant="label" style={{ color: ink, flex: 1 }}>{label}</AppText>
-    </Pressable>
-    {(listening || state === 'finishing') && <AppText accessibilityLiveRegion="polite" style={{ minHeight: 24 }}>{heard || (ar ? 'أسمعك…' : 'Listening…')}</AppText>}
-    {state === 'idle' && <AppText variant="caption" muted>{example}</AppText>}
+    <View style={{ alignItems: 'center', gap: 10, paddingVertical: 20, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: waiting, disabled: disabled || waiting }}
+        disabled={disabled || waiting} onPress={() => { void (listening ? stop() : start()); }}
+        style={({ pressed }) => ({ width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', borderWidth: listening ? 6 : 0, borderColor: red + '33',
+          opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+        <Animated.View style={[{ width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: listening ? red : colors.primary },
+          listening && !reduced && { animationName: { from: { opacity: 1 }, to: { opacity: 0.82 } }, animationDuration: 900, animationDirection: 'alternate', animationIterationCount: 'infinite' }]}>
+          <Icon name={listening ? 'stop' : 'mic'} size={32} strokeWidth={2.1} color={listening ? '#FFFFFF' : ink} />
+        </Animated.View>
+      </Pressable>
+      <AppText variant="label" accessibilityLiveRegion="polite" style={{ fontSize: 19, lineHeight: 24, color: colors.text, textAlign: 'center' }}>{title}</AppText>
+      <AppText variant="body" style={{ fontSize: 14, lineHeight: 20, textAlign: 'center', color: listening ? red : colors.textSecondary }}>{listening ? (ar ? 'يسجّل · اضغط للإيقاف' : 'Recording · tap to stop') : prompt}</AppText>
+    </View>
+    {(listening || state === 'finishing') && <View style={{ gap: 6 }}>
+      <AppText variant="label" style={{ fontSize: 15, color: colors.textSecondary }}>{ar ? 'ما يسمعه ريمي' : 'What Remi hears'}</AppText>
+      <AppText accessibilityLiveRegion="polite" style={{ minHeight: 96, padding: 14, borderRadius: 16, backgroundColor: colors.inputSurface, borderWidth: 2, borderColor: colors.brand, fontSize: 16, lineHeight: 22, color: heard ? colors.text : colors.textTertiary }}>{heard || (ar ? 'أسمعك…' : 'Listening…')}</AppText>
+    </View>}
+    {state === 'idle' && <AppText variant="caption" style={{ fontSize: 14, lineHeight: 20, color: colors.textSecondary }}>{example}</AppText>}
     {state === 'denied' && <AppText accessibilityRole="alert">{ar ? 'اسمح لريمي بالميكروفون والتعرّف على الكلام من الإعدادات، أو اكتب بدلًا من ذلك.' : 'Allow Remi to use the microphone and speech recognition in Settings, or type instead.'}</AppText>}
     {state === 'failed' && <AppText accessibilityRole="alert">{failure}</AppText>}
   </View>;
