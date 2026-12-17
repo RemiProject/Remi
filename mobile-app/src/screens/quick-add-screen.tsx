@@ -10,7 +10,8 @@ import { useRemyTheme } from '@/theme/provider';
 import { useAuth } from '@/providers/auth-provider';
 import { useKitchenData } from '@/screens/connected-ui';
 import { loadShopping } from '@/services/kitchen-api';
-import { catalogLabel } from '@/i18n/catalog-labels';
+import { foodName } from '@/i18n/catalog-food-names';
+import { catalogLabel, localizedUnit } from '@/i18n/catalog-labels';
 
 type Destination = 'kitchen' | 'shopping' | 'recipe';
 
@@ -111,7 +112,8 @@ function ShoppingChoices() {
         </View>
         {needed.slice(0, 3).map(item => <View key={item.id} style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
           <FoodThumb name={item.foodName} size={32} radius={8} />
-          <SigText role="body" style={{ flex: 1 }} numberOfLines={1}>{catalogLabel(item.foodName, language)}</SigText>
+          <SigText role="body" style={{ flex: 1 }}>{foodName(item.foodName, language)}</SigText>
+          <SigText role="supporting" color={colors.textSecondary}>{Number(item.quantity).toLocaleString(ar?'ar-EG':'en',{maximumFractionDigits: 6})} {localizedUnit(item.unit,language)}</SigText>
         </View>)}
         {needed.length > 3 && <SigText role="supporting" color={colors.textSecondary} style={{ paddingTop: 4 }}>{t(`and ${n(needed.length - 3)} more`, `و${n(needed.length - 3)} أخرى`)}</SigText>}
       </>}

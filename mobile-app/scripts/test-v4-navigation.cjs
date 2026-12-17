@@ -39,7 +39,7 @@ test('add flow separates bought food from shared shopping and local drafts', () 
   let destination='kitchen'; const navigated=[];
   const Screen=load('src/screens/quick-add-screen.tsx', {
     '@/components/ui/signature':Object.fromEntries('AppHeader FoodThumb MethodRow ScopeChip SegmentedControl SigButton SigText SurfaceCard IconTile'.split(' ').map(k=>[k,k])),
-    '@/screens/connected-ui':{useKitchenData:()=>({data:[]})},'@/services/kitchen-api':{},'@/providers/auth-provider':{useAuth:()=>({user:null})},'@/i18n/catalog-labels':{},
+    '@/screens/connected-ui':{useKitchenData:()=>({data:[{status:'ACTIVE',name:'Pantry',items:[{id:'1',foodName:'Oats',status:'NEEDED',quantity:'2',unit:'PIECE'},{id:'2',foodName:'Milk',status:'PURCHASED'}]}]})},'@/services/kitchen-api':{},'@/providers/auth-provider':{useAuth:()=>({user:{id:'test'}})},'@/i18n/catalog-labels':{catalogLabel:n=>n,localizedUnit:()=> 'pcs'},'@/i18n/catalog-food-names':{foodName:n=>n},
     react:{useState:()=>[destination,v=>destination=v]},
     'react-native-safe-area-context':{SafeAreaView:'SafeAreaView'},
     'expo-router':{router:{push:v=>navigated.push(v),replace:v=>navigated.push(v),back:()=>{},canGoBack:()=>false}},
@@ -71,6 +71,9 @@ test('add flow separates bought food from shared shopping and local drafts', () 
   const section=tree.find(n=>n.type?.name==='ShoppingChoices');
   tree.push(...nodes(section.type(section.props)));
   assert(!row('Read a receipt'));
+  assert(tree.some(n=>n.props.children==='Oats'));
+  assert(tree.some(n=>Array.isArray(n.props.children)&&n.props.children.join('')==='2 pcs'));
+  assert(!tree.some(n=>n.props.children==='Milk'));
   row('Add a needed item').props.onPress();
   row('Write a quick list').props.onPress();
   assert.deepEqual(navigated.splice(0),[{pathname:'/feature',params:{feature:'shopping',add:'1'}},'/quick-shopping']);
