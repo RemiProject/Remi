@@ -119,7 +119,7 @@ module.exports=function generate(put){
     body=root(box('',left+(small?'':img('glass','', '0dp',fill,'android:layout_weight="0.53" android:scaleType="fitCenter"')),'',fill,fill));
    }else if(shop){
     const metric=box('total',txt('metric','display','market','',auto)+txt('left','secondary','market',gap(8),auto),'android:gravity="bottom"',fill,auto);
-    const rows=rep(preview?3:4,i=>box('line'+i,img('mark'+i,'blank','21dp')+txt('label'+i,'primary','text','android:gravity="start|center_vertical" '+gap(8)+' '+weight,'0dp',auto,2)+txt('sub'+i,'secondary','subtle',gap(4),auto),mid+' '+weight,fill,'0dp'));
+    const rows=rep(preview?3:4,i=>box('line'+i,img('mark'+i,'blank','21dp')+img('tick'+i,'tick','21dp','21dp','android:visibility="gone"')+txt('label'+i,'primary','text','android:gravity="start|center_vertical" '+gap(8)+' '+weight,'0dp',auto,2)+txt('sub'+i,'secondary','subtle',gap(4),auto),mid+' '+weight,fill,'0dp'));
     body=root(heading+metric+grow('rows',rows)+(!preview?txt('more','meta','market'):''));
    }else if(kitchen){
     const blocks=Array.from({length:2},(_,i)=>{

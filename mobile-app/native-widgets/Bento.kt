@@ -182,10 +182,13 @@ internal class Bento(
             val label=id("label"+i)
             text(label,row.optString("food"),if(compact)13 else 14)
             v.setInt(label,"setPaintFlags",Paint.ANTI_ALIAS_FLAG or if(done) Paint.STRIKE_THRU_TEXT_FLAG else 0)
-            v.setTextColor(label,color(if(done)"subtle" else "text"))
+            // System layouts are re-inflated by the launcher on a theme change.
+            // A literal RemoteViews color would override the new XML palette.
+            if(!system) v.setTextColor(label,color(if(done)"subtle" else "text"))
             text(id("sub"+i),row.optString("qty"))
             show(id("sub"+i),width>=205 && row.optString("qty").length<=12)
-            v.setImageViewResource(id("mark"+i),icon(if(done)"tick" else "blank"))
+            show(id("mark"+i),!done)
+            show(id("tick"+i),done)
             val action=if(done)t("Uncheck ","إلغاء تحديد ") else t("Check ","تحديد ")
             bind(line,slot,true,action+row.optString("food")+" "+row.optString("qty"))
         }

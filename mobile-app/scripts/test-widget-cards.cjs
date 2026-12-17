@@ -123,3 +123,22 @@ test('localized widget projections keep identical command ordering and exclude p
    assert.notEqual(en.Water.rows[0].label,ar.Water.rows[0].label);
  }
 });
+
+test('Shopping rows inherit the current launcher palette after a system theme switch',()=>{
+ const files={};require('../plugins/widget-layouts')((name,xml)=>files[name]=xml);
+ const native=fs.readFileSync('native-widgets/Bento.kt','utf8');
+ assert.match(native,/if\(!system\) v\.setTextColor\(label,/);
+ assert.doesNotMatch(native,/setImageViewResource\(id\("mark"/);
+ for(const size of ['','_small'])for(const night of [false,true]){
+   const xml=files['res/layout'+(night?'-night':'')+'/bento_shopping'+size+'_system.xml'];
+   const suffix=night?'_dark':'';
+   for(let i=0;i<4;i++){
+     for(const [id,icon] of [['mark','blank'],['tick','tick']]){
+       const view=xml.split('widget_'+id+i+'"')[1].split('/>')[0];
+       assert.ok(view.includes('@drawable/sig_'+icon+'_icon'+suffix+'"'));
+       assert.equal(view.includes('android:visibility="gone"'),id==='tick');
+     }
+     assert.ok(xml.split('widget_label'+i+'"')[1].split('/>')[0].includes('@color/sig_text'+suffix+'"'));
+   }
+ }
+});
