@@ -381,8 +381,8 @@ function ShoppingContent() {
               </View>
             </View>
             <View style={{ direction: language === 'ar' ? 'rtl' : 'ltr', flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <SigButton kind="tonal" icon="mealPlan" disabled={action.busy} style={{ minHeight: 40, paddingHorizontal: 12 }} label={copy('From meal plan', 'من خطة الوجبات')} onPress={() => { void addWeek(); }} />
-              <SigButton kind="tonal" icon="list" disabled={action.busy} style={{ minHeight: 40, paddingHorizontal: 12 }} label={copy('Quick list', 'قائمة سريعة')} onPress={() => router.push('/quick-shopping')} />
+              <SigButton kind="tonal" icon="mealPlan" disabled={action.busy} style={{ minHeight: 48, paddingHorizontal: 12 }} label={copy('From meal plan', 'من خطة الوجبات')} onPress={() => { void addWeek(); }} />
+              <SigButton kind="tonal" icon="list" disabled={action.busy} style={{ minHeight: 48, paddingHorizontal: 12 }} label={copy('Quick list', 'قائمة سريعة')} onPress={() => router.push('/quick-shopping')} />
             </View>
           </SurfaceCard>
         );

@@ -248,7 +248,7 @@ function uiHarness({ language = 'en', signedIn = true, ...options } = {}) {
     compilerOptions: {module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX},
   }).outputText;
   const ui = {
-    'react-native':{View:'View',Pressable:'Pressable'}, 'expo-image':{Image:'Image'},
+    'react-native':{View:'View',Pressable:'Pressable',useWindowDimensions:()=>({width:360,fontScale:1.3})}, 'expo-image':{Image:'Image'},
     '@/data/ingredient-images':{ingredientImage:()=>null}, '@/components/ui/core':{AppText:'AppText'},
     '@/theme/tokens':{layout:{minTouchTarget:48},signatureType:new Proxy({},{get:()=>({})})},
     '@/theme/provider':{useRemyTheme:()=>({colors:{}})}, '@/components/ui/icon':{Icon:'Icon'},
