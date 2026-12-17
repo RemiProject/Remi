@@ -34,7 +34,7 @@ export function FormSheet({
       <ScreenDirectionProvider value={rtl}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
-          style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay }}
+          style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: colors.scrim }}
         >
           <SafeAreaView
             accessibilityViewIsModal
@@ -54,7 +54,7 @@ export function FormSheet({
               style={{
                 alignSelf: 'center',
                 height: 4,
-                width: 36,
+                width: 42,
                 marginTop: 10,
                 borderRadius: 2,
                 backgroundColor: colors.inputBorder,
@@ -67,12 +67,11 @@ export function FormSheet({
               <Pressable
                 accessibilityRole="button"
                 disabled={busy}
+                accessibilityLabel={rtl ? 'إلغاء' : 'Cancel'}
                 onPress={onClose}
-                style={{ minHeight: 48, minWidth: 48, justifyContent: 'center' }}
+                style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}
               >
-                <AppText variant="label" style={{ color: busy ? colors.disabledText : colors.primary }}>
-                  {rtl ? 'إلغاء' : 'Cancel'}
-                </AppText>
+                <Icon name="close" size={24} color={busy ? colors.disabledText : colors.text} />
               </Pressable>
             </View>
             <ScrollView

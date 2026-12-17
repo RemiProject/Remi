@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>REMI SIGNATURE · Widget concepts</title><link rel="stylesheet" href="concepts.css"></head><body><div class="page">
+<div class="kicker">REMI SIGNATURE · Beautiful Everyday Intelligence · Part A for owner selection</div>
+<h1>Three directions for the Remi widget collection</h1>
+<p class="lede">Each concept covers all five widgets as one family. Open a concept to see compact and medium sizes in English light, English dark, Arabic light and Arabic dark. Every widget is drawn at the real Samsung launcher size (248 × 182 dp for 3 × 2), with one shared dataset. Only parts that RemoteViews can build are used: native text and buttons, shape drawables, and small Canvas bitmaps for rings, gauges and photos.</p>
+<nav class="nav"><a href="index.html">Overview</a><a class="" href="concept-a-quiet-luxury.html">A · Quiet Luxury</a><a class="" href="concept-b-organic-wellness.html">B · Organic Wellness</a><a class="" href="concept-c-signature-modern.html">C · Signature Modern</a></nav>
+<div class="concepts"><div class="ccard"><h2><a href="concept-a-quiet-luxury.html">A · Quiet Luxury</a></h2><p>Restrained, editorial, hairline precision.</p><div class="mini" id="mini-A"></div><div class="mini dark" id="mini-A-d"></div></div><div class="ccard"><h2><a href="concept-b-organic-wellness.html">B · Organic Wellness</a></h2><p>Warm, tactile, nature-inspired.</p><div class="mini" id="mini-B"></div><div class="mini dark" id="mini-B-d"></div></div><div class="ccard"><h2><a href="concept-c-signature-modern.html">C · Signature Modern</a><span class="badge">Recommended</span></h2><p>Remi colour blocking with precise data graphics.</p><div class="mini" id="mini-C"></div><div class="mini dark" id="mini-C-d"></div></div></div>
+<h2 style="margin-top:40px">Today on the Samsung (accepted Phase 2 baseline)</h2>
+<p class="lede">The current widgets work, but they read as generic cards: an oversized empty glass, a heavy lemon button that clips the Undo control, and flat list rows.</p>
+<div class="before"><img src="../../phase2/closure/dualHome.png" alt="Current Hydration widget"><img src="../../phase2/closure/qaDarkShop.png" alt="Current Shopping widget"></div>
+<h2 style="margin-top:40px">How they differ</h2>
+<table class="cmp"><tr><th></th><th>A · Quiet Luxury</th><th>B · Organic Wellness</th><th>C · Signature Modern</th></tr>
+<tr><td>Personality</td><td>Ivory family, hairlines, editorial caps</td><td>Pastel pebbles, liquid, botanical line</td><td>One Remi colour block per widget</td></tr>
+<tr><td>Hydration hero</td><td>Slim capsule gauge</td><td>Whole card fills with water</td><td>Aqua ring (medium), quick-add segments (compact)</td></tr>
+<tr><td>Nutrition</td><td>Thin linear bars</td><td>Ring chips with glyphs</td><td>Concentric rings + legend</td></tr>
+<tr><td>Shopping rows at 248 × 182</td><td>4 + overflow</td><td>3 + overflow</td><td>4 + overflow, with quantities</td></tr>
+<tr><td>Glanceability on busy wallpaper</td><td>Medium</td><td>Medium–high</td><td>High</td></tr>
+<tr><td>Dark-mode contrast</td><td>Good, subdued</td><td>Good</td><td>Strongest</td></tr>
+<tr><td>Arabic</td><td>Caps and tracking dropped; very clean</td><td>Tile labels get tight</td><td>Clean; colour columns mirror naturally</td></tr>
+<tr><td>Native cost</td><td>Lowest (bars, shapes)</td><td>Highest (full-card wave layer)</td><td>Low (2 small ring bitmaps, shapes)</td></tr>
+</table>
+<h2 style="margin-top:40px">Recommendation: C · Signature Modern, with A's typographic restraint</h2>
+<p class="lede">C is the only direction that looks clearly like Remi at a glance, from the cobalt water card, the lemon action and the Night editorial meal. It keeps the most useful content at the real 248 dp width and has the best dark-mode contrast, and it maps one-to-one onto the existing Ink.kt bitmap approach, so the native risk stays low. To keep it from looking loud, it would borrow A's discipline: medium weights only, hairline separators, and no decoration that does not carry data. The lemon is kept for the primary action alone.</p>
+</div><script src="concepts.js"></script><script>
+for(const k of ['A','B','C']){
+ document.getElementById('mini-'+k).innerHTML=['water','shop','nut'].map(x=>RemiConcepts.one(k,x,'c','en','light')).join('');
+ document.getElementById('mini-'+k+'-d').innerHTML=['meals','kitchen'].map(x=>RemiConcepts.one(k,x,'m','en','dark')).join('');
+}
+</script></body></html>

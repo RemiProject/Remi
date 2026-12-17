@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, EmptyState, Screen } from '@/components/ui/core';
-import { StudioHeader } from '@/components/add-studio/add-studio-ui';
+import { AppHeader } from '@/components/ui/signature';
 import { useAuth } from '@/providers/auth-provider';
 import { useLanguage } from '@/providers/language-provider';
 import { useRemyTheme } from '@/theme/provider';
@@ -13,8 +13,8 @@ export function IntakeShell({ title, children }: PropsWithChildren<{ title: stri
   const { language } = useLanguage();
   const { colors } = useRemyTheme();
   const ar = language === 'ar';
-  return <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: colors.background }}><Screen rtl={ar} contentGap={16}>
-    <StudioHeader title={title} rtl={ar} action="back" actionLabel={ar ? 'رجوع' : 'Back'} onAction={() => router.canGoBack() ? router.back() : router.replace('/more')} />
+  return <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: colors.canvas }}><Screen rtl={ar} contentGap={16}>
+    <AppHeader title={title} onBack={() => router.canGoBack() ? router.back() : router.replace('/more')} />
     {!ready || busy ? <AppText>{ar ? 'جارٍ التحميل…' : 'Loading…'}</AppText> : !user ? <EmptyState title={ar ? 'سجّل الدخول إلى مطبخك' : 'Sign in to your kitchen'} description={ar ? 'تُحفظ هذه المعلومات مع حساب أسرتك.' : 'This information is saved with your household account.'} action={ar ? 'تسجيل الدخول' : 'Sign in'} onPress={() => router.push('/login')} /> : children}
   </Screen></SafeAreaView>;
 }

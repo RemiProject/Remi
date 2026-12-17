@@ -219,6 +219,9 @@ export async function openWidget(r:string,w:number,i:number){
   if(!ctx || s.owner!==ctx.owner || s.home!==ctx.home || !valid(ctx.revision)) return;
   const day=localDay(ctx.zone,new Date());
   if(day!==s.day) return;
+  // The dashboard has no row identity to resolve. After the live membership
+  // and binding checks it can load its own data, independently of the other cards.
+  if(kind==='Nutrition' && i===-1) return s.options.nutrition?'/nutrition' as const:undefined;
   const fresh=await getAuth().authenticatedGraphql<Data>(query,{home:ctx.home,day,nutrition:s.options.nutrition},ctx.home);
   if(!valid(ctx.revision)) return;
   const row=s.cards[kind].rows[i];

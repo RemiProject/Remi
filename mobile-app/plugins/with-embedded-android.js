@@ -35,6 +35,17 @@ module.exports = function withEmbeddedAndroid(config) {
             }
           })`);
     }
+    // Android can restore an old singleTask activity, then deliver the widget
+    // intent before React has subscribed. Linking reads the activity's intent.
+    file.contents = insert(file.contents, 'class MainActivity : ReactActivity() {', `
+  override fun onNewIntent(intent: android.content.Intent) {
+    if (intent.action == android.content.Intent.ACTION_VIEW &&
+        intent.data?.scheme == "remi-v4" && intent.data?.host == "widget-open") {
+      setIntent(intent)
+    }
+    super.onNewIntent(intent)
+  }
+`, 'override fun onNewIntent(intent: android.content.Intent)');
     const source = path.join(__dirname, 'ReactActivityOwner.java');
     const output = path.join(path.dirname(file.path), 'ReactActivityOwner.java');
     const namespace = file.contents.match(/^package ([a-zA-Z0-9_.]+)/m)?.[1];

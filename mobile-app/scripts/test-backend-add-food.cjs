@@ -242,6 +242,19 @@ function uiHarness({ language = 'en', signedIn = true, ...options } = {}) {
   let cursor = 0, authReady = true, user = signedIn ? { id: 'user' } : null;
   const refresh = deferred();
   const exported = {}, jsx = require('react/jsx-runtime');
+  // Render the real controls, including the disabled native button and the storage radios.
+  const signature = {};
+  const primitives = ts.transpileModule(fs.readFileSync('src/components/ui/signature.tsx','utf8'), {
+    compilerOptions: {module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX},
+  }).outputText;
+  const ui = {
+    'react-native':{View:'View',Pressable:'Pressable',useWindowDimensions:()=>({width:360,fontScale:1.3})}, 'expo-image':{Image:'Image'},
+    '@/data/ingredient-images':{ingredientImage:()=>null}, '@/components/ui/core':{AppText:'AppText'},
+    '@/theme/tokens':{layout:{minTouchTarget:48},signatureType:new Proxy({},{get:()=>({})})},
+    '@/theme/provider':{useRemyTheme:()=>({colors:{}})}, '@/components/ui/icon':{Icon:'Icon'},
+    '@/providers/language-provider':{useLanguage:()=>({language})},
+  };
+  new Function('require','exports',primitives)(id=>ui[id]??require(id),signature);
   const names = ['ActionRow', 'AppText', 'Button', 'Card', 'Chip', 'EmptyState', 'PageHeader', 'Screen', 'SearchField'];
   const code = ts.transpileModule(fs.readFileSync('src/screens/backend-add-food-screen.tsx', 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
@@ -249,10 +262,12 @@ function uiHarness({ language = 'en', signedIn = true, ...options } = {}) {
   new Function('require', 'exports', code)(id => {
     if (id === 'react') return {
       useEffect: effect => effects.push(effect), useSyncExternalStore: (_subscribe, snapshot) => snapshot(),
-      useState: initial => { const index = cursor++; if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial; return [slots[index], value => { slots[index] = value; }]; },
+      useState: initial => { const index = cursor++; if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial; return [slots[index], value => { slots[index] = typeof value === "function" ? value(slots[index]) : value; }]; },
       useRef: initial => { const index = cursor++; return slots[index] ??= { current: initial }; },
     };
     if (id === 'react/jsx-runtime') return jsx;
+    if (id === '@/components/ui/signature') return signature;
+    if (id === '@/components/ui/icon') return ui[id];
     if (id === 'expo-router') return { useLocalSearchParams: () => ({}), router: { replace: path => events.push(path), push: path => events.push(path) } };
     if (id === 'react-native') return { View: 'View', Pressable: 'Pressable', TextInput: 'TextInput' };
     if (id === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView' };
@@ -276,9 +291,9 @@ function uiHarness({ language = 'en', signedIn = true, ...options } = {}) {
     return require(id);
   }, exported);
   const expand = node => Array.isArray(node) ? node.map(expand) : !node || typeof node !== 'object' ? node
-    : typeof node.type === 'function' ? expand(node.type(node.props)) : { ...node, props: { ...node.props, children: expand(node.props.children), action: expand(node.props.action) } };
+    : typeof node.type === 'function' ? expand(node.type(node.props)) : { ...node, props: { ...node.props, children: expand(node.props.children), footer:expand(node.props.footer), action: expand(node.props.action) } };
   const nodes = (node, type) => Array.isArray(node) ? node.flatMap(n => nodes(n, type)) : !node || typeof node !== 'object' ? []
-    : [...(node.type === type ? [node] : []), ...nodes(node.props.children, type), ...nodes(node.props.action, type)];
+    : [...(node.type === type ? [node] : []), ...nodes(node.props.children, type), ...nodes(node.props.footer,type), ...nodes(node.props.action, type)];
   return { ...h, events, refresh, nodes, effects, render: () => { cursor = 0; return expand(exported.default()); }, signedOut: () => { user = null; }, loading: () => { authReady = false; } };
 }
 
@@ -286,10 +301,10 @@ test('English/Arabic form exposes supported units and storage, and guards signed
   for (const language of ['en', 'ar']) {
     const h = uiHarness({ language }), f = foodEntryMessages[language];
     const tree = h.render();
-    h.nodes(tree, 'Button').find(node => node.props.label === f.chooseUnit).props.onPress();
-    const choices = h.nodes(h.render(), 'Chip');
+    h.nodes(tree, 'Pressable').find(node => node.props.accessibilityLabel === f.unit+': '+f.chooseUnit).props.onPress();
+    const choices = h.nodes(h.render(), 'Pressable').filter(n=>n.props.accessibilityState?.selected!==undefined);
     const { homeUnitLabels } = require('../src/i18n/home.ts');
-    assert.deepEqual(choices.map(node => node.props.label), require('../src/domain/inventory.ts').unitOptions.filter(unit => unit.id !== 'packs').map(unit => homeUnitLabels[language][unit.id]));
+    assert.deepEqual(choices.map(node => h.nodes(node,'AppText')[0].props.children), require('../src/domain/inventory.ts').unitOptions.filter(unit => unit.id !== 'packs').map(unit => homeUnitLabels[language][unit.id]));
     assert.equal(h.nodes(tree, 'Pressable').filter(node => node.props.accessibilityRole === 'radio').length, 4);
     assert.equal(h.nodes(tree, 'FormField').length, 0);
     const quantity = h.nodes(tree, 'TextInput').find(node => node.props.accessibilityLabel === f.quantity);
@@ -308,7 +323,7 @@ test('purchase and expiration hints belong to their respective expanded controls
   for (const language of ['en', 'ar']) {
     const h = uiHarness({ language }), f = foodEntryMessages[language], t = backendAddFoodMessages[language];
     for (const [label, hint] of [[f.purchase, t.purchaseHint], [f.expiration, t.datesHint]]) {
-      h.nodes(h.render(), 'Button').find(node => node.props.label === label).props.onPress();
+      h.nodes(h.render(), 'Pressable').find(node => h.nodes(node,'AppText').some(t=>t.props.children===label)).props.onPress();
       assert.deepEqual(h.nodes(h.render(), 'FormField').map(node => [node.props.label, node.props.hint]), [[label, hint]]);
     }
   }
@@ -317,11 +332,11 @@ test('purchase and expiration hints belong to their respective expanded controls
 test('Save refreshes the kitchen before navigating with Added, and stays disabled until refresh finishes', async () => {
   const h = uiHarness(); fill(h.store);
   let tree = h.render();
-  h.nodes(tree, 'Pressable').find(n => n.props.children?.props?.children === foodEntryMessages.en.save).props.onPress();
+  h.nodes(tree, 'Pressable').find(n => n.props.accessibilityLabel === 'Add to Kitchen').props.onPress();
   await tick();
   assert.deepEqual(h.events, ['refresh']);
   tree = h.render();
-  assert.equal(h.nodes(tree, 'Pressable').find(n => n.props.children?.props?.children === foodEntryMessages.en.saving).props.disabled, true);
+  assert.equal(h.nodes(tree, 'Pressable').find(n => n.props.accessibilityLabel === foodEntryMessages.en.saving).props.disabled, true);
   assert(h.nodes(tree, 'TextInput').every(n => n.props.editable === false));
   h.refresh.resolve(); await tick();
   assert.deepEqual(h.events, ['refresh', 'refreshed', 'added', '/kitchen']);
@@ -346,8 +361,10 @@ test('UI search/select/clear/no-match keeps all other fields in English and Arab
     h.store.change('quantity', '١,٢٥'); h.store.change('expiryDay', '2026-07-01');
     const search = () => h.nodes(h.render(), 'SearchField').find(node => node.props.placeholder === t.search);
     search().props.onChangeText('tomato'); await h.store.search();
-    h.nodes(h.render(), 'ActionRow')[0].props.onPress();
+    h.nodes(h.render(),'Pressable').find(n=>h.nodes(n,'AppText').some(t=>t.props.children===catalogChoiceName(food,language))).props.onPress();
     assert(h.nodes(h.render(), 'AppText').some(n => n.props.children === catalogChoiceName(food, language)));
+    h.nodes(h.render(),'Pressable').find(n=>n.props.accessibilityLabel===(language==='ar'?'تغيير':'Change')).props.onPress();
+    assert.equal(h.store.getSnapshot().draft.food,null);
     search().props.onChangeText('missing'); await h.store.search();
     assert(h.nodes(h.render(), 'AppText').some(n => n.props.children === t.noMatch));
     assert.equal(h.store.getSnapshot().draft.food, null);
@@ -360,7 +377,7 @@ test('UI search/select/clear/no-match keeps all other fields in English and Arab
 test('UI backend/network failure retains form, shows translated error and does not refresh or navigate', async () => {
   for (const language of ['en', 'ar']) {
     const h = uiHarness({ language, add: async () => { throw new Error('Network timeout'); } }); fill(h.store);
-    h.nodes(h.render(), 'Pressable').find(n => n.props.children?.props?.children === foodEntryMessages[language].save).props.onPress();
+    h.nodes(h.render(), 'Pressable').find(n => n.props.accessibilityLabel === (language==='ar'?'أضف إلى المطبخ':'Add to Kitchen')).props.onPress();
     await tick();
     assert(h.nodes(h.render(), 'AppText').some(n => n.props.accessibilityRole === 'alert' && n.props.children === backendAddFoodMessages[language].saveError));
     assert.equal(h.store.getSnapshot().draft.food.id, food.id);

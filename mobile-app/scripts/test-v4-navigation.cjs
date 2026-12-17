@@ -12,7 +12,7 @@ function load(file, mocks) {
 test('the approved four-tab structure keeps meal planning in More', () => {
   for (const language of ['en','ar']) {
     const Screen = load('src/app/(tabs)/_layout.tsx', {
-      react:{useState:initial=>[initial,()=>{}],useEffect:()=>{}},
+      '@/services/feedback':{feedback:{select(){}}},react:{useState:initial=>[initial,()=>{}],useEffect:()=>{}},
       'react-native':{View:'View',Pressable:'Pressable',Platform:{OS:'ios'},Keyboard:{addListener:()=>({remove(){}})},useWindowDimensions:()=>({width:402,height:874})},
       'expo-router':{Redirect:'Redirect',router:{push(){}},usePathname:()=>'/plan'},
       'expo-router/ui':Object.fromEntries(['Tabs','TabList','TabTrigger','TabSlot'].map(v=>[v,v])),
@@ -32,13 +32,14 @@ test('the approved four-tab structure keeps meal planning in More', () => {
     const links=nodes(Screen()).filter(n=>n.type==='TabTrigger');
     assert.deepEqual(links.map(n=>n.props.href),['/','/kitchen','/nutrition','/more']);
     assert.equal(links.some(n=>n.props.href==='/plan'), false);
-    return;
-    assert.equal(links.find(n=>n.props.href==='/plan').props.children.props.children,language==='ar'?'الخطة':'Plan');
+    assert.deepEqual(links.map(n=>n.props.children.props.children),language==='ar'?['الرئيسية','المطبخ','التغذية','المزيد']:['Home','Kitchen','Nutrition','More']);
   }
 });
 test('add flow separates bought food from shared shopping and local drafts', () => {
   let destination='kitchen'; const navigated=[];
   const Screen=load('src/screens/quick-add-screen.tsx', {
+    '@/components/ui/signature':Object.fromEntries('AppHeader FoodThumb MethodRow ScopeChip SegmentedControl SigButton SigText SurfaceCard IconTile'.split(' ').map(k=>[k,k])),
+    '@/screens/connected-ui':{useKitchenData:()=>({data:[{status:'ACTIVE',name:'Pantry',items:[{id:'1',foodName:'Oats',status:'NEEDED',quantity:'2',unit:'PIECE'},{id:'2',foodName:'Milk',status:'PURCHASED'}]}]})},'@/services/kitchen-api':{},'@/providers/auth-provider':{useAuth:()=>({user:{id:'test'}})},'@/i18n/catalog-labels':{catalogLabel:n=>n,localizedUnit:()=> 'pcs'},'@/i18n/catalog-food-names':{foodName:n=>n},
     react:{useState:()=>[destination,v=>destination=v]},
     'react-native-safe-area-context':{SafeAreaView:'SafeAreaView'},
     'expo-router':{router:{push:v=>navigated.push(v),replace:v=>navigated.push(v),back:()=>{},canGoBack:()=>false}},
@@ -51,18 +52,33 @@ test('add flow separates bought food from shared shopping and local drafts', () 
     '@/theme/provider':{useRemyTheme:()=>({colors:{}})},
   });
   let tree=nodes(Screen());
-  const card = tree.find(n=>n.props.action?.title[0]==='Type an ingredient');
-  assert(card);
-  card.props.action.onPress();
-  assert.equal(navigated.shift(), '/add-ingredient');
-  assert(!tree.some(n=>n.props.action?.title[0]==='Add a needed item'));
-  tree.find(n=>n.props.accessibilityRole==='tab' && nodes(n).some(child=>child.props.children==='Shopping')).props.onPress();
-  tree=nodes(Screen());
-  assert(!tree.some(n=>n.props.action?.art==='receipt'));
-  const action = label => tree.find(n=>n.props.accessibilityRole==='button' && nodes(n).some(child=>child.props.children===label));
-  const shared=action('Add a needed item');
-  shared.props.onPress();assert.equal(navigated[0].params.feature,'shopping');assert.equal(navigated[0].params.add,'1');
-  action('Write a quick list').props.onPress();
-  assert.equal(navigated[1], '/quick-shopping');
-  assert(nodes(action('Write a quick list')).some(n=>typeof n.props.children==='string' && /private device-only/.test(n.props.children)));
+  const search=tree.find(n=>n.props.accessibilityLabel==='Search ingredients');
+  assert(tree.some(n=>n.props.children==='Type an ingredient'));
+  search.props.onPress();
+  assert.deepEqual(navigated.shift(),{pathname:'/add-ingredient',params:{focus:'1'}});
+  assert(!tree.some(n=>n.props.title==='Add a needed item'));
+  const switchTab=label=>{
+    const tabs=tree.find(n=>n.type==='SegmentedControl');
+    tabs.props.onChange(tabs.props.options.find(o=>o.label===label).key);
+    tree=nodes(Screen());
+  };
+  const row=label=>tree.find(n=>n.props.title===label);
+  row('Read a receipt').props.onPress();
+  row('Scan a barcode').props.onPress();
+  row('Say or type a purchase').props.onPress();
+  assert.deepEqual(navigated.splice(0),['/receipt','/scan',{pathname:'/receipt',params:{mode:'purchase'}}]);
+  switchTab('Shopping');
+  const section=tree.find(n=>n.type?.name==='ShoppingChoices');
+  tree.push(...nodes(section.type(section.props)));
+  assert(!row('Read a receipt'));
+  assert(tree.some(n=>n.props.children==='Oats'));
+  assert(tree.some(n=>Array.isArray(n.props.children)&&n.props.children.join('')==='2 pcs'));
+  assert(!tree.some(n=>n.props.children==='Milk'));
+  row('Add a needed item').props.onPress();
+  row('Write a quick list').props.onPress();
+  assert.deepEqual(navigated.splice(0),[{pathname:'/feature',params:{feature:'shopping',add:'1'}},'/quick-shopping']);
+  assert(nodes(row('Write a quick list')).some(n=>n.props.label==='Private · This phone only'));
+  switchTab('Recipe');
+  tree.find(n=>n.props.label==='Paste a recipe link').props.onPress();
+  assert.equal(navigated.shift(),'/import-recipe');
 });

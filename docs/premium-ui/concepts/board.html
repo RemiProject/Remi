@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>REMI SIGNATURE app board export</title><link rel="stylesheet" href="ui.css"><style>body{background:#E9E7E0}.wrap{padding:24px 28px}.row{display:flex;gap:30px;align-items:flex-start}.lbl{font-size:13px;font-weight:600;color:#3E445C;margin:0 0 12px 4px}</style></head><body><div class="wrap" id="b"></div>
+<script src="existing-icons.js"></script><script src="ui.js"></script><script>
+// board.html?s=<screen> renders EN light, EN dark, AR light, AR dark. ?nav=1 compares the three bar concepts. ?icons=light|dark.
+const q=new URLSearchParams(location.search),U=window.RemiUI,b=document.getElementById('b');
+const names={en:{light:'English · Light',dark:'English · Dark'},ar:{light:'Arabic · Light',dark:'Arabic · Dark'}};
+if(q.get('nav')){const m=q.get('nav')==='dark'?'dark':'light';b.innerHTML='<div class="row">'+['A','B','C'].map(c=>`<div><div class="lbl">${{A:'A · Floating glass (refined current)',B:'B · Minimal integrated pill',C:'C · Signature sculptural Add (recommended)'}[c]}</div>${U.home('en',m,c)}</div>`).join('')+'</div>';}
+else if(q.get('icons')){b.innerHTML=U.iconBoard(q.get('icons'));}
+else{const s=q.get('s')||'addKitchen';b.innerHTML='<div class="row">'+U.MODES.map(([l,t])=>`<div><div class="lbl">${names[l][t]}</div>${U.SCREENS[s](l,t)}</div>`).join('')+'</div>';}
+</script></body></html>

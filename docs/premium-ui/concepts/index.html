@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>REMI SIGNATURE · App UI proposal</title><link rel="stylesheet" href="ui.css"></head><body><div class="page">
+<div class="kicker">REMI SIGNATURE · Everyday Intelligence · Part A for owner approval</div>
+<h1>Premium app UI, navigation and interaction proposal</h1>
+<p class="lede">One design language for the Remi app and its widgets. Phones are drawn at 360 × 760 dp, close to the Samsung S948B's portrait width, using the fonts the app already ships (DM Sans, IBM Plex Sans Arabic). Every screen appears in English and Arabic, light and dark. Each control maps to a route, store or service that exists today; nothing here invents a capability. The current-state audit is in <a href="../UI_AUDIT.md">UI_AUDIT.md</a> and the tokens and components are in <a href="../DESIGN_SYSTEM.md">DESIGN_SYSTEM.md</a>.</p>
+<nav class="nav"><a href="#nav">Navigation</a><a href="#icons">Icons</a><a href="#add">Add to Remi</a><a href="#ingredient">Add ingredient</a><a href="#shopping">Shopping</a><a href="#capture">Receipt · Voice · Barcode</a><a href="#widgets">Widgets</a><a href="#effort">Effort</a></nav>
+
+<h2 id="nav">1 · Bottom navigation: three concepts</h2>
+<p class="note">All three keep Home, Kitchen, the central Add, Nutrition and More, along with today's routes, history, deep links and the Add Studio. <b>A</b> refines the current floating glass capsule. <b>B</b> is a minimal integrated bar with a Material-style selected pill. <b>C</b> is the Signature bar: integrated and opaque, so it never covers content and needs no blur on Android, with a sculptural lemon Add, the same lemon the widgets use for their one primary action. <b>Recommended: C.</b> It is the most recognisable, ties the app to the widgets, and its selected state (a cobalt tint behind a heavier stroke) reads at a glance without another yellow rectangle.</p>
+<div class="strip" id="navs"></div>
+<div class="strip" id="navC"></div>
+
+<h2 id="icons">2 · Icon system: current vs proposed</h2>
+<p class="note">Remi already draws one original outline family in <code>components/ui/icon.tsx</code> (73 glyphs). The proposal keeps that architecture and API: the same 24-unit grid, react-native-svg rendering, no font to load and no new dependency. Each glyph is redrawn with a rounded 1.75 stroke and consistent optical sizing. Missing metaphors are added (water, counter, retry, freezer, keyboard, privacy shield, gallery, clipboard, sun/moon/auto). The multi-colour Add Studio and storage scenes give way to functional icons in tinted tiles. Directional icons (back, chevron, retry) mirror in Arabic.</p>
+<div id="iconLight" style="margin-top:14px"></div>
+<table class="t"><tr><th>Family</th><th>Licence</th><th>Expo / RN</th><th>Bundle</th><th>Verdict</th></tr>
+<tr><td><b>Remi Signature (original, recommended)</b></td><td>Owned</td><td>Already rendered by react-native-svg on Android, iOS and web</td><td>Only the glyphs used (~6 KB of paths)</td><td>Keeps one identity with the widgets; no dependency or licence risk</td></tr>
+<tr><td>Lucide</td><td>ISC</td><td>lucide-react-native (needs react-native-svg)</td><td>Tree-shakeable; new dependency</td><td>Closest visual match; would add a package and a second visual voice next to the widget glyphs</td></tr>
+<tr><td>Phosphor</td><td>MIT</td><td>phosphor-react-native</td><td>Large package; six weights</td><td>Attractive duotone, but heavier geometry and a large dependency</td></tr>
+<tr><td>Material Symbols Rounded</td><td>Apache 2.0</td><td>Variable icon font</td><td>Font file of several hundred KB</td><td>Ligature fallbacks are the exact failure the current code avoids; reads as generic Android</td></tr></table>
+
+<h2 id="add">3 · Add to Remi (Add Food Studio)</h2>
+<p class="note">A compact modal header and one segmented control replace the 28 px title, subtitle, 22 px heading and paragraph that came before the first action. <b>Kitchen</b> features the most common task with a search field you can tap straight away, followed by the other three methods as full-width rows, so no description is cut to two 12 px lines. <b>Shopping</b> labels each destination with a scope chip ("Household · Weekly shop" or "Private · This phone only") and previews the real household list. <b>Recipe</b> puts the link field first and explains review-before-save in three short steps. "Already ate something?" stays, as a quiet outlined row.</p>
+<div class="strip" id="addKitchen"></div><div class="strip" id="addShopping"></div><div class="strip" id="addRecipe"></div>
+
+<h2 id="ingredient">4 · Add ingredient</h2>
+<p class="note">Selected ingredient, then amount and unit on one row, then where it's kept, then optional dates, then a sticky <b>Add to Kitchen</b>. The intro card and art are removed. The four storage tiles shrink from two rows of 76 dp to one row with icons, and the selection is unmistakable (cobalt outline, tint and check). Dates move into an optional group, and the copy states that Remi never fills a real expiry date from an estimate. Unit selection becomes a picker, not a button that opens a wall of chips.</p>
+<div class="strip" id="addIngredient"></div>
+
+<h2 id="shopping">5 · Shopping list and Add item sheet</h2>
+<p class="note">The green summary banner becomes a compact card holding the list name, remaining and bought counts, real progress, and the two secondary actions (From meal plan, Quick list). <b>Add item</b> is the single primary action, sticky at thumb height. Filters become chips with counts, and the selected chip is cobalt, not yellow. Rows show the check control, photo, name, quantity and an overflow menu, which leaves room for about seven items on screen. The sheet keeps the household list chip, search, results, quantity and unit, and its primary action stays above the keyboard, labelled with what will happen ("Add 2 kg tomatoes").</p>
+<div class="strip" id="shopping"></div><div class="strip" id="addItemSheet"></div>
+
+<h2 id="capture">6 · Capture family: receipt, voice, barcode</h2>
+<p class="note">One family: a dark capture surface with lemon frame corners, the primary camera action, a secondary alternative, short guidance, a manual path, and a privacy line. <b>Voice</b> shows a real recording state and a live transcript (the speech service already streams interim text). There is <b>no waveform</b>, because the service exposes no audio level, and a fake one would be dishonest. "Read this text" becomes <b>Review purchases</b>. The barcode scanner keeps its EAN/UPC camera, manual number entry and the say-or-type fallback. No torch control is shown, because the app has none today.</p>
+<div class="strip" id="receipt"></div><div class="strip" id="voice"></div><div class="strip" id="voiceListening"></div><div class="strip" id="barcode"></div>
+
+<h2 id="widgets">7 · Widgets settings and gallery</h2>
+<p class="note">Privacy uses real switches with plain explanations. Turning data off still clears widgets and cancels pending retries immediately. Appearance becomes a segmented control. Preferences group water per tap, the selected list and a quiet refresh status. The five "+ Name" buttons become a gallery whose previews match the approved Signature Modern widgets. The page says "Added" only when Android confirms. Widget code belongs to the widget workstream; only the previews are coordinated here.</p>
+<div class="strip" id="widgetsTop"></div><div class="strip" id="widgetGallery"></div>
+
+<h2 id="effort">8 · Reduced effort (counted from today's code, to be measured on device in Part B)</h2>
+<table class="t"><tr><th>Task</th><th>Today</th><th>Proposed</th><th>What changes</th></tr>
+<tr><td>Add an ingredient</td><td>Add → Type an ingredient → tap search → pick → amount → Unit button → unit chip → storage → scroll → Save (8 taps, 1 scroll)</td><td>Add → search field (keyboard opens) → pick → amount → unit picker → storage (often pre-suggested) → Add to Kitchen (6–7 taps, no scroll)</td><td>Search starts focused; Save is sticky; the intro card is gone</td></tr>
+<tr><td>Add a shopping item</td><td>Add item → search → pick → quantity → unit → Add (5 taps; the sheet already avoids the keyboard)</td><td>Add item → search (focused) → pick → quantity → unit → Add (4–5)</td><td>Search starts focused; photo results; the list is always visible; the button names the result</td></tr>
+<tr><td>Start a receipt scan</td><td>Add → Read a receipt → (160 dp art, headings) → Take photo (3 taps)</td><td>Add → Read a receipt → Take photo (3 taps, above the fold)</td><td>Same taps; the primary action is visible at once</td></tr>
+<tr><td>Spoken or typed purchases</td><td>Add → Say or type → mic → speak → "Read this text"</td><td>Add → Say or type → mic → speak → Review purchases</td><td>Same taps; clearer state and label; a taller editable transcript</td></tr>
+<tr><td>Add a widget</td><td>More → Widgets → scroll past two cards → "+ Water" → confirm</td><td>More → Widgets → gallery card + → confirm</td><td>Previews show what you get; the result is honest</td></tr>
+<tr><td>Change a widget privacy setting</td><td>One wide yellow or outline button per setting</td><td>One switch per setting</td><td>Same taps; on/off state is legible at a glance</td></tr>
+<tr><td>Switch primary destinations</td><td>1 tap</td><td>1 tap</td><td>Bigger icons (26 dp) and labels (12 sp); 48 dp targets kept</td></tr></table>
+</div>
+<script src="existing-icons.js"></script><script src="ui.js"></script><script>
+const U=window.RemiUI,M=U.MODES,lab={en:{light:'English · Light',dark:'English · Dark'},ar:{light:'Arabic · Light',dark:'Arabic · Dark'}};
+const cell=(html,cap)=>`<div class="cell">${html}<div class="cap">${cap}</div></div>`;
+const four=(id,s,title)=>{document.getElementById(id).innerHTML=M.map(([l,t])=>cell(U.SCREENS[s](l,t),`<b>${title}</b> · ${lab[l][t]}`)).join('');};
+document.getElementById('navs').innerHTML=['A','B','C'].map(c=>cell(U.home('en','light',c),'<b>'+{A:'A · Floating glass (refined current)',B:'B · Minimal integrated pill',C:'C · Signature sculptural Add (recommended)'}[c]+'</b>')).join('');
+document.getElementById('navC').innerHTML=M.slice(1).map(([l,t])=>cell(U.home(l,t,'C'),'<b>C</b> · '+lab[l][t])).join('');
+document.getElementById('iconLight').innerHTML=U.iconBoard('light');
+four('addKitchen','addKitchen','Add to Remi · Kitchen');four('addShopping','addShopping','Add to Remi · Shopping');four('addRecipe','addRecipe','Add to Remi · Recipe');
+four('addIngredient','addIngredient','Add ingredient');four('shopping','shopping','Shopping list');four('addItemSheet','addItemSheet','Add item sheet');
+four('receipt','receipt','Scan a receipt');four('voice','voice','Add purchases · ready');four('voiceListening','voiceListening','Add purchases · listening');four('barcode','barcode','Scan a barcode');
+four('widgetsTop','widgets','Widgets · settings');four('widgetGallery','widgetGallery','Widgets · gallery');
+</script></body></html>

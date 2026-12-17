@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
-import { AppText, Button, Card, Chip, uiStyles } from '@/components/ui/core';
+import { AppText, Button, uiStyles } from '@/components/ui/core';
 import { FormField } from '@/components/ui/form-field';
 import type { ReceiptFoodOption } from '@/domain/receipt-review';
 import { useBackendKitchen } from '@/providers/backend-kitchen-provider';
@@ -14,10 +14,10 @@ import { operationKey } from '@/services/kitchen-api';
 import { matchReceiptItems, receiveReceipt } from '@/services/receipt-api';
 import { useRemyTheme } from '@/theme/provider';
 import { barcodeAmountValid, barcodeReviewBlocker, barcodeReviewMessages } from '@/domain/barcode-review';
-import { radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 import { IntakeShell, intakeError } from './intake-shell';
-import { StudioPanel } from '@/components/add-studio/add-studio-ui';
-import { AddStudioArt } from '@/components/add-studio/add-studio-art';
+import { Icon } from '@/components/ui/icon';
+import { FilterChip, IconTile, MethodRow, SigButton, SigText, SurfaceCard, StatusMessage } from '@/components/ui/signature';
 
 type Phase = { name: 'scanning' } | { name: 'looking'; code: string } | { name: 'found'; product: BarcodeProduct } | { name: 'missing'; code: string } | { name: 'done'; text: string };
 
@@ -69,10 +69,10 @@ function ScanBody() {
   };
   const valid = barcodeAmountValid(amount);
 
-  if (phase.name === 'done') return <StudioPanel tone="mint">
+  if (phase.name === 'done') return <SurfaceCard style={{gap:12}}><IconTile tone="fresh" icon="check" />
     <AppText variant="heading" accessibilityLiveRegion="polite">{phase.text}</AppText>
     <View style={uiStyles.wrap}><Button label={c('Scan another', 'مسح منتج آخر')} onPress={again} /><Button label={c('Done', 'تم')} variant="secondary" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} /></View>
-  </StudioPanel>;
+  </SurfaceCard>;
 
   if (phase.name === 'found') {
     const { product } = phase; const label = product.label;
@@ -104,9 +104,9 @@ function ScanBody() {
     const blocker = barcodeReviewBlocker({ foodChosen: !!food, amount });
     // Identity, then the match, amount and actions, then the long label: the confirm button is never pushed below the fold by nutrition rows.
     return <>
-      <Card style={{ gap: spacing.sm }}>
+      <SurfaceCard style={{ gap: spacing.sm }}>
         <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ borderRadius: 16, backgroundColor: '#FFF3C7' }}><AddStudioArt kind="barcode" size={72} /></View>
+          <IconTile icon="barcode" tone="lemon" />
           <View style={{ flex: 1, gap: 4 }}>
             <AppText variant="heading">{ar && product.nameAr ? product.nameAr : product.name}</AppText>
             <AppText variant="caption" muted>{product.source === 'REMI' ? c('Remi catalogue', 'كتالوج ريمي') : 'Open Food Facts'}</AppText>
@@ -114,10 +114,10 @@ function ScanBody() {
         </View>
         <AppText variant="caption" muted>{[product.brand, product.packageSize && product.packageUnit ? `${Number(product.packageSize)} ${unitWord(product.packageUnit)}` : null, product.barcode].filter(Boolean).join(' · ')}</AppText>
         {!food && <AppText variant="label" accessibilityLiveRegion="polite">{review.packageFound}</AppText>}
-      </Card>
-      <Card style={{ gap: spacing.sm }}>
+      </SurfaceCard>
+      <SurfaceCard style={{ gap: spacing.sm }}>
         <AppText variant="label">{c('In Remi this is', 'في ريمي هذا')}</AppText>
-        {options.length ? <View style={uiStyles.wrap}>{options.slice(0, 4).map(o => <Chip key={o.foodId} label={foodLabel(o)} selected={food?.foodId === o.foodId} onPress={() => setFood(o)} />)}</View>
+        {options.length ? <View style={uiStyles.wrap}>{options.slice(0, 4).map(o => <FilterChip key={o.foodId} disabled={busy} label={foodLabel(o)} selected={food?.foodId === o.foodId} onPress={() => setFood(o)} />)}</View>
           : <AppText muted>{c('Remi could not tell which food this is. Name it below.', 'لم يتعرّف ريمي على نوع هذا الطعام. اكتب اسمه بالأسفل.')}</AppText>}
         <View style={[uiStyles.row, { alignItems: 'flex-end' }]}><View style={{ flex: 1 }}><FormField label={c('Or name the food (e.g. "orange juice")', 'أو اكتب اسم الطعام (مثل «عصير برتقال»)')} value={searchText} onChangeText={setSearchText} /></View>
           <Button label={c('Find', 'بحث')} variant="secondary" disabled={!searchText.trim() || busy} onPress={() => { void search(); }} /></View>
@@ -136,8 +136,8 @@ function ScanBody() {
             onPress={() => { if (forLog) { setAmount(product.packageSize ?? '1'); router.setParams({ for: 'kitchen' }); } else { setAmount(String(label?.servingG ?? 100)); router.setParams({ for: 'log' }); } }} />
         </View>
         <Button label={c('Scan another', 'مسح منتج آخر')} variant="text" onPress={again} />
-      </Card>
-      <Card style={{ gap: spacing.sm }}>
+      </SurfaceCard>
+      <SurfaceCard style={{ gap: spacing.sm }}>
         {label ? <View accessibilityLabel={c('Nutrition label', 'الملصق الغذائي')} style={{ gap: 0 }}>
           <AppText variant="label" style={{ marginTop: spacing.sm }}>{c('Label', 'الملصق')} · {per}</AppText>
           {rows.filter(([, value]) => value !== null).map(([name, value, suffix], index) => <View key={name} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 36, alignItems: 'center', borderTopWidth: index ? 1 : 0, borderColor: colors.divider }}>
@@ -145,37 +145,53 @@ function ScanBody() {
           </View>)}
           {label.source && <AppText variant="caption" muted>{c(`Label values from ${label.source}.`, `قيم الملصق من ${label.source}.`)}</AppText>}
         </View> : <AppText muted>{c("This product's label isn't on file. Nutrition comes from the food it's matched to.", 'ملصق هذا المنتج غير متوفر. تأتي القيم الغذائية من الطعام المطابق له.')}</AppText>}
-      </Card>
+      </SurfaceCard>
     </>;
   }
 
   const scanning = phase.name === 'scanning';
+  const voice = () => router.replace({ pathname: '/receipt', params: { mode: 'purchase' } });
   return <>
-    <AppText muted>{c('Point the camera at the barcode on a pack. Remi checks its own list of products from Egypt and the region first, then Open Food Facts.', 'وجّه الكاميرا إلى الباركود على العبوة. يبحث ريمي أولًا في منتجات مصر والمنطقة، ثم في Open Food Facts.')}</AppText>
-    {!showTyped && (permission?.granted ? <View style={{ height: 260, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: '#000' }}>
-      <CameraView style={{ flex: 1 }} facing="back" active={scanning} barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
-        onBarcodeScanned={scanning ? ({ data }) => { void lookUp(data); } : undefined} accessibilityLabel={c('Camera viewfinder for barcodes', 'عدسة الكاميرا لمسح الباركود')} />
-      <View pointerEvents="none" style={{ position: 'absolute', left: '12%', right: '12%', top: 72, height: 110, borderWidth: 3, borderColor: '#FFDC55', borderRadius: 16 }} />
-      <View pointerEvents="none" style={{ position: 'absolute', bottom: 18, alignSelf: 'center', backgroundColor: 'rgba(23,35,63,0.72)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 7 }}><AppText style={{ color: '#FFFFFF', fontSize: 12 }}>{c('Align the lines inside the frame', 'حاذِ الخطوط داخل الإطار')}</AppText></View>
-    </View> : <Card style={{ gap: spacing.sm }}>
-      <AppText>{permission && !permission.canAskAgain ? c('Camera access is off. Turn it on for Remi in Settings, or type the barcode below.', 'الوصول للكاميرا متوقف. فعّله لريمي من الإعدادات، أو اكتب الباركود بالأسفل.') : c('Remi needs the camera to read barcodes.', 'يحتاج ريمي إلى الكاميرا لقراءة الباركود.')}</AppText>
-      {(!permission || permission.canAskAgain) && <Button label={c('Allow camera', 'السماح بالكاميرا')} onPress={() => { void requestPermission(); }} />}
-    </Card>)}
-    {phase.name === 'looking' && <AppText accessibilityLiveRegion="polite">{c('Looking up', 'جارٍ البحث عن')} {phase.code}…</AppText>}
-    {phase.name === 'missing' && <Card style={{ gap: spacing.sm }}>
-      <AppText variant="heading">{c('Not found', 'غير موجود')}</AppText>
-      <AppText>{c(`Neither Remi nor Open Food Facts knows ${phase.code} yet. Add the food by typing or saying it instead.`, `لا يعرف ريمي ولا Open Food Facts الرمز ${phase.code} بعد. أضف الطعام بكتابته أو قوله.`)}</AppText>
-      <View style={uiStyles.wrap}><Button label={c('Say or type it', 'قله أو اكتبه')} onPress={() => router.replace({ pathname: '/receipt', params: { mode: 'purchase' } })} /><Button label={c('Scan another', 'مسح منتج آخر')} variant="secondary" onPress={again} /></View>
-    </Card>}
-    {error !== '' && <AppText accessibilityRole="alert">{error}</AppText>}
-    {!showTyped ? <Button label={c('Type the barcode instead', 'اكتب الباركود بدلًا من ذلك')} variant="text" onPress={() => setShowTyped(true)} /> : <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, padding: 12, backgroundColor: '#FFF3C7' }}>
-        <AddStudioArt kind="barcode" size={72} />
-        <AppText variant="heading" style={{ color: '#17233F', flex: 1 }}>{c('Enter package barcode', 'أدخل باركود العبوة')}</AppText>
-      </View>
-      <Button label={c('Use camera', 'استخدم الكاميرا')} variant="text" disabled={phase.name === 'looking'} onPress={() => setShowTyped(false)} />
-      <FormField label={c('Barcode (the numbers under the lines)', 'الباركود (الأرقام أسفل الخطوط)')} value={typed} onChangeText={value => setTyped(value.replace(/\D/g, ''))} keyboardType="number-pad" />
-      <Button label={c('Look up', 'بحث')} variant="secondary" disabled={!isProductBarcode(typed) || phase.name === 'looking'} onPress={() => { void lookUp(typed); }} />
-    </>}
+    {!showTyped && phase.name !== 'missing' && <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: colors.captureSurface }}>
+      {permission?.granted ? <View style={{ aspectRatio: 1.07 }}>
+        <CameraView style={{ flex: 1 }} facing="back" active={scanning} barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
+          onMountError={() => { setShowTyped(true); setError(c('Camera unavailable. Enter the number below.', 'الكاميرا غير متاحة. أدخل الرقم أدناه.')); }}
+          onBarcodeScanned={scanning ? ({ data }) => { void lookUp(data); } : undefined}
+          accessibilityLabel={c('Camera viewfinder for barcodes', 'عدسة الكاميرا لمسح الباركود')} />
+        <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', width: '80%', top: '28%', height: '40%', justifyContent: 'space-between' }}>
+          {[true,false].map(top => <View key={String(top)} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            {[true,false].map(start => <View key={String(start)} style={{ width: 32, height: 32, borderColor: colors.lemon,
+              borderTopWidth: top ? 3 : 0, borderBottomWidth: top ? 0 : 3, borderStartWidth: start ? 3 : 0, borderEndWidth: start ? 0 : 3 }} />)}
+          </View>)}
+        </View>
+        <View pointerEvents="none" style={{ position: 'absolute', bottom: 16, alignSelf: 'center', backgroundColor: colors.scrim, borderRadius: 14, padding: 10 }}>
+          <SigText role="supporting" color="#FFFFFF">{c('Align the lines inside the frame', 'حاذِ الخطوط داخل الإطار')}</SigText>
+        </View>
+      </View> : <View style={{ padding: 24, gap: 18, alignItems: 'center' }}>
+        <Icon name="barcode" size={68} color={colors.lemon} />
+        <SigText role="body" color="#FFFFFF" style={{ textAlign: 'center' }}>{permission && !permission.canAskAgain ? c('Camera access is off. Enable it in Settings or type the barcode.', 'الوصول للكاميرا متوقف. فعّله من الإعدادات أو اكتب الباركود.') : c('Allow camera access to scan a package.', 'اسمح باستخدام الكاميرا لمسح باركود العبوة.')}</SigText>
+        {(!permission || permission.canAskAgain) && <SigButton icon="camera" label={c('Allow camera', 'السماح بالكاميرا')} onPress={() => { void requestPermission(); }} />}
+      </View>}
+    </View>}
+    {phase.name === 'looking' && <StatusMessage text={c('Looking up', 'جارٍ البحث عن')+' '+phase.code+'…'} />}
+    {phase.name === 'missing' && <SurfaceCard style={{gap:10}}>
+      <SigText role="detailTitle">{c('Not found', 'غير موجود')}</SigText>
+      <AppText>{c(phase.code+' was not found in Remi or Open Food Facts. Try entering the food by name.', 'لم نجد '+phase.code+' في ريمي أو Open Food Facts. جرّب إدخال اسم الطعام.')}</AppText>
+      <SigButton icon="barcode" label={c('Scan another', 'مسح منتج آخر')} onPress={() => { again(); setShowTyped(false); }} />
+    </SurfaceCard>}
+    {!!error && <StatusMessage error text={error} />}
+    {showTyped && <SurfaceCard style={{gap:12}}>
+      <FormField label={c('Barcode number', 'رقم الباركود')} autoFocus editable={phase.name!=='looking'} value={typed}
+        onChangeText={value => { if (phase.name === 'missing') again(); setTyped(value.replace(/[٠-٩]/g, d => String(d.charCodeAt(0)-1632)).replace(/[^0-9]/g, '')); }}
+        keyboardType="number-pad" />
+      <SigButton icon="search" label={c('Look up', 'بحث')} disabled={!isProductBarcode(typed) || phase.name === 'looking'} onPress={() => { void lookUp(typed); }} />
+    </SurfaceCard>}
+    <SurfaceCard padded={false}>
+      <MethodRow icon={showTyped ? 'camera' : 'keyboard'} tone="brand" disabled={phase.name==='looking'}
+        title={showTyped ? c('Use camera','استخدم الكاميرا') : c('Type the barcode number','اكتب رقم الباركود')}
+        onPress={() => { if (phase.name==='missing') again(); setShowTyped(!showTyped); }} />
+      <MethodRow divider icon="mic" tone="bloom" disabled={phase.name==='looking'} title={c('Say or type the product', 'قل أو اكتب اسم المنتج')} onPress={voice} />
+    </SurfaceCard>
+    <SigText role="supporting" color={colors.textSecondary}>{c('Remi checks its regional catalogue first, then Open Food Facts.', 'يبحث ريمي في الكتالوج المحلي أولًا، ثم في Open Food Facts.')}</SigText>
   </>;
 }

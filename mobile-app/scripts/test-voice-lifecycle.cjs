@@ -35,7 +35,7 @@ function mount(permission = async () => 'granted', { startFails = false } = {}) 
     'react-native': { Platform: { OS: 'android', Version: 36 }, AppState: { currentState: 'active' },
       PermissionsAndroid: { request: permission, PERMISSIONS: {} } },
     'react-native-reanimated': { default: {}, useReducedMotion: () => true },
-    '@/components/ui/core': {},
+    '@/components/ui/core': {AppText:'AppText',Button:'Button'},'@/components/ui/icon':{Icon:'Icon'},
     '@/providers/language-provider': { useLanguage: () => ({ language: 'en' }) },
     '@/services/feedback': { feedback: { select() {} } },
     '@/services/speech': { speech, speechLocale: () => 'en-US' },
@@ -46,7 +46,8 @@ function mount(permission = async () => 'granted', { startFails = false } = {}) 
   new Function('require', 'exports', code)(name => modules[name], component);
   const render = () => {
     index = 0;
-    return component.VoiceInput({ onResult: text => drafts.push(text) }).children;
+    const items=component.VoiceInput({ onResult: text => drafts.push(text) }).children;
+    return items.flatMap(item=>Array.isArray(item?.children)&&!item.accessibilityRole?item.children:[item]);
   };
   return { starts, stops, cancels, drafts, render, close: () => cleanup(), press: () => render()[0].onPress(),
     alert: () => render().find(child => child?.accessibilityRole === 'alert')?.children,

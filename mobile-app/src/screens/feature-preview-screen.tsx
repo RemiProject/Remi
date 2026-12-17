@@ -14,6 +14,7 @@ import { appMessages, featureMessages } from '@/i18n/app';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Badge, Button, Card, Screen, PageHeader } from '@/components/ui/core';
+import { AppHeader } from '@/components/ui/signature';
 import { Icon } from '@/components/ui/icon';
 import { menuItems } from '@/data/feature-menu';
 import { useRemyTheme } from '@/theme/provider';
@@ -54,7 +55,7 @@ export default function FeaturePreview() {
     <Button label={cookingMessages[language].choose} onPress={() => router.push({ pathname: '/feature', params: { feature: 'recipes' } })} />
   </Screen></SafeAreaView>;
   if (item?.id === 'settings') return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-    <Screen rtl={rtl} contentGap={16}><PageHeader title={t.settings} back={<Button label={t.backMore} icon="back" rtl={rtl} variant="text" onPress={() => router.canGoBack() ? router.back() : router.replace('/more')} />} />
+    <Screen rtl={rtl} contentGap={16}><AppHeader title={t.settings} backLabel={t.backMore} onBack={() => router.canGoBack() ? router.back() : router.replace('/more')} />
       <Card style={{ direction: language === 'ar' ? 'rtl' : 'ltr', padding: 16 }}><AppText variant="heading">{t.language}</AppText><LanguageControls /></Card>
       {!!tiles && <Button variant="secondary" label={rtl?'أدوات الشاشة الرئيسية':'Home screen widgets'} onPress={()=>router.push('/widgets')} />}
       <Card style={{ padding: 16 }}><AppText variant="heading">{a.appearance}</AppText><AppearanceControls /></Card>
