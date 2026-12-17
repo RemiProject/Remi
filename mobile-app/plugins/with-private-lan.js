@@ -32,6 +32,14 @@ module.exports = function withPrivateLan(config) {
     return mod;
   });
   return withDangerousMod(config, ['android', async mod => {
+    // The Expo debug overlay would otherwise re-enable the manifest flag for Metro.
+    for (const variant of ['debug', 'debugOptimized']) {
+      const manifest = path.join(mod.modRequest.platformProjectRoot, 'app/src', variant, 'AndroidManifest.xml');
+      if (fs.existsSync(manifest)) {
+        const source = fs.readFileSync(manifest, 'utf8');
+        fs.writeFileSync(manifest, source.replace(/android:usesCleartextTraffic="true"/g, 'android:usesCleartextTraffic="false"'));
+      }
+    }
     for (const [relative, content] of Object.entries(files)) {
       const file = path.join(mod.modRequest.platformProjectRoot, 'app/src/main/res', relative);
       fs.mkdirSync(path.dirname(file), { recursive: true });
