@@ -20,7 +20,7 @@ import java.util.TimeZone
  */
 object Snapshot {
     private val kinds=listOf("water","shopping","kitchen","meals","nutrition")
-    val sizes=mapOf("compact" to (164 to 182),"medium" to (248 to 182),"samsung" to (294 to 218),"tall" to (248 to 270),"wide" to (330 to 182))
+    val sizes=mapOf("compact" to (164 to 182),"medium" to (248 to 182),"samsung" to (294 to 218),"tall" to (248 to 270),"wide" to (330 to 182),"samsung3x3" to (294 to 340))
 
     fun render(ins:Instrumentation,c:Context,out:File,variant:String,kinds:List<String> = Snapshot.kinds,sizes:Collection<String> = Snapshot.sizes.keys):Int {
         out.mkdirs()

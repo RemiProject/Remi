@@ -16,6 +16,7 @@ object Fixture {
         val empty=variant=="empty"
         val detail=variant!="private"
         val water=o("total" to (if(empty)0 else 1250),"goal" to (if(empty)JSONObject.NULL else 2000),"value" to d("1250 / 2000 ")+t("ml","مل"),
+            "detail" to (if(empty)t("Tap to set a goal","اضغط لتحديد هدف") else d("750 ")+t("ml left","مل متبقية")),
             "rows" to a(o("cmd" to "drink","label" to "+"+d("250")+" "+t("ml","مل"),"amount" to 250)).also {
                 if(!empty)it.put(o("cmd" to "undo","label" to t("Undo ","تراجع ")+d("250")+" "+t("ml","مل"),"id" to "w1","amount" to 250))
             })

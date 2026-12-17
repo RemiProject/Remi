@@ -18,7 +18,7 @@ const colors = {
   market:['1D4B35','7ED8A2'],
   // Kitchen: ivory, amber and cobalt count tiles
   kitchen:['ivory','161C33'], amber:['F3A73E','F0A640'], amber_ink:['2A1703','241300'], accent:['cobalt','4A66FF'],
-  note:['A0580F','F0B46A'],
+  note:['A0580F','F0B46A'], amber_sub:['B32A1703','B3241300'], accent_sub:['C7FFFFFF','C7FFFFFF'],
   // Meals: Night editorial card in both collections
   meals:['night','05081A'], meals_ink:['ivory','F4F2EA'], meals_sub:['9EFFFDF4','94F4F2EA'], meals_rule:['1FFFFDF4','1AF4F2EA'],
   meals_fallback:['1A2150','141A36'],
@@ -130,6 +130,8 @@ module.exports=function generate(put){
   draw('disc_accent','<shape '+ns+' android:shape="oval">'+solid('accent')+'</shape>');
   draw('chip_amber',shape(solid('amber'),'<corners android:radius="14dp"/>'));
   draw('chip_accent',shape(solid('accent'),'<corners android:radius="14dp"/>'));
+  draw('tile_amber',shape(solid('amber'),'<corners android:radius="18dp"/>'));
+  draw('tile_accent',shape(solid('accent'),'<corners android:radius="18dp"/>'));
   draw('rule','<shape '+ns+'>'+solid('rule')+'<size android:height="1dp"/></shape>');
   draw('meals_rule','<shape '+ns+'>'+solid('meals_rule')+'<size android:height="1dp"/></shape>');
   for(const k of ['energy','protein','fibre'])draw('dot_'+k,'<shape '+ns+' android:shape="oval">'+solid(k)+'<size android:width="7dp" android:height="7dp"/></shape>');
@@ -146,8 +148,11 @@ module.exports=function generate(put){
   for(const lang of ['en','ar']){
    const ar=lang==='ar', ls=ar?'_ar':'';
    const [regular,medium]=fonts[lang];
-   for(const kind of Object.keys(headings))for(const variant of ['wide','small','idle','preview']){
+   for(const kind of Object.keys(headings))for(const variant of ['wide','small','tall','idle','preview']){
     if(variant==='preview' && dark)continue;
+    // Tall (3 × 3 and up) gets its own composition where a stretched 3 × 2 layout would leave dead space.
+    if(variant==='tall' && !['water','kitchen','meals'].includes(kind))continue;
+    const tall=variant==='tall';
     const small=variant==='small', preview=variant==='preview', idle=variant==='idle';
     const water=kind==='water', shop=kind==='shopping', kitchen=kind==='kitchen', meals=kind==='meals';
     function txt(k,role,tone,a='',w=fill,h=auto,lines=1){
@@ -169,7 +174,25 @@ module.exports=function generate(put){
     const root=(body,a='',padded=true)=>col('root',body,ns+' android:contentDescription="@string/sig_'+kind+'_name" '+bg('bg_'+kind)+' android:clipToOutline="true" android:layoutDirection="'+(ar?'rtl':'ltr')+'" '+(padded?'android:padding="'+dp(pad)+'" ':'')+a,fill,fill);
     const header=(tone,iconKey,right='',h=18)=>row('top',icon('icon',iconKey,15)+txt('name','title',tone,start(6)+' '+weight,'0dp')+right,mid,fill,dp(h));
     let body;
-    if(idle){
+    if(tall && kind==='water'){
+     // One large ring holds the reading; the remaining amount sits under it.
+     const amount=txt('amount','value','night','android:gravity="center" android:paddingHorizontal="16dp" android:drawableStart="@drawable/sig_plus_pill_icon'+suffix+'" android:drawablePadding="5dp" '+bg('pill_lemon')+' android:layout_gravity="start|center_vertical"',auto,'36dp');
+     const actions=row('actions',frame('drink',amount,weight,'0dp','48dp')+frame('undo',img('undo_icon','undo_icon'+suffix,'36dp','36dp',bg('disc_ghost')+' android:padding="9dp" android:layout_gravity="center"'),start(4),'48dp','48dp'),mid,fill,'48dp');
+     const inner=col('',row('',txt('metric','hero','water_ink',(ar?'':'android:letterSpacing="-0.03" '),auto)+txt('unit','value','water_sub',start(4)+' android:paddingBottom="4dp"',auto),'android:gravity="bottom|center_horizontal"',auto,auto)+txt('goal','secondary','water_sub',top(4)+' android:gravity="center"',auto),'android:gravity="center" android:layout_gravity="center"',auto,auto);
+     const ring=frame('ringbox',img('ring','','140dp','140dp','android:layout_gravity="center" android:scaleType="fitCenter"')+inner,'android:layout_gravity="center"','140dp','140dp');
+     body=root(header('water_sub','water')+frame('',ring,weight,fill,'0dp').replace('<FrameLayout  ','<FrameLayout android:foregroundGravity="center" ')+txt('left','secondary','water_sub','android:gravity="center" '+top(6)+' android:layout_marginBottom="4dp"')+actions);
+    }else if(tall && kind==='kitchen'){
+     // Two colour tiles carry the counts, so the height becomes the composition.
+     const add=frame('add',img('','plus_white_icon'+suffix,'28dp','28dp',bg('disc_accent')+' android:padding="7dp" android:layout_gravity="end|center_vertical"'),'','40dp','40dp');
+     const tile=i=>col('line'+i,txt('count'+i,'hero',i?'white':'amber_ink','android:textSize="44sp"',fill)+grow(false)+txt('label'+i,'value',i?'white':'amber_ink','android:textSize="14sp"',fill,auto,2)+txt('sub'+i,'secondary',i?'accent_sub':'amber_sub',top(3),fill,auto,2)+txt('note'+i,'meta',i?'accent_sub':'amber_sub',top(3)),bg(i?'tile_accent':'tile_amber')+' android:padding="14dp" '+weight+(i?' '+start(10):''),'0dp',fill);
+     const empty=col('empty',txt('emptytitle','value','text','android:textSize="16sp"')+txt('emptybody','secondary','subtle',top(5)+' android:lineSpacingExtra="2dp"',fill,auto,4),'android:visibility="gone" android:gravity="center_vertical" '+weight,fill,'0dp');
+     body=root(header('text','kitchen',add,40)+row('rows',tile(0)+tile(1),top(8)+' '+weight,fill,'0dp')+empty);
+    }else if(tall && kind==='meals'){
+     // The photo takes the spare height; the day's other meals follow underneath.
+     const photo=frame('feature',img('photo0','dish_fallback'+suffix,fill,fill,'android:scaleType="fitXY"')+txt('period0','tag','night','android:layout_gravity="start|top" android:layout_margin="8dp" android:paddingHorizontal="8dp" android:gravity="center" '+bg('tag'),auto,'20dp'),weight,fill,'0dp');
+     const mini=i=>col('tile'+i,img('','meals_rule'+suffix,fill,'1dp')+row('',img('photo'+i,'dish_fallback_small'+suffix,'24dp','24dp','android:scaleType="fitXY"')+txt('period'+i,'meta','meals_sub',start(8)+' android:textSize="10.5sp"',auto)+txt('recipe'+i,'secondary','meals_ink',start(8)+' '+weight,'0dp'),mid+' '+top(6),fill,auto),top(6),fill,auto);
+     body=root(col('tile0',photo+txt('recipe0','value','meals_ink',top(10)+' android:textSize="18sp"',fill,auto,2)+txt('serv0','secondary','meals_sub',top(3)),weight,fill,'0dp')+mini(1)+mini(2));
+    }else if(idle){
      const ink=water?'water_ink':meals?'meals_ink':'text', sub=water?'water_sub':meals?'meals_sub':'subtle';
      body=root(col('top',icon('',kind,26)+space(fill,'10dp')+txt('name','value',ink)+space(fill,'6dp')+txt('value','secondary',sub,'android:lineSpacingExtra="2dp"',fill,auto,4),mid,fill,fill));
     }else if(water){
@@ -228,7 +251,7 @@ module.exports=function generate(put){
       body=root(header('text','nutrition')+row('rows',img('rings','','96dp','96dp')+col('',legend(0)+space(fill,gap)+legend(1)+space(fill,gap)+legend(2),start(12)+' '+weight,'0dp',auto),mid+' '+weight,fill,'0dp'));
      }
     }
-    const name=preview?'preview_'+kind:idle?'idle_'+kind:small?'bento_'+(water?'compact':kind+'_small'):'bento_'+kind;
+    const name=preview?'preview_'+kind:idle?'idle_'+kind:tall?'bento_'+kind+'_tall':small?'bento_'+(water?'compact':kind+'_small'):'bento_'+kind;
     if(preview){
      put('res/'+(ar?'layout-ar':'layout')+'/'+name+'.xml',body);
      continue;

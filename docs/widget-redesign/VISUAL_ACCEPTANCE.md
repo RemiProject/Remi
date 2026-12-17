@@ -1,6 +1,6 @@
 # Visual acceptance: Signature Modern
 
-Reference: [concept C](concepts/concept-c-signature-modern.html), approved on 2026-12-17. Build: QA APK `2cf71244…` (see [MASTER_REPORT.md](MASTER_REPORT.md)).
+Reference: [concept C](concepts/concept-c-signature-modern.html), approved on 2026-12-17. Build: QA APK `5381931d…` (tall layouts; the first Samsung pass used `2cf71244…`) (see [MASTER_REPORT.md](MASTER_REPORT.md)).
 
 **Verdict: matches the approved reference on the emulator and on the physical Samsung SM-S948B (One UI, Android 17), with the documented differences below. Still open: tighter use of extra height at 3 × 3, a physical 2 × 2 and 3 × 2 check, and your sign-off.**
 
@@ -14,6 +14,7 @@ Reference: [concept C](concepts/concept-c-signature-modern.html), approved on 20
 | Interaction states | Saving, offline retry, row-local pending, empty kitchen, all done, no goal, three privacy-hidden widgets | `states-{en,ar}-{light,dark}.webp` |
 | Before (Samsung) vs after | The accepted Samsung screenshots next to the Samsung-size renders | [before-after.webp](screens/before-after.webp) |
 | **Samsung physical** | QA APK `2cf71244…` on the SM-S948B (serial …43AD), installed only as `phasezero`. The five pinned QA instances, 3 × 3 (294 × 340 dp layout, 0.833 host scale), fixture day, EN/AR × light/dark, cropped from real One UI screenshots | [samsung-board.webp](screens/samsung/samsung-board.webp), `screens/samsung/{en,ar}-{light,dark}-*.webp` |
+| **Tall 3 × 3 layouts** | Hydration, Kitchen and Meals have their own compositions at ≥ 250 dp height: large scalable ring with remaining amount, two full-height count tiles, photo-led meal with the day's other meals. Rendered on the Samsung at 294 × 340 dp (EN/AR × light/dark); the real One UI frame shows Meals at 4 × 3 | [after-samsung-3x3.webp](screens/after-samsung-3x3.webp), [tall-en-light-meals-4x3](screens/samsung/tall-en-light-meals-4x3.webp), [tall-ar-dark-meals-4x3](screens/samsung/tall-ar-dark-meals-4x3.webp) |
 | Live tap | +250 ml on the real launcher widget goes through receive, pending render, expedited job and headless auth | [tap-water.mp4](screens/launcher/tap-water.mp4) |
 
 The exact-size renders come from `native-widgets/androidTest/Snapshot.kt`. It runs only in the debuggable QA instrumentation APK and never ships in the app. It calls the production `Bento` renderer and inflates with `RemoteViews.apply()` in a `CONTEXT_RESTRICTED` package context, the same allow-listed inflater a launcher uses. Re-run it with `am instrument -e mode snapshot -e variant full|pending|retry|rowpending|empty|private`.
@@ -32,7 +33,7 @@ The exact-size renders come from `native-widgets/androidTest/Snapshot.kt`. It ru
 | Misleading progress graphics | Pass | Fibre without a goal has no ring, no track, no % (tested) |
 | Inconsistent shapes | Pass | Launcher radius on 12+, 14/16/18/10 dp inner system |
 | Awkward Arabic layouts | Pass | RTL mirrored, Arabic-Indic digits, no Latin letter-spacing on Arabic |
-| Unnecessary empty space | Partial | At the 3 × 3 placements both launchers chose (Pixel ~267 × 358 dp; One UI 294 × 340 dp), Hydration, Kitchen and Meals leave visible empty vertical space (confirmed on the Samsung). At 3 × 2 they are tight, as designed. Follow-up: use the extra height at 3 × 3 |
+| Unnecessary empty space | Pass (Nutrition minor) | Fixed: Hydration, Kitchen and Meals switch to purpose-built tall layouts at ≥ 250 dp. Nutrition keeps its centred rings at 3 × 3 with some margin above and below |
 | Material discrepancies with the mockup | Pass with documented differences | Below |
 
 ## Documented differences from the mockup

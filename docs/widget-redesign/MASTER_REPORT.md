@@ -4,9 +4,9 @@
 |---|---|
 | Direction | **C · Signature Modern**, approved by the owner on 2026-12-17 |
 | Branch | `feat/premium-signature-widgets` from `main` at `78189d4d6ebbebff1b590084cac25c1cdeb0de51` |
-| QA APK | `artifacts/signature-widgets/Remi-Signature-Widgets-QA.apk` (git-ignored), 126,092,658 bytes |
-| SHA-256 | `2cf71244aad00940b9439fa10ab4653bda29e4eb0cb7059d2acc010f9c0d82b2` |
-| Instrumentation APK | `Remi-Signature-Widgets-QA-Instrumentation.apk`, SHA-256 `3e401a552f589e3030f5728d8dbc3087b5d2d4b3c24b2192b676897e8380a3b4` |
+| QA APK | `artifacts/signature-widgets/Remi-Signature-Widgets-QA.apk` (git-ignored), 126,131,366 bytes |
+| SHA-256 | `5381931dd8957ae92763be7a80e5f2d532b4b09089431f94731b14855fceeb7b` (adds tall layouts; previous build `2cf71244…`) |
+| Instrumentation APK | `Remi-Signature-Widgets-QA-Instrumentation.apk`, SHA-256 `365ada4789faf968741f8d79be0fb344eecb4e7e0f62ca7616fa748d8a6aaf9d` |
 | Package | `com.remi.cookbook.v4.phasezero` (QA), version 4.0.0 (1), arm64-v8a and x86_64, signer SHA-1 `5e8f1606…` (existing QA certificate) |
 | Status | Implemented and verified on an Android 15 emulator and on the physical Samsung SM-S948B (QA package only, 3 × 3, EN/AR × light/dark). **Still open: 3 × 3 height use, a physical 2 × 2 and 3 × 2 check, a signed-in end-to-end pass, and your sign-off.** Not merged |
 
@@ -75,12 +75,16 @@
 
 - The canonical workspace `D:\Remi-Unified` stayed on the feature branch. Its existing `mobile-app/android` tree (the original package `com.remi.cookbook.v4`, built earlier today) was **not touched**.
 - The QA build ran in a temporary detached worktree, `D:\RS`, with a short path because Windows CMake path limits broke a longer one. It used the documented QA environment (`REMI_QA_ANDROID=1`, the external QA Firebase file, loopback API). The worktree is removed after delivery.
-- The APK was installed on a disposable emulator AVD (`Remi_Signature_QA`). With your approval it was then installed on the Samsung **as the QA package only** (`install -r` over the earlier QA build `88a34c69…`; no uninstall, no data clear). The installed hash matched. The original app, its widgets, the original database, the Google session, Firebase credentials, port mappings, signing keys and backups were not touched.
+- The APK was installed on a disposable emulator AVD (`Remi_Signature_QA`). With your approval it was then installed on the Samsung **as the QA package only** (`install -r` over the earlier QA build `88a34c69…`; no uninstall, no data clear). The installed hash matched. The original app, its widgets (ids 25–29, still 3 × 3), the original database, the Google session, Firebase credentials, port mappings, signing keys and backups were not touched.
 - To install on the Samsung later: this QA package sits beside the original app. Install it over a previous `phasezero` QA build only, and **never over `com.remi.cookbook.v4`** without separate approval.
 
 ## Open items before merge
 
-1. **Samsung visual pass.** Done at 3 × 3 ([samsung-board.webp](screens/samsung/samsung-board.webp)): no clipping, SamsungOne face, correct Arabic. Remaining: resize to 3 × 2 and 2 × 2 on the phone, and use the spare height in Hydration, Kitchen and Meals at 3 × 3.
+1. **Samsung visual pass.** Done at 3 × 3 ([samsung-board.webp](screens/samsung/samsung-board.webp)): no clipping, SamsungOne face, correct Arabic. Tall layouts for Hydration, Kitchen and Meals followed (`5381931d…`, installed as the QA package only, hash matched). Remaining: physical 3 × 2 and 2 × 2.
 2. **Signed-in functional pass** on the isolated QA API and database: drink, undo, check and uncheck persisting; multiple instances; offline replay; theme and language sync. Then repeat on the Samsung.
 3. **Your decision on water format:** "1.25 L" (current, kept) or "1,250 ml" (mockup).
 4. Optional: let the Kitchen and Hydration layouts use the extra height at 3 × 3 more fully.
+
+## Home-screen note (Samsung)
+
+While capturing the second Samsung pass, horizontal swipes that began on a widget opened One UI's widget menu instead of changing page. Afterwards three **QA** instances (Water 32, Kitchen 34, Meals 35) reported 4 × 3 instead of 3 × 3; they may have been resized by those gestures. No widget was removed. Your original app's five widgets kept their 3 × 3 size. Page swipes are no longer used on the Samsung; later evidence comes from in-app snapshot renders and single frames.
