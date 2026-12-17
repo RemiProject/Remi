@@ -351,6 +351,7 @@ function homeLayoutHarness(backend, language = 'en', homePlan = { upcoming: [], 
   new Function('require', 'exports', code)(id => {
     if (id === 'react') return { useCallback: f => f, useEffect: () => {}, useRef: value => ({ current: value }), useState: initial => { const i = cursor++; if (!(i in slots)) slots[i] = initial; return [slots[i], value => { slots[i] = value; }]; } };
     if (id === 'react-native-reanimated') return { __esModule: true, default: { View: 'AnimatedView' } };
+    if (id === '@/providers/notification-sync') return { NotificationBell:'NotificationBell' };
     if (id === '@/components/launch/launch-context') return { useLaunch: () => ({ targets: {}, markHomeReady: () => {} }), useLaunchHidden: () => ({}), useLaunchReveal: () => ({}) };
     if (id === 'expo-router') return { useScrollToTop: () => {}, useNavigation: () => ({ addListener: () => () => {}, isFocused: () => true }), useFocusEffect: () => {}, router: { navigate: p => routes.push(p), push: p => routes.push(p) } };
     if (id === 'expo-image') return { Image: 'Image' };

@@ -13,6 +13,7 @@ if (process.env.NODE_ENV !== 'test' || !['127.0.0.1','localhost'].includes(db.ho
     || !['127.0.0.1','localhost'].includes(s3.hostname)
     || !(process.env.GITHUB_ACTIONS === 'true' && db.pathname === '/ai_kitchen_test' && process.env.S3_BUCKET === 'ci-images'
       || db.port === '55481' && ['/p0fresh','/p0legacy','/r0fresh'].includes(db.pathname) && s3.port === '58381' && process.env.S3_BUCKET === 'phase0-b497'
+      || db.port === '55481' && db.pathname === '/r1fresh' && s3.port === '58381' && process.env.S3_BUCKET === 'remi-r1-qa'
       || db.port === '54426' && ['/fresh','/restored'].includes(db.pathname) && s3.port === '58333' && process.env.S3_BUCKET === 'remi-qa-test')) {
   throw Error('Expected disposable test services');
 }

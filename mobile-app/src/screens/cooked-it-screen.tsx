@@ -36,14 +36,14 @@ function Off() {
   return null;
 }
 function EnabledCookedItScreen() {
-  const { id, servings } = useLocalSearchParams<{ id: string; servings?: string }>();
+  const { id, servings, reminderId, period } = useLocalSearchParams<{ id: string; servings?: string; reminderId?: string; period?: string }>();
   const recipes = useBackendRecipes();
   const { language } = useLanguage();
   if (recipes.status === 'signed-out') return <Screen rtl={language === 'ar'}><EmptyState title={backendRecipeMessages[language].signInTitle}
     description={backendRecipeMessages[language].signInBody} action={backendRecipeMessages[language].signIn} onPress={() => router.push('/login')} /></Screen>;
-  return <ConfirmationSession key={`${recipes.owner}:${id}:${servings}`} id={id} requestedServings={servings} />;
+  return <ConfirmationSession key={`${recipes.owner}:${id}:${servings}:${reminderId}:${period}`} reminderId={reminderId} period={period} id={id} requestedServings={servings} />;
 }
-function ConfirmationSession({ id, requestedServings }: { id: string; requestedServings?: string }) {
+function ConfirmationSession({ id, requestedServings, reminderId, period }: { reminderId?:string; period?:string; id: string; requestedServings?: string }) {
   const recipes = useBackendRecipes(), kitchen = useBackendKitchen();
   const { owner, ensureDetail } = recipes;
   const { language } = useLanguage(), { colors } = useRemyTheme();
@@ -56,17 +56,18 @@ function ConfirmationSession({ id, requestedServings }: { id: string; requestedS
     if (store || initialError || !detail?.recipe || !detail.suggestion || kitchen.status !== 'ready') return;
     const recipe = detail.recipe, suggestion = detail.suggestion;
     preparation.prepare(() => { const meal = new CookedMealStore(getAuth(), AsyncStorage, recipe,
-        mealRows(recipe, suggestion, kitchen.items, kitchen.today), guessMealType(new Date()),
+        mealRows(recipe, suggestion, kitchen.items, kitchen.today), mealTypes.find(p=>p===period) ?? guessMealType(new Date()),
         async () => { const inventory = await kitchen.refreshAfterMeal(); await recipes.refreshAfterMeal(id, inventory); },
-        () => { recipes.showMealRemoved(id); router.dismissTo('/'); });
+        () => { recipes.showMealRemoved(id); router.dismissTo('/'); }, undefined, undefined, reminderId);
       if (requestedServings && /^\d+$/.test(requestedServings) && Number(requestedServings) >= 1 && Number(requestedServings) <= 20) meal.change('servings', requestedServings);
       return meal; });
-  }, [store, initialError, detail, kitchen, recipes, id, preparation, requestedServings]);
+  }, [store, initialError, detail, kitchen, recipes, id, preparation, requestedServings, reminderId, period]);
   const failed = initialError || detail?.status === 'error' || detail?.matchingError || recipes.status === 'error' || kitchen.status === 'error';
   const unavailable = detail?.status === 'ready' && !detail.matchingLoading && !detail.suggestion;
   const retry = () => { preparation.retry(); void kitchen.retry(); void recipes.loadDetail(id); };
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}><Screen rtl={rtl}>
     <PageHeader title={t.title} action={<Button label={t.cancel} variant="text" onPress={() => { if (!store?.getSnapshot().saving && !store?.getSnapshot().refreshPending) router.replace({ pathname: '/recipes/[id]', params: { id } }); }} />} />
+    {reminderId && detail?.recipe && <AppText variant="heading">{detail.recipe.name}</AppText>}
     {store ? <MealForm store={store} /> : failed || unavailable ? <Card>
       <AppText accessibilityRole="alert">{unavailable ? r.matchingUnavailable : r.error}</AppText><Button label={r.retry} onPress={retry} />
     </Card> : <AppText accessibilityLiveRegion="polite">{r.loading}</AppText>}

@@ -11,7 +11,7 @@ export const logCookedMealOperation = `mutation LogCookedMeal($input:LogMealInpu
   ... on InsufficientStockType { foodId available requested unit }
 } }`;
 type Auth = Pick<ReturnType<typeof createAuthService>, 'authenticatedGraphql' | 'getIdentityContext' | 'getIdentityRevision'>;
-interface MealInput { mealType: MealType; origin: 'HOME'; eatenAt: string; name: string; skipExpiredBatches: true; idempotencyKey: string; items: { foodId: string; amount: string; unit: BackendUnit }[] }
+interface MealInput { reminderId?:string; plannedRecipeId?:string; mealType: MealType; origin: 'HOME'; eatenAt: string; name: string; skipExpiredBatches: true; idempotencyKey: string; items: { foodId: string; amount: string; unit: BackendUnit }[] }
 interface Context { householdId: string; revision: number; timezone: string }
 interface Snapshot { rows: MealRow[]; servings: string; mealType: MealType; saving: boolean; refreshPending: boolean;
   error: unknown | null; validation: string[]; insufficient: { foodId: string | null; available: string; unit: BackendUnit } | null }
@@ -28,7 +28,7 @@ export class CookedMealStore {
   private pending?: { context: Context; input: MealInput; confirmed: boolean };
   constructor(private readonly auth: Auth, private readonly storage: ActiveHouseholdStorage, private readonly recipe: BackendRecipe,
     rows: MealRow[], mealType: MealType, private readonly refresh: () => Promise<void>, private readonly completed: () => void,
-    private readonly key = newKey, private readonly now = () => new Date()) {
+    private readonly key = newKey, private readonly now = () => new Date(), private readonly reminderId?:string) {
     this.lastServings = String(recipe.servings);
     this.identity = auth.getIdentityRevision(); this.householdRevision = getActiveHouseholdRevision(auth);
     this.snapshot = { rows, servings: String(recipe.servings), mealType, saving: false, refreshPending: false, error: null, validation: [], insufficient: null };
@@ -82,7 +82,7 @@ export class CookedMealStore {
       }
       const context = await this.context();
       if (this.pending) await this.revalidate(this.pending.context);
-      else this.pending = { context, input: { mealType: this.snapshot.mealType, origin: 'HOME', name: this.recipe.name,
+      else this.pending = { context, input: { ...(this.reminderId ? { reminderId:this.reminderId, plannedRecipeId:this.recipe.id } : {}), mealType: this.snapshot.mealType, origin: 'HOME', name: this.recipe.name,
         eatenAt: this.now().toISOString(), skipExpiredBatches: true, items, idempotencyKey: this.key() }, confirmed: false };
       const attempt = this.pending;
       if (!attempt.confirmed) {

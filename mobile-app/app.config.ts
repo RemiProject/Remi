@@ -17,6 +17,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ? ['expo-sharing', { ...plugin[1], ios: { ...plugin[1]?.ios, enabled: false } }]
       : plugin),
   } as ExpoConfig;
+  if (process.env.REMI_QA_ANDROID === '1') {
+    const googleServicesFile = process.env.REMI_QA_GOOGLE_SERVICES;
+    result.name = 'Remi QA';
+    result.android = { ...result.android, package: 'com.remi.cookbook.v4.phasezero', googleServicesFile };
+    result.extra = { ...result.extra, qaPushConfigured: !!googleServicesFile };
+  }
   // Android Credential Manager autolinks. The optional config plugin requires Firebase or iOS setup.
   result.plugins = [...(result.plugins ?? []), './plugins/with-embedded-android.js'];
   // Expo applies expo-notifications even when it is left out of the plugin list, so remove its entitlement instead.

@@ -1,0 +1,14 @@
+build,account,source,state,notification_id,delivery_id,worker,provider,device,route,read_at_check
+aee3f4b,A,apple expiry,foreground,fcd7772b-c575-400c-851c-318a7ad54b7d,e7230969-6dfc-4332-8d15-64e4feb3e516,SENT 1,FCM 2xx,foreground.png,apple 5 pieces,true
+aee3f4b,A,water schedule,background,850a6eaf-bc7b-4f62-b351-e9c891a23330,98efb448-890e-4cab-b48a-1467ac5d78ed,SENT 1,FCM 2xx,background.png,hydration zero logged,true
+aee3f4b,A,water 400 ml,closed,c7f4913e-ddfb-43c3-a12c-7c006f3c5520,d8a35728-3759-4b84-8114-5adc58a08f6f,SENT 1,FCM 2xx,closed.png,water 400 ml,true
+aee3f4b,A,planned dinner,quiet then background,ed3b3b00-2279-40cf-8134-8ab0762bbf8e,0d3ed661-4d7f-49e6-a91c-9578555a3c94,SENT 1,FCM 2xx,shade text observed,mealreopen.png,true
+aee3f4b,A,carrot low stock,language change,479a9230-bac7-4177-aa17-6e2c993ebf09,fe146137-a54d-4249-a122-0a0d86b86352,SENT 1,FCM 2xx,unverified,no tap,false
+aee3f4b,A,banana low stock,background,fdf494c4-551d-42b0-9715-231d88d69fc1,7308f487-dc67-44ec-8cfb-03b4125d00bf,SENT 1,FCM 2xx,arabicshade.png,logout dismissal,false
+0e91a8b,B,potato expiry,foreground,6acb0a7b-a609-4263-9839-2bd99074416b,499e818e-d311-4f15-b735-2c83af3bfbbb,SENT 1,FCM 2xx,finalfg.png,finalfgtap.png,true
+0e91a8b,B,water 350 ml,closed,061b4f25-52f3-49af-9823-5ef1c9291a73,640ed93e-8d34-4e2c-9e6d-6b075f79d1d3,SENT 1,FCM 2xx,finalcold.png,finalcoldtap.png,true
+0e91a8b,B,replaced dinner recipe,background,ae1c2d22-063f-47be-8619-b36dee4a2948,401cece8-b69d-464a-92ef-23f0264394fc,SENT 1,FCM 2xx,bgmeal.png,bgmealtap.png,true
+0e91a8b,B,potato low stock,signed out,bbb5efd0-2c51-463e-95f1-5257dffdafd2,,no device,no request,not applicable,not opened,false
+0e91a8b,A,water schedule,channel restriction trial,21a8b302-635f-4179-8778-a8f157538e21,47eac5e4-bcc5-4f5b-85bf-317f13828768,SENT 1,FCM 2xx,no shade alert observed,finalAinbox.png,false
+0e91a8b,A,water schedule,API reconnected,6d33b808-b534-4fb7-aaac-81e81a03c4ea,28f401c3-423a-4e70-9c23-f79445276cdb,SENT 1,FCM 2xx,reconnectArabic.png,reconnectArabictap.png,true
+0e91a8b,A,three carrots on Weekend vegetables,foreground,31af3e79-b174-486d-b4b4-8df9863897f4,7a19e32f-7ad6-494f-a926-db33570421b6,SENT 1,FCM 2xx,shoppinglive.png,shoppinglivetap.png,true

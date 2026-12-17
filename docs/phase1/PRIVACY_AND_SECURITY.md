@@ -1,0 +1,19 @@
+# Privacy and security
+
+The notification resolver is authenticated. Queries, read writes and schedules scope identity to the session. Per-user PostgreSQL RLS protects settings. Notification visibility also checks current membership and source relevance. A departed household does not grant access by a historical ID. Verified invitation recipients see a generic prompt under their own existing home. Invitation acceptance still uses the separate email flow.
+
+Notification previews default to private for every account. A missing setting never enables details. The authenticated preference is stored under the existing schedule owner policy. The worker checks notification eligibility, loads only current sources scoped by recipient and home, and verifies the device, token and session family before sending. The only app routing data field is notificationId. Opening it requires authenticated lookup and active kitchen checks.
+
+Detailed mode permits curated food labels, quantities and units, estimated or recorded date guidance, meal period, catalogue recipe and servings, outstanding shopping line count and membership direction. Personal recipes, list names, member identities, receipt lines, prices, credentials, addresses, health and nutrition records never supply preview text. Security, safety, purchase, invitation and recommendation messages have bounded category copy. No provider token or routing identifier is shown in alert text.
+
+The provider processes text. Android PRIVATE visibility follows device policy. [The locked Samsung](screens/pvlock.png) showed the same content as [after unlock](screens/pvunlocked.png). There is no independent public version. Keep private mode on to suppress details. Changing settings cannot retract delivered or in-flight messages. [Logout, access denial and cross-session verification](PREVIEW_ACCEPTANCE.md) cover the new APK.
+
+Worker logs contain attempt, delivery ID, channel and fixed failure code. Do not capture provider bodies, tokens, headers, login screens or raw database contents in reports.
+
+Phase 0 family revocation and secure offline revoke-only proofs remain. Server-side claims require an active family. Device registration serializes by authenticated user and limits newly created rows to 60 per hour across replicas. General process-local throttling still needs a deployment review. Logout attempts to clear delivered notifications, schedules, cached response, badge and provider registration. No reminders are scheduled locally. A phone without connectivity cannot guarantee immediate revocation, and in-flight messages cannot be recalled.
+
+Retention proposal pending owner approval: keep the minimum inbox and diagnostic history required for user support. Review expired and cancelled records, security events, stock-cycle rows, registration tombstones, backups and provider logs together. Limit operational access, keep backups encrypted, include erasure and restore reconciliation in the policy, and approve retention periods before any purge. No historical deletion sweep was added.
+
+## Live isolation
+
+Account A's visible QA shade count fell from one to zero on exit. A and B were both denied the other's opaque notification lookup and mark-read requests. This tested the stale tap authorization path directly. There was no old alert left to tap after logout. A first switch exposed the listener loop. The corrected build showed Device registered. During the second exit, the test removed only the QA reverse tunnel and verified no established connection. Local sign-out warned of pending revocation. B's device row and family were active until normal app closure and reconnection. Both then failed active checks. A registered again. The revoked B family received no new job for its next low-stock event. The original registered package and personal data were never used. QA credentials, device handles, unrelated shade content and private backups are excluded.

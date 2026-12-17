@@ -1,0 +1,22 @@
+Preview update bcfd3d2 · 514 backend / 96 database / 706 mobile passed
+15 physical alerts · 14 read on tap · 1 intentionally left for logout
+See PREVIEW_ACCEPTANCE.md for screenshots and boundaries.
+
+Previous Closure 0e91a8b · Android QA
+Backend unit 482 passed / database 96 passed / mobile 706 passed, 0 skipped
+Final embedded bundle 1m 10s / Gradle assemble 30s
+Sender validation HTTP 200 · FirebaseApp initialization successful
+App package and installed hash verified. See DELIVERY_TRIALS.csv for the real jobs.
+
+Earlier integration · mock transport only
+PASS two sessions, two accounts, settings, pagination, badge, signed-out and peer denial, read and bulk read
+PASS actual Nest worker, simulated provider outage, application context restart, retry then simulated acceptance
+PASS two expiry sweeps create one alert per item and expiry date.
+PASS notification dedupe key allows one inbox row.
+PASS concurrent workers never claim the same delivery.
+PASS unregistered push token revokes its device.
+PASS disabled channel preference suppresses delivery.
+ Test Files  56 passed (56)
+      Tests  482 passed (482)
+BUILD SUCCESSFUL in 4m 51s
+> Task :app:testDebugUnitTest NO-SOURCE

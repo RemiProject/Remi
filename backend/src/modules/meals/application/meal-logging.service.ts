@@ -16,6 +16,7 @@ export type MealTypeValue = 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | 'OTHER'
 export interface MealFoodInput { foodId: string; amount: string; unit: Unit }
 export interface MealShareInput { userId: string; servings: string }
 export interface MealLogInput {
+  reminderId?: string; plannedRecipeId?: string;
   mealType: MealTypeValue; eatenAt: Date; origin?: MealOrigin; name?: string;
   idempotencyKey: string; items: MealFoodInput[]; skipExpiredBatches?: boolean;
 }
@@ -138,6 +139,20 @@ export class MealLoggingService {
       return { replayed: true, meals: results };
     }
 
+    let revision:string|null=null;
+    if (input.reminderId || input.plannedRecipeId) {
+      if (!input.reminderId || !input.plannedRecipeId || family || origin!=='HOME') throw new DomainError('INVALID_PLAN','Invalid planned meal.');
+      const [plan]=await tx.$queryRaw<{revision:string}[]>`
+        SELECT coalesce(p."reminderRevision",p.id) revision FROM "Notification" n
+        JOIN "PlannedMeal" p ON p.id=n."sourceId" AND n."householdId"=p."householdId"
+        WHERE n.id=${input.reminderId}::uuid AND n.type='MEAL_REMINDER' AND n."userId"=${actorUserId}::uuid
+        AND n."householdId"=${householdId}::uuid AND p."recipeId"=${input.plannedRecipeId}::uuid
+        AND p."mealType"=${input.mealType}::"MealType" FOR UPDATE OF p`;
+      const [valid]=await tx.$queryRaw<{ok:boolean}[]>`SELECT notification_visible(${input.reminderId}::uuid) ok`;
+      if (!plan || !valid?.ok) throw new DomainError('STALE_PLAN','Reopen the current meal plan.');
+      revision=plan.revision;
+    }
+
     const active = await tx.$queryRaw<Array<{ userId: string }>>`SELECT "userId" FROM "HouseholdMember" WHERE "householdId" = ${householdId}::uuid AND "userId" = ANY(${users}::uuid[]) AND "leftAt" IS NULL ORDER BY "userId"`;
     if (!sameStrings(active.map((row) => row.userId), sortedUsers)) throw new DomainError('INACTIVE_HOUSEHOLD_MEMBER', 'A meal can only be logged for active household members.', 422);
 
@@ -172,7 +187,7 @@ export class MealLoggingService {
     const mealRows: MealRow[] = [];
     for (const userId of users) {
       const mealId = newId();
-      await tx.$executeRaw`INSERT INTO "Meal" ("id", "householdId", "userId", "mealType", "eatenAt", "origin", "name", "idempotencyKey", "requestHash") VALUES (${mealId}::uuid, ${householdId}::uuid, ${userId}::uuid, ${input.mealType}::"MealType", ${input.eatenAt}::timestamptz, ${origin}::"ItemOrigin", ${input.name?.trim() ?? null}, ${input.idempotencyKey}, ${requestHash})`;
+      await tx.$executeRaw`INSERT INTO "Meal" ("id", "householdId", "userId", "mealType", "eatenAt", "origin", "name", "idempotencyKey", "requestHash","confirmedPlanRevision") VALUES (${mealId}::uuid, ${householdId}::uuid, ${userId}::uuid, ${input.mealType}::"MealType", ${input.eatenAt}::timestamptz, ${origin}::"ItemOrigin", ${input.name?.trim() ?? null}, ${input.idempotencyKey}, ${requestHash},${revision}::uuid)`;
       mealRows.push({ id: mealId, userId, mealType: input.mealType, eatenAt: input.eatenAt, origin, name: input.name?.trim() ?? null });
     }
 
@@ -231,6 +246,7 @@ function validateFamilyShares(input: FamilyMealLogInput): void {
 function hashMealRequest(input: MealLogInput, family: FamilyMealLogInput | null): string {
   const payload = {
     mealType: input.mealType, eatenAt: input.eatenAt.toISOString(), origin: input.origin ?? 'HOME', name: input.name?.trim() ?? null,
+    ...(input.reminderId || input.plannedRecipeId ? {reminderId:input.reminderId,plannedRecipeId:input.plannedRecipeId} : {}),
     // Omitted/false must retain the historical hash so old requests can still replay.
     ...(input.skipExpiredBatches ? { skipExpiredBatches: true } : {}),
     items: [...input.items].sort((a, b) => a.foodId.localeCompare(b.foodId)).map((item) => ({ ...item })),

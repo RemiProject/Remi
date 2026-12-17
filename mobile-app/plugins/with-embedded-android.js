@@ -35,8 +35,12 @@ module.exports = function withEmbeddedAndroid(config) {
             }
           })`);
     }
-    fs.copyFileSync(path.join(__dirname, 'ReactActivityOwner.java'),
-      path.join(path.dirname(file.path), 'ReactActivityOwner.java'));
+    const source = path.join(__dirname, 'ReactActivityOwner.java');
+    const output = path.join(path.dirname(file.path), 'ReactActivityOwner.java');
+    const namespace = file.contents.match(/^package ([a-zA-Z0-9_.]+)/m)?.[1];
+    if (!namespace) throw new Error('Missing Android namespace');
+    if (namespace === 'com.remi.cookbook.v4') fs.copyFileSync(source, output);
+    else fs.writeFileSync(output, fs.readFileSync(source, 'utf8').replace(/^package [^;]+;/, 'package ' + namespace + ';'));
     return mod;
   });
   withAppBuildGradle(config, mod => {

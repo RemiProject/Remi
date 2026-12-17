@@ -1,0 +1,13 @@
+category,source,eligibility,destination,evidence,limit
+EXPIRY_SOON,InventoryItem,positive active batch within three days,food detail,live foreground FCM and tap,nonestimated origin ambiguous
+EXPIRY_REVIEW,InventoryItem,first day past recorded timestamp,food detail,SQL and API,no safety assertion
+LOW_STOCK,InventoryItem,five supported positive batch units,food detail,SQL and live cold FCM tap,per batch only
+MEAL_REMINDER,PlannedMeal,opt in and selected local period,specific recipe confirmation,live background FCM and revision replay,explicit confirmation required
+HYDRATION_REMINDER,HydrationRecord and settings,opt in and goal unmet,hydration,live Arabic FCM tap and SQL,no automatic logging
+SHOPPING_REMINDER,ShoppingList and items,opt in active with needed lines,shopping focused list,live foreground tap,existing list singular copy issue
+PURCHASE_RECEIVED,FoodEvent PURCHASED,other member within day,kitchen,SQL peer and actor,no member details
+MEMBER_CHANGED,HouseholdMember,other member joined or left,household,live join and departure in English and Arabic,role-only changes excluded
+HOUSEHOLD_INVITE,HouseholdInvitation,verified email and active invitation,household,SQL revocation,requires existing home and separate email acceptance
+ACCOUNT_SECURITY,password change,account with active home,account security,SQL password event,sign-in attempts excluded
+RECOMMENDATION_READY,AIRecommendation,active passed unexpired,inbox,existing recommendation tests,no specific review route
+SAFETY_REVIEW,none established,no generation,inbox,held,no fabricated safety message

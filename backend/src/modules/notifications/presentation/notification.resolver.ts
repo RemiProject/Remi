@@ -6,12 +6,39 @@ import { GqlAuthGuard } from '@/platform/tenancy/gql-auth.guard.js';
 import type { RequestContext } from '@/platform/tenancy/request-context.js';
 import { NotificationEvents, type NotificationEvent } from '@/modules/notifications/application/notification-events.js';
 import { NotificationService } from '@/modules/notifications/application/notification.service.js';
-import { NotificationChannelEnum, NotificationConnectionType, NotificationKindEnum, NotificationPreferenceType, NotificationReceivedType, NotificationItemType, UserDevicePlatformEnum, UserDeviceType, NotificationBadgeType } from './notification.types.js';
+import { ReminderSettings, NotificationChannelEnum, NotificationConnectionType, NotificationKindEnum, NotificationPreferenceType, NotificationReceivedType, NotificationItemType, UserDevicePlatformEnum, UserDeviceType, NotificationBadgeType } from './notification.types.js';
 
 @Resolver()
 @UseGuards(GqlAuthGuard)
 export class NotificationResolver {
   constructor(private readonly service: NotificationService, private readonly events: NotificationEvents) {}
+
+  @Query(() => Boolean)
+  detailedNotificationPreviews(@Ctx() ctx: RequestContext) { return this.service.detailed(ctx.userId); }
+
+  @Mutation(() => Boolean)
+  setDetailedNotificationPreviews(@Ctx() ctx: RequestContext, @Args('enabled') enabled: boolean) {
+    return this.service.setDetailed(ctx.userId, enabled);
+  }
+
+  @Mutation(() => String)
+  setNotificationLanguage(@Ctx() ctx: RequestContext, @Args('language') language: string) {
+    return this.service.setLanguage(ctx.userId, language);
+  }
+
+  @Query(() => ReminderSettings)
+  reminderSettings(@Ctx() ctx: RequestContext) { return this.service.settings(ctx.userId); }
+
+  @Mutation(() => ReminderSettings)
+  saveReminderSettings(@Ctx() ctx: RequestContext, @Args('input') input: ReminderSettings) {
+    return this.service.saveSettings(ctx.userId,input);
+  }
+
+  @Query(() => NotificationItemType,{nullable:true})
+  notificationById(@Ctx() ctx: RequestContext,@Args('id') id:string) { return this.service.find(ctx.userId,id,ctx.sessionId); }
+
+  @Mutation(() => Int)
+  markAllNotificationsRead(@Ctx() ctx: RequestContext) { return this.service.markAll(ctx.userId); }
 
   @Query(() => NotificationConnectionType)
   notifications(@Ctx() ctx: RequestContext, @Args('first', { type: () => Int, defaultValue: 20 }) first: number, @Args('after', { type: () => String, nullable: true }) after?: string) {
@@ -57,7 +84,10 @@ export class NotificationResolver {
     name: 'notificationReceived',
     resolve: (event: NotificationEvent) => ({ notificationId: event.notificationId, householdId: event.householdId }),
   })
-  notificationReceived(@Ctx() ctx: RequestContext) {
-    return this.events.subscribe(ctx.userId);
+  async *notificationReceived(@Ctx() ctx: RequestContext) {
+    for await (const event of this.events.subscribe(ctx.userId)) {
+      const item=await this.service.find(ctx.userId,event.notificationId,ctx.sessionId);
+      if (item) yield { ...event, householdId:item.householdId };
+    }
   }
 }

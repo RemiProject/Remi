@@ -62,3 +62,13 @@ test('offline provider release retries registration without supplying an account
   assert.deepEqual(push.registered, ['fcm-token-1', 'fcm-token-1']);
   assert.doesNotMatch(fs.readFileSync('src/services/push-registration.ts','utf8'), /userId:/);
 });
+
+test('a native token event does not recursively fetch tokens or register twice',async()=>{
+  const native=device(), push=loadPush({notifications:native});
+  await Promise.all([push.enablePush(false),push.rotatedToken('fcm-token-1')]);
+  assert.deepEqual(native.events,['token-1']);
+  assert.deepEqual(push.registered,['fcm-token-1']);
+  await push.rotatedToken('rotated-device-token');
+  assert.deepEqual(push.registered,['fcm-token-1','rotated-device-token']);
+  assert.deepEqual(native.events,['token-1']);
+});
