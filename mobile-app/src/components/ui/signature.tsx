@@ -137,9 +137,11 @@ export function SwitchRow({ title, description, value, onValueChange, disabled, 
 export function SelectionTiles<K extends string>({ options, value, onChange, disabled, label }: { options: readonly { key: K; label: string; icon: IconName }[]; value: K | ''; onChange: (key: K) => void; disabled?: boolean; label?: string }) {
   const { colors } = useRemyTheme();
   const { language } = useLanguage();
+  const {width,fontScale}=useWindowDimensions();
+  const paired=fontScale>1.1 || width<370;
   return <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ direction: language === 'ar' ? 'rtl' : 'ltr', flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
     {options.map(option => { const on = option.key === value; return <Pressable key={option.key} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: on, disabled }} disabled={disabled} onPress={() => onChange(option.key)}
-      style={({ pressed }) => ({ flexGrow: 1, flexBasis: 70, minHeight: 76, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 4,
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: paired ? '44%' : 70, minHeight: 76, paddingVertical:10, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 4,
         backgroundColor: on ? colors.brandSoft : pressed ? colors.pressedSurface : colors.surface, borderWidth: on ? 2 : 1, borderColor: on ? colors.brand : colors.line })}>
       {on && <View style={{ position: 'absolute', top: 5, end: 5 }}><Icon name="check" size={15} strokeWidth={2.4} color={colors.brand} /></View>}
       <Icon name={option.icon} size={24} strokeWidth={on ? 2 : 1.75} color={on ? colors.brand : colors.textSecondary} />
@@ -151,7 +153,7 @@ export function SelectionTiles<K extends string>({ options, value, onChange, dis
 export function FilterChip({ label, selected, onPress, disabled }: { label: string; selected: boolean; onPress: () => void; disabled?: boolean }) {
   const { colors } = useRemyTheme();
   return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.brand : pressed ? colors.pressedSurface : 'transparent', borderWidth: selected ? 0 : 1, borderColor: colors.line })}>
+    style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 14, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? colors.brand : pressed ? colors.pressedSurface : 'transparent', borderWidth: selected ? 0 : 1, borderColor: colors.line })}>
     <SigText role={selected ? 'bodyStrong' : 'body'} color={selected ? colors.onBrandStrong : colors.text} style={{ fontSize: 14, lineHeight: 18 }}>{label}</SigText>
   </Pressable>;
 }

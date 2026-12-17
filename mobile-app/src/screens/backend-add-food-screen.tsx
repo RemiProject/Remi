@@ -142,15 +142,15 @@ function BackendAddFoodForm() {
 
       <View style={{ gap: 8 }}>
         <SectionLabel>{f.quantity}</SectionLabel>
-        <View style={{ direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', gap: 10 }}>
-          <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', backgroundColor: colors.inputSurface, borderRadius: 14, borderWidth: errors.quantity ? 1.5 : 0, borderColor: colors.errorText }}>
+        <View style={{ direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', flexWrap:'wrap', gap: 10 }}>
+          <View style={{ flexGrow:1,justifyContent:'space-between',direction: 'ltr', flexDirection: 'row', alignItems: 'center', backgroundColor: colors.inputSurface, borderRadius: 14, borderWidth: errors.quantity ? 1.5 : 0, borderColor: colors.errorText }}>
             {step(-1, '−', rtl ? 'إنقاص الكمية' : 'Decrease quantity')}
             <TextInput accessibilityLabel={f.quantity} value={draft.quantity} placeholder="0" placeholderTextColor={colors.placeholder} editable={!saving} keyboardType="decimal-pad" onChangeText={value => store.change('quantity', value)} style={{ minWidth: 64, maxWidth: 110, minHeight: 54, includeFontPadding: true, direction: 'ltr', textAlign: 'center', color: colors.text, fontSize: 20, fontWeight: '600' }} />
             {step(1, '+', rtl ? 'زيادة الكمية' : 'Increase quantity')}
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={f.unit + ': ' + (draft.unit ? homeUnitLabels[language][draft.unit] : f.chooseUnit)} accessibilityState={{ expanded: unitsOpen, disabled: saving }} disabled={saving} onPress={() => setUnitsOpen(open => !open)}
-            style={{ flex: 1, minHeight: 54, borderRadius: 14, paddingHorizontal: 14, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.inputSurface, borderWidth: errors.unit ? 1.5 : 0, borderColor: colors.errorText }}>
-            <SigText role="bodyStrong" style={{ flex: 1, fontWeight: '500' }} numberOfLines={1} color={draft.unit ? colors.text : colors.textTertiary}>{draft.unit ? homeUnitLabels[language][draft.unit] : f.chooseUnit}</SigText>
+            style={{ flexGrow: 1, flexBasis: 152, minHeight: 54, borderRadius: 14, paddingHorizontal: 14, direction: rtl ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.inputSurface, borderWidth: errors.unit ? 1.5 : 0, borderColor: colors.errorText }}>
+            <SigText role="bodyStrong" style={{ flex: 1, fontWeight: '500' }} color={draft.unit ? colors.text : colors.textTertiary}>{draft.unit ? homeUnitLabels[language][draft.unit] : f.chooseUnit}</SigText>
             <Icon name="chevronDown" size={20} color={colors.textSecondary} />
           </Pressable>
         </View>

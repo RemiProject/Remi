@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
-import { AppText, Button, Card, Chip, uiStyles } from '@/components/ui/core';
+import { AppText, Button, uiStyles } from '@/components/ui/core';
 import { FormField } from '@/components/ui/form-field';
 import type { ReceiptFoodOption } from '@/domain/receipt-review';
 import { useBackendKitchen } from '@/providers/backend-kitchen-provider';
@@ -17,7 +17,7 @@ import { barcodeAmountValid, barcodeReviewBlocker, barcodeReviewMessages } from 
 import { spacing } from '@/theme/tokens';
 import { IntakeShell, intakeError } from './intake-shell';
 import { Icon } from '@/components/ui/icon';
-import { IconTile, MethodRow, SigButton, SigText, SurfaceCard, StatusMessage } from '@/components/ui/signature';
+import { FilterChip, IconTile, MethodRow, SigButton, SigText, SurfaceCard, StatusMessage } from '@/components/ui/signature';
 
 type Phase = { name: 'scanning' } | { name: 'looking'; code: string } | { name: 'found'; product: BarcodeProduct } | { name: 'missing'; code: string } | { name: 'done'; text: string };
 
@@ -104,7 +104,7 @@ function ScanBody() {
     const blocker = barcodeReviewBlocker({ foodChosen: !!food, amount });
     // Identity, then the match, amount and actions, then the long label: the confirm button is never pushed below the fold by nutrition rows.
     return <>
-      <Card style={{ gap: spacing.sm }}>
+      <SurfaceCard style={{ gap: spacing.sm }}>
         <View style={{ direction: ar ? 'rtl' : 'ltr', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <IconTile icon="barcode" tone="lemon" />
           <View style={{ flex: 1, gap: 4 }}>
@@ -114,10 +114,10 @@ function ScanBody() {
         </View>
         <AppText variant="caption" muted>{[product.brand, product.packageSize && product.packageUnit ? `${Number(product.packageSize)} ${unitWord(product.packageUnit)}` : null, product.barcode].filter(Boolean).join(' · ')}</AppText>
         {!food && <AppText variant="label" accessibilityLiveRegion="polite">{review.packageFound}</AppText>}
-      </Card>
-      <Card style={{ gap: spacing.sm }}>
+      </SurfaceCard>
+      <SurfaceCard style={{ gap: spacing.sm }}>
         <AppText variant="label">{c('In Remi this is', 'في ريمي هذا')}</AppText>
-        {options.length ? <View style={uiStyles.wrap}>{options.slice(0, 4).map(o => <Chip key={o.foodId} label={foodLabel(o)} selected={food?.foodId === o.foodId} onPress={() => setFood(o)} />)}</View>
+        {options.length ? <View style={uiStyles.wrap}>{options.slice(0, 4).map(o => <FilterChip key={o.foodId} disabled={busy} label={foodLabel(o)} selected={food?.foodId === o.foodId} onPress={() => setFood(o)} />)}</View>
           : <AppText muted>{c('Remi could not tell which food this is. Name it below.', 'لم يتعرّف ريمي على نوع هذا الطعام. اكتب اسمه بالأسفل.')}</AppText>}
         <View style={[uiStyles.row, { alignItems: 'flex-end' }]}><View style={{ flex: 1 }}><FormField label={c('Or name the food (e.g. "orange juice")', 'أو اكتب اسم الطعام (مثل «عصير برتقال»)')} value={searchText} onChangeText={setSearchText} /></View>
           <Button label={c('Find', 'بحث')} variant="secondary" disabled={!searchText.trim() || busy} onPress={() => { void search(); }} /></View>
@@ -136,8 +136,8 @@ function ScanBody() {
             onPress={() => { if (forLog) { setAmount(product.packageSize ?? '1'); router.setParams({ for: 'kitchen' }); } else { setAmount(String(label?.servingG ?? 100)); router.setParams({ for: 'log' }); } }} />
         </View>
         <Button label={c('Scan another', 'مسح منتج آخر')} variant="text" onPress={again} />
-      </Card>
-      <Card style={{ gap: spacing.sm }}>
+      </SurfaceCard>
+      <SurfaceCard style={{ gap: spacing.sm }}>
         {label ? <View accessibilityLabel={c('Nutrition label', 'الملصق الغذائي')} style={{ gap: 0 }}>
           <AppText variant="label" style={{ marginTop: spacing.sm }}>{c('Label', 'الملصق')} · {per}</AppText>
           {rows.filter(([, value]) => value !== null).map(([name, value, suffix], index) => <View key={name} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 36, alignItems: 'center', borderTopWidth: index ? 1 : 0, borderColor: colors.divider }}>
@@ -145,7 +145,7 @@ function ScanBody() {
           </View>)}
           {label.source && <AppText variant="caption" muted>{c(`Label values from ${label.source}.`, `قيم الملصق من ${label.source}.`)}</AppText>}
         </View> : <AppText muted>{c("This product's label isn't on file. Nutrition comes from the food it's matched to.", 'ملصق هذا المنتج غير متوفر. تأتي القيم الغذائية من الطعام المطابق له.')}</AppText>}
-      </Card>
+      </SurfaceCard>
     </>;
   }
 
