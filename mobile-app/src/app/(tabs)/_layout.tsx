@@ -13,7 +13,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { useRemyTheme } from '@/theme/provider';
 import { useLanguage } from '@/providers/language-provider';
 import { iconRoles, signatureType } from '@/theme/tokens';
-import * as Haptics from 'expo-haptics';
+import { feedback } from '@/services/feedback';
 
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
@@ -54,7 +54,7 @@ function QuickAddButton({ label, caption }: { label: string; caption: string }) 
   return <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
     <Animated.View style={[{ marginTop: -ADD_RAISE, width: ADD_SIZE + 10, height: ADD_SIZE + 10, borderRadius: 25, backgroundColor: colors.navBar, alignItems: 'center', justifyContent: 'center' }, animated]}>
       <View style={[{ width: ADD_SIZE, height: ADD_SIZE, borderRadius: 21 }, lift]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { if (!reduced) void Haptics.selectionAsync().catch(() => {}); router.push('/quick-add'); }}
+        <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { if (!reduced) feedback.select(); router.push('/quick-add'); }}
           onPressIn={() => scale.set(withTiming(reduced ? 1 : 0.94, { duration: 100, easing: EASE_OUT }))}
           onPressOut={() => scale.set(withTiming(1, { duration: 180, easing: EASE_OUT }))}
           style={({ pressed }) => ({ flex: 1, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lemon, opacity: pressed ? 0.9 : 1 })}>
