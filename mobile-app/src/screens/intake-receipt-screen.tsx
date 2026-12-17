@@ -84,7 +84,7 @@ function ReceiptBody() {
     let active = true;
     if (owner && journal) {
       void journal.read().then(async saved => {
-        const id = saved?.household ?? await AsyncStorage.getItem(activeHouseholdKey(getBackend().url, owner));
+        const id = saved?.household ?? await AsyncStorage.getItem(activeHouseholdKey(getBackend().storageUrl, owner));
         if (!active) return;
         household.current = id ?? '';
         setResume(saved?.input ?? null);
