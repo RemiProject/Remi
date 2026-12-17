@@ -6,12 +6,17 @@ import { GqlAuthGuard } from '@/platform/tenancy/gql-auth.guard.js';
 import type { RequestContext } from '@/platform/tenancy/request-context.js';
 import { NotificationEvents, type NotificationEvent } from '@/modules/notifications/application/notification-events.js';
 import { NotificationService } from '@/modules/notifications/application/notification.service.js';
-import { ReminderSettings, NotificationChannelEnum, NotificationConnectionType, NotificationKindEnum, NotificationPreferenceType, NotificationReceivedType, NotificationItemType, UserDevicePlatformEnum, UserDeviceType, NotificationBadgeType } from './notification.types.js';
+import { KitchenAlert, ReminderSettings, NotificationChannelEnum, NotificationConnectionType, NotificationKindEnum, NotificationPreferenceType, NotificationReceivedType, NotificationItemType, UserDevicePlatformEnum, UserDeviceType, NotificationBadgeType } from './notification.types.js';
 
 @Resolver()
 @UseGuards(GqlAuthGuard)
 export class NotificationResolver {
   constructor(private readonly service: NotificationService, private readonly events: NotificationEvents) {}
+
+  @Query(() => [KitchenAlert])
+  kitchenAlerts(@Ctx() ctx: RequestContext, @Args('householdId') householdId: string) {
+    return this.service.kitchenAlerts(ctx.userId, householdId);
+  }
 
   @Query(() => Boolean)
   detailedNotificationPreviews(@Ctx() ctx: RequestContext) { return this.service.detailed(ctx.userId); }

@@ -1,6 +1,6 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
-import { Pressable } from 'react-native';
+import { DeviceEventEmitter, Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { AppText, Button, Card, EmptyState, PageHeader, Screen } from '@/components/ui/core';
 import { Icon } from '@/components/ui/icon';
@@ -66,7 +66,11 @@ export function useKitchenData<T>(loader: () => Promise<T>, offlineKey?: string)
         : { owner, data: offline && current.owner === owner ? current.data : null, error: current.owner === owner && current.data !== null && offline ? null : errorMessage(error, language), loading: false });
     }
   }, [owner, revision, offlineKey, user, language]);
-  useFocusEffect(useCallback(() => { void reload(); return () => { generation.current++; }; }, [reload]));
+  useFocusEffect(useCallback(() => {
+    void reload();
+    const changes = DeviceEventEmitter.addListener('remi-widget-change', () => {void reload();});
+    return () => { changes.remove(); generation.current++; };
+  }, [reload]));
   return { data: owner && state.owner === owner ? state.data : null, error: owner && state.owner === owner ? state.error : null, loading: !!owner && (state.owner !== owner || state.loading), reload };
 }
 export function DataNotice({ loading, error, reload }: { loading: boolean; error: string | null; reload: () => Promise<void> }) {

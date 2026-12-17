@@ -43,15 +43,17 @@ const periods: readonly { id: MealPeriod; icon: IconName; en: string; ar: string
 
 export function ConnectedPlannerScreen() {
   const identity = useKitchenIdentity();
-  const params = useLocalSearchParams<{ recipeId?: string; date?: string; servings?: string }>();
-  return <PlannerContent key={JSON.stringify([identity, params.date, params.recipeId, params.servings])} {...params} />;
+  const params = useLocalSearchParams<{ focusMeal?:string; recipeId?: string; date?: string; servings?: string }>();
+  return <PlannerContent key={JSON.stringify([identity, params.focusMeal, params.date, params.recipeId, params.servings])} {...params} />;
 }
 
 function PlannerContent({
+  focusMeal,
   recipeId: initial,
   date,
   servings: amount,
 }: {
+  focusMeal?: string;
   recipeId?: string;
   date?: string;
   servings?: string;
@@ -255,9 +257,9 @@ function PlannerContent({
             )}
           </View>
           <Card style={{ gap: 0, paddingVertical: 4 }}>
-            {slots.map((item, index) => {
+            {[...slots].sort((a,b)=>{const period=meals.find(m=>m.id===focusMeal)?.mealType; return Number(b.id===period)-Number(a.id===period);}).map((item, index) => {
               const label = ar ? item.ar : item.en;
-              const rows = meals.filter((m) => m.mealType === item.id);
+              const rows = meals.filter((m) => m.mealType === item.id).sort((a,b)=>Number(b.id===focusMeal)-Number(a.id===focusMeal));
               return (
                 <View
                   key={item.id}

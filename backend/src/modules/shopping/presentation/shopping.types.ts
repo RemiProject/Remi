@@ -36,6 +36,8 @@ export class AddToShoppingListInputType {
 
 @InputType()
 export class UpdateShoppingItemInputType {
+  @Field(() => String, {nullable:true}) @IsOptional() @Matches(/^[a-f0-9]{32}$/) expectedRevision?: string;
+  @Field(() => ID, {nullable:true}) @IsOptional() @IsUUID() expectedListId?: string;
   @Field(() => ID) @IsUUID() id!: string;
   @Field(() => ShoppingItemStatusType, { nullable: true }) @IsOptional() @IsEnum(ShoppingItemStatusType) status?: ShoppingItemStatusType;
   @Field(() => DecimalScalar, { nullable: true }) @IsOptional() @IsString() @Matches(/^\d+(?:\.\d{1,3})?$/) quantity?: string;
@@ -75,6 +77,7 @@ export class ReceivePurchaseOrderItemInputType {
 
 @ObjectType()
 export class ShoppingListItemType {
+  @Field(() => String, {nullable:true}) revision?: string;
   @Field(() => ID) id!: string;
   @Field(() => ID) shoppingListId!: string;
   @Field(() => ID) foodId!: string;

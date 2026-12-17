@@ -1,3 +1,4 @@
+import { tiles } from '@/services/widget-bridge';
 import { ConnectedRecipesScreen } from './connected-recipes-screen';
 import { ConnectedPlannerScreen } from './connected-planner-screen';
 import { ConnectedShoppingScreen } from './connected-shopping-screen';
@@ -55,6 +56,7 @@ export default function FeaturePreview() {
   if (item?.id === 'settings') return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
     <Screen rtl={rtl} contentGap={16}><PageHeader title={t.settings} back={<Button label={t.backMore} icon="back" rtl={rtl} variant="text" onPress={() => router.canGoBack() ? router.back() : router.replace('/more')} />} />
       <Card style={{ direction: language === 'ar' ? 'rtl' : 'ltr', padding: 16 }}><AppText variant="heading">{t.language}</AppText><LanguageControls /></Card>
+      {!!tiles && <Button variant="secondary" label={rtl?'أدوات الشاشة الرئيسية':'Home screen widgets'} onPress={()=>router.push('/widgets')} />}
       <Card style={{ padding: 16 }}><AppText variant="heading">{a.appearance}</AppText><AppearanceControls /></Card>
       <Card style={{ padding: 16 }}><AppText variant="heading">{rtl ? 'الأصوات والاهتزاز' : 'Sounds & haptics'}</AppText><FeelControls /></Card>
     </Screen>

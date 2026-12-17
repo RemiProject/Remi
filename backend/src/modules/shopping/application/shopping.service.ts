@@ -48,11 +48,20 @@ export class ShoppingService {
     }, { householdId });
   }
 
-  async updateShoppingItem(householdId: string, id: string, status?: ShoppingItemStatusValue, quantity?: string) {
+  async updateShoppingItem(householdId: string, id: string, status?: ShoppingItemStatusValue, quantity?: string, expectedRevision?: string, expectedListId?: string) {
+    if (expectedRevision != null || expectedListId != null) {
+      if (!expectedRevision || !expectedListId || quantity != null || (status !== 'NEEDED' && status !== 'PURCHASED'))
+        throw new DomainError('SHOPPING_INVALID_REVISION', 'Refresh the shopping list.');
+    }
     if (quantity != null) validateQuantity(quantity);
     if (status == null && quantity == null) throw new DomainError('SHOPPING_ITEM_UPDATE_EMPTY', 'Choose a status or quantity to update.');
     return this.transactions.run(async (tx) => {
-      const rows = await tx.$queryRaw<Array<{ id: string; shoppingListId: string }>>`UPDATE "ShoppingListItem" SET "status" = COALESCE(${status ?? null}::"ShoppingItemStatus", "status"), "quantity" = COALESCE(${quantity ?? null}::numeric, "quantity"), "updatedAt" = now() WHERE "id" = ${id}::uuid AND "householdId" = ${householdId}::uuid RETURNING "id", "shoppingListId"`;
+      const rows = await tx.$queryRaw<Array<{ id: string; shoppingListId: string }>>`UPDATE "ShoppingListItem" AS i SET "status" = COALESCE(${status ?? null}::"ShoppingItemStatus", "status"), "quantity" = COALESCE(${quantity ?? null}::numeric, "quantity"), "updatedAt" = now() WHERE "id" = ${id}::uuid AND "householdId" = ${householdId}::uuid
+          AND (${expectedRevision ?? null}::text IS NULL OR (i.status IN ('NEEDED','PURCHASED')
+            AND md5(i.id::text || i.xmin::text || i."updatedAt"::text) = ${expectedRevision ?? null}
+            AND i."shoppingListId" = ${expectedListId ?? null}::uuid
+            AND EXISTS (SELECT 1 FROM "ShoppingList" l WHERE l.id=i."shoppingListId" AND l."householdId"=i."householdId" AND l.status='ACTIVE' FOR SHARE)))
+          RETURNING "id", "shoppingListId"`;
       if (!rows.length) throw new DomainError('SHOPPING_ITEM_NOT_FOUND', 'The shopping list item does not exist.', 404);
       return (await this.listItems(tx, rows[0].shoppingListId, householdId)).find((item: any) => item.id === id);
     }, { householdId });
@@ -170,7 +179,7 @@ export class ShoppingService {
   }
 
   private async listItems(tx: Tx, listId: string, householdId: string) {
-    return tx.$queryRaw<Array<Record<string, unknown>>>`SELECT i."id", i."shoppingListId", i."foodId", f."name" AS "foodName", i."productId", p."name" AS "productName", i."quantity"::text AS "quantity", i."unit"::text AS "unit", i."status"::text AS "status" FROM "ShoppingListItem" i JOIN "Food" f ON f."id" = i."foodId" LEFT JOIN "Product" p ON p."id" = i."productId" WHERE i."shoppingListId" = ${listId}::uuid AND i."householdId" = ${householdId}::uuid ORDER BY i."createdAt", i."id"`;
+    return tx.$queryRaw<Array<Record<string, unknown>>>`SELECT md5(i.id::text || i.xmin::text || i."updatedAt"::text) AS revision, i."id", i."shoppingListId", i."foodId", f."name" AS "foodName", i."productId", p."name" AS "productName", i."quantity"::text AS "quantity", i."unit"::text AS "unit", i."status"::text AS "status" FROM "ShoppingListItem" i JOIN "Food" f ON f."id" = i."foodId" LEFT JOIN "Product" p ON p."id" = i."productId" WHERE i."shoppingListId" = ${listId}::uuid AND i."householdId" = ${householdId}::uuid ORDER BY i."createdAt", i."id"`;
   }
 
   private async getPurchaseOrder(tx: Tx, householdId: string, id: string): Promise<Record<string, any>> {

@@ -58,7 +58,7 @@ export class ShoppingResolver {
 
   @Mutation(() => ShoppingListItemType)
   async updateShoppingListItem(@Ctx() ctx: RequestContext, @Args('input') input: UpdateShoppingItemInputType) {
-    return this.shopping.updateShoppingItem(ctx.householdId!, input.id, input.status, input.quantity);
+    return this.shopping.updateShoppingItem(ctx.householdId!, input.id, input.status, input.quantity, input.expectedRevision, input.expectedListId);
   }
 
   @Mutation(() => PurchaseOrderType)

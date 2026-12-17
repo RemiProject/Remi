@@ -87,3 +87,11 @@ export class ReminderSettings {
   @IsString() @Field(() => String) quietStart!: string;
   @IsString() @Field(() => String) quietEnd!: string;
 }
+
+@ObjectType()
+export class KitchenAlert {
+  @Field() itemId!: string;
+  @Field() name!: string;
+  @Field() kind!: string;
+  @Field(() => Boolean, {nullable:true}) estimated!: boolean | null;
+}
