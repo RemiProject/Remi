@@ -1,34 +1,36 @@
-# Premium app UI: implementation matrix
+# Premium application implementation matrix
 
-Status labels: COMPLETE AND VERIFIED · IMPLEMENTED BUT UNVERIFIED · IN PROGRESS · NOT STARTED · BLOCKED. "Verified" means it typechecks and lints; no on-device verification exists for any item. The visual reference for every item is `docs/premium-ui/concepts/index.html` (approved at `650df39`) plus `concepts/icons.html` for the refined icons.
+This tracks the integrated QA review. [Checkpoint](CHECKPOINT.md) and [handover](CODEX_HANDOVER.md) record the earlier development state. The [combined report](COMBINED_INTEGRATION.md) identifies the reviewed commits and release gates. References below are relative to mobile-app. “Emulator” means actual Android rendering or interaction. “Tests” means a controlled harness. Neither substitutes for owner sign-off.
 
-| # | Area | Status | Files | Done | Remaining / known problems | Required tests | Visual evidence |
-|---|---|---|---|---|---|---|---|
-| 1 | Bottom navigation | IMPLEMENTED BUT UNVERIFIED | `src/app/(tabs)/_layout.tsx` | Opaque Signature bar, filled active glyph in a pill, 12.5 sp labels, ripple, the bar paints the inset, clearance includes the raised Add | Fix `test-v4-navigation.cjs:12`, `test-kitchen.cjs:167`. Verify on device: safe area, keyboard hiding, RTL order, deep links, back | test-tab-navigation-structure, test-v4-navigation, test-kitchen, test-ui-refinement, verify-auth-navigation | Mockup: concepts `nav` boards |
-| 2 | Central Add | IMPLEMENTED BUT UNVERIFIED | same | 60 dp lemon squircle raised 22 dp, ring in the bar colour, haptic plus press scale, `accessibilityLabel` "Quick add" pushes `/quick-add` | Device check that it never covers content | test-kitchen (Quick add press) | Mockup |
-| 3 | Icon system | IMPLEMENTED BUT UNVERIFIED | `scripts/signature-glyphs.cjs`, `scripts/build-icons.cjs`, `src/components/ui/icon.tsx` | 31 redrawn or new glyphs, 6 filled variants, `variant` and `cutout` props, retry mirrored | Apply across other screens' icon usages where they still use art; old-versus-new board on device | Icon render smoke test | `concepts/icons.html` |
-| 4 | Shared headers | IN PROGRESS | `signature.tsx` `AppHeader`; `connected-ui.tsx` | `ConnectedScreen` uses `AppHeader` | `IntakeShell` (`StudioHeader`), scan screen, search and settings variants | UI tests touching ConnectedScreen | Mockup |
-| 5 | Theme tokens | IMPLEMENTED BUT UNVERIFIED | `src/theme/tokens.ts` | Added Signature semantic keys for light and dark; `signatureType`; `iconRoles` updated | Map or alias the Bloom palette only where screens are redesigned; check `iconRoles.navigation` (22 → 26) consumers | test-theme | — |
-| 6 | Typography | IMPLEMENTED BUT UNVERIFIED | `signatureType`, `SigText` | Roles: body 16, supporting 14, metadata 13, title 24/600, detail 19/600 | Device check of Plex Arabic and font scale 1.3 | — | — |
-| 7 | Shared components | IMPLEMENTED BUT UNVERIFIED | `src/components/ui/signature.tsx` | 14 primitives (see CHECKPOINT) | `WidgetPreviewCard`, `BottomSheet` restyle of `form-sheet.tsx`, `StatusMessage` | — | — |
-| 8 | Add Studio · Kitchen | IMPLEMENTED BUT UNVERIFIED | `src/screens/quick-add-screen.tsx` | Featured search card (opens `/add-ingredient?focus=1`), three method rows, nutrition shortcut | `test-v4-navigation.cjs:39` | test-v4-navigation, test-backend-kitchen | Mockup |
-| 9 | Add Studio · Shopping | IMPLEMENTED BUT UNVERIFIED | same | Household and private scope chips; real list preview with photos; Open household list | as above | as above | Mockup |
-| 10 | Add Studio · Recipe | IMPLEMENTED BUT UNVERIFIED | same | Link card opens `/import-recipe`; three steps; Your recipes; nutrition shortcut | The inline URL field from the mockup is replaced by a button to the existing import screen (no duplicated logic) | as above | Mockup |
-| 11 | Add Ingredient | IMPLEMENTED BUT UNVERIFIED | `src/screens/backend-add-food-screen.tsx` | Selected-food card with photo and Change; stepper plus unit picker; `SelectionTiles` storage; optional dates group (inline editor preserved); sticky Add to Kitchen | 6 failing tests in `test-backend-add-food.cjs` | test-backend-add-food, test-backend-kitchen | Mockup |
-| 12 | Shopping List | IMPLEMENTED BUT UNVERIFIED | `src/screens/connected-shopping-screen.tsx` | Summary card plus tonal actions, sticky Add item, filter chips with counts, `FoodThumb` rows, green completed check | Device check; aisle view | test-shopping, test-bilingual-search, test-kitchen | Mockup |
-| 13 | Add item sheet | IMPLEMENTED BUT UNVERIFIED | same (`FormSheet`) | Household chip, autofocused search, photo results, unit chips, result-naming primary | Drag-handle and header restyle in shared `form-sheet.tsx` not done | as above | Mockup |
-| 14 | Receipt Scanner | IN PROGRESS | `src/screens/intake-receipt-screen.tsx` | Capture surface, Take photo / Gallery, tips, manual row, privacy note | `ReviewView` restyle; processing and error states polish; `IntakeShell` header | test-receipt-retry, test-ui-refinement | Mockup |
-| 15 | Barcode Scanner | NOT STARTED | `src/screens/scan-screen.tsx` | — | Frame, bottom alternatives sheet, result card; no torch | test-barcode-review | Mockup |
-| 16 | Voice and typed purchases | IMPLEMENTED BUT UNVERIFIED | `src/components/voice-input.tsx`, `intake-receipt-screen.tsx`, `src/i18n/receipt-review.ts` | Mic card, Listening state, live transcript, Review purchases | 5 failing tests in `test-voice-lifecycle.cjs` | test-voice-lifecycle | Mockup |
-| 17 | Widget Settings | NOT STARTED | `src/app/widgets.tsx` | — | `SwitchRow` privacy (keep `configure()` semantics: off clears and cancels), segmented appearance, water and list preferences, quiet refresh | Widget tests in scripts | Mockup |
-| 18 | Widget Gallery | NOT STARTED | `src/app/widgets.tsx` | — | Previews must match the **final** native widgets from Codex's branch; `tiles.pin()` result is "request shown", not "added" | — | Mockup |
-| 19 | Arabic and RTL | IMPLEMENTED BUT UNVERIFIED | all | Logical start/end and `direction` per row; directional icons mirror | Device verification | — | Mockups |
-| 20 | Light and dark | IMPLEMENTED BUT UNVERIFIED | tokens | Dark Signature keys | Device verification | — | Mockups |
-| 21 | Accessibility | IMPLEMENTED BUT UNVERIFIED | all | Roles, labels, switch semantics, 48 dp targets | TalkBack and font-scale pass | — | — |
-| 22 | Keyboard and responsive | IMPLEMENTED BUT UNVERIFIED | Screen `footer`, `FormSheet` | Sticky footers via `Screen footer`; the sheet keeps KeyboardAvoidingView | Device check, 360 dp and large fonts | — | — |
-| 23 | Navigation regression | NOT STARTED | — | — | Run the verify scripts plus device back and deep-link checks | verify-auth-navigation | — |
-| 24 | Functional regression | IN PROGRESS | — | Full suite run: 709/742 | Fix 13 branch regressions; confirm about 19 schema tests after installing backend deps | `node --test scripts/test-*.cjs` | — |
-| 25 | Native QA build | NOT STARTED | — | — | Clean prebuild plus embedded build (see CODEX_HANDOVER) | check-widget-prebuild | — |
-| 26 | GitHub CI | NOT STARTED | `.github/workflows/mobile.yml` | — | Open a draft PR to trigger it | — | — |
-| 27 | Visual acceptance | NOT STARTED | — | — | Screenshots of the real app versus mockups, Samsung | — | — |
-| 28 | Integration readiness | NOT STARTED | — | — | After both branches are approved: merge plan, then one `Remi-Unified.apk` | — | — |
+## Checkpoint work items
+
+| # | Area and implementation | Evidence and scope |
+|---|---|---|
+| 1 | Concept C in src/app/(tabs)/_layout.tsx | Emulator, all four modes. Integrated bar paints inset, filled selection, 12.5 sp labels. Navigation tests. |
+| 2 | Raised lemon Add in same file | Preference-aware haptic, press feedback, quick-add route and clearance. Home captures and kitchen tests. |
+| 3 | Icons in scripts/signature-glyphs.cjs and src/components/ui/icon.tsx | Generated family, navigation fills, directional marks. See icon comparison. |
+| 4 | Shared AppHeader, ConnectedScreen, IntakeShell, Settings, scan and sheet | Top-level and modal back controls exercised. Legacy consumers compile. |
+| 5 | Semantic roles in src/theme/tokens.ts | Light and dark surfaces, text and selected controls captured. |
+| 6 | SigText and signatureType | English and Arabic rendering. Enlarged 130% test and responsive storage fix. |
+| 7 | src/components/ui/signature.tsx and form-sheet.tsx | Shared choices, statuses, rows, header and sheet. WidgetPreviewCard lives with the gallery. Full mobile suite passed. |
+| 8 | Add Studio · Kitchen in quick-add-screen.tsx | Search focus and capture routes tested. Nutrition shortcut retained. |
+| 9 | Add Studio · Shopping | Needed-only household count and preview. Private draft route tested. |
+| 10 | Add Studio · Recipe | Import and recipe destinations, no recipe published. |
+| 11 | backend-add-food-screen.tsx | Search, quantity, localized storage, dates, sticky save. Disposable inventory write and error-path tests. |
+| 12 | connected-shopping-screen.tsx | Needed/bought totals, actions, search and filters. Route reuse preserves pending edits. |
+| 13 | Shopping sheet | Keyboard, selected result, quantity, units, actual disposable add and count. |
+| 14 | intake-receipt-screen.tsx | Capture surface, typed text, real review, include/exclude and correction. Retry tests. Live photographed receipt pending. |
+| 15 | scan-screen.tsx | CameraView retained. Permission state and actual manual barcode lookup. Physical camera acquisition pending. |
+| 16 | voice-input.tsx and receipt review | Typed path and microphone interface. Lifecycle and late-event tests. Live speech quality pending. |
+| 17 | src/app/widgets.tsx | Native switches, privacy, appearance, amount, list, refresh. Separate QA only. |
+| 18 | Widget gallery and src/data/widget-previews.ts | All five from PR #46 renders. Android request and cancellation exercised. |
+| 19 | RTL | Four-mode evidence includes Arabic alignment, flow, labels and back icons. |
+| 20 | Appearance | Light and dark UI captures, System restored on emulator. |
+| 21 | Accessibility | Labels and roles checked. Owner reported clear spoken QA widget labels. Exhaustive app focus traversal pending. |
+| 22 | Keyboard and scaling | Emulator IME and 360 dp effective width. Sticky controls and reflow documented. |
+| 23 | Navigation | Back, deep links and bilingual route tests. |
+| 24 | Regression | [Failure inventory and counts](REGRESSION_RESULTS.md). No unexplained failures. |
+| 25 | Native QA | Clean Expo generation, embedded ARM64/x86_64 APK, installed hash verified on both targets. |
+| 26 | Hosted checks | Mobile CI green on all three source heads. See combined report. |
+| 27 | Visual evidence | [Actual screenshots, scope and exceptions](VISUAL_ACCEPTANCE.md). Physical verification remains partial. |
+| 28 | Integration | Separate draft PRs for both branches and combination. Awaiting acceptance before main or original-package work. |
