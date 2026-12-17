@@ -60,6 +60,8 @@ const grow=(h=true)=>space(h?'0dp':fill,h?fill:'0dp',weight);
 const paths={
  water:'M12,2.5 C9,7 5,10.8 5,15 A7,7 0,0 0,19 15 C19,10.8 15,7 12,2.5 Z',
  shopping:'M3,9.5 H21 L18.6,19 Q18.3,20 17.2,20 H6.8 Q5.7,20 5.4,19 Z M7,9.5 L10.5,4 M17,9.5 L13.5,4',
+ expiry:'M12,2 A10,10 0,1 1,11.99,2 M12,6 V12 L16,14',
+ stock:'M3,7 L12,2 L21,7 V17 L12,22 L3,17 Z M3,7 L12,12 L21,7 M12,12 V22',
  kitchen:'M6,21 V5 Q6,3 8,3 H16 Q18,3 18,5 V21 Z M6,10 H18 M9,6 V7.5 M9,13 V15.5',
  meals:'M3,16.5 H21 M4.5,16.5 A7.5,7.5 0,0 1,19.5 16.5 M12,9 V7 M4,19.5 H20',
  nutrition:'M3,12 H7.5 L9.5,8 L13,16 L15,12 H21',
@@ -73,6 +75,7 @@ const paths={
 const icons={
  water:['water','aqua'], shopping:['shopping','block_sub'], kitchen:['kitchen','accent'], meals:['meals','meals_sub'], nutrition:['nutrition','protein'],
  plus_night:['plus','night'], plus_pill:['plus','night'], plus_white:['plus','white'], undo:['undo','water_ink'], retry:['retry','water_ink'],
+ expiry:['expiry','amber_ink'], stock:['stock','white'],
  arrow:['arrow','subtle'], back:['back','subtle'], blank:['blank','market'], meals_mark:['meals','meals_sub'],
 };
 const vector=(paint,mirror=false)=>'<vector '+ns+' android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="'+mirror+'">'+paint+'</vector>';
@@ -148,15 +151,19 @@ module.exports=function generate(put){
   for(const lang of ['en','ar']){
    const ar=lang==='ar', ls=ar?'_ar':'';
    const [regular,medium]=fonts[lang];
-   for(const kind of Object.keys(headings))for(const variant of ['wide','small','tall','idle','preview']){
+   for(const kind of Object.keys(headings))for(const variant of ['wide','small','tall','split','idle','preview']){
     if(variant==='preview' && dark)continue;
     // Tall (3 × 3 and up) gets its own composition where a stretched 3 × 2 layout would leave dead space.
-    if(variant==='tall' && !['water','kitchen','meals','nutrition'].includes(kind))continue;
-    const tall=variant==='tall';
+    if(variant==='split' && kind!=='water')continue;
+    const split=variant==='split';
+    const tall=variant==='tall'||split;
     const small=variant==='small', preview=variant==='preview', idle=variant==='idle';
     const water=kind==='water', shop=kind==='shopping', kitchen=kind==='kitchen', meals=kind==='meals';
     function txt(k,role,tone,a='',w=fill,h=auto,lines=1){
-     const [sp,strong]=type[role];
+     const [baseSize,strong]=type[role];
+     const tallSize={title:19,primary:18,secondary:15,meta:14,tag:14};
+     const normalSize={title:15,primary:15,secondary:13,meta:12,tag:12};
+     const sp=(small?undefined:(tall?tallSize:normalSize)[role])??baseSize;
      const example=idle?'android:text="@string/'+(k==='name'?'sig_'+kind+'_name':'widget_start')+'"':
        preview && (k==='name'||k in sample[kind])?'android:text="@string/sig_'+kind+'_'+k+'"':'';
      const align=/android:gravity="center"/.test(a)?'center':'viewStart';
@@ -170,32 +177,49 @@ module.exports=function generate(put){
     }
     const icon=(k,src,size,a='')=>img(k,src+'_icon'+suffix,dp(size),dp(size),a);
     const bg=k=>'android:background="@drawable/sig_'+k+suffix+'"';
-    const pad=small?12:14;
+    const pad=small?10:tall?12:13;
     const root=(body,a='',padded=true)=>col('root',body,ns+' android:contentDescription="@string/sig_'+kind+'_name" '+bg('bg_'+kind)+' android:clipToOutline="true" android:layoutDirection="'+(ar?'rtl':'ltr')+'" '+(padded?'android:padding="'+dp(pad)+'" ':'')+a,fill,fill);
-    const header=(tone,iconKey,right='',h=18)=>row('top',icon('icon',iconKey,15)+txt('name','title',tone,start(6)+' '+weight,'0dp')+right,mid,fill,dp(h));
+    const header=(tone,iconKey,right='',h=0)=>row('top',icon('icon',iconKey,tall?21:16)+txt('name','title',tone,start(6)+' '+weight,'0dp')+right,mid,fill,h?dp(h):auto);
     let body;
     if(tall && kind==='water'){
      // One large ring holds the reading; the remaining amount sits under it.
-     const amount=txt('amount','value','night','android:gravity="center" android:paddingHorizontal="16dp" android:drawableStart="@drawable/sig_plus_pill_icon'+suffix+'" android:drawablePadding="5dp" '+bg('pill_lemon')+' android:layout_gravity="start|center_vertical"',auto,'36dp');
-     const actions=row('actions',frame('drink',amount,weight,'0dp','48dp')+frame('undo',img('undo_icon','undo_icon'+suffix,'36dp','36dp',bg('disc_ghost')+' android:padding="9dp" android:layout_gravity="center"'),start(4),'48dp','48dp'),mid,fill,'48dp');
+     const amount=txt('amount','value','night','android:gravity="center" android:paddingHorizontal="12dp" android:drawableStart="@drawable/sig_plus_pill_icon'+suffix+'" android:drawablePadding="5dp" '+bg('pill_lemon')+' android:layout_gravity="start|center_vertical"',fill,'46dp');
+     const undo=row('undo',img('undo_icon','undo_icon'+suffix,'23dp','23dp')+
+       txt('undo_text','secondary','water_ink',start(4),auto),mid+' android:gravity="center" '+bg('pill_ghost')+' '+start(8),'88dp','46dp');
+     const actions=row('actions',frame('drink',amount,weight,'0dp','48dp')+undo,mid,fill,'48dp');
      const inner=col('',row('',txt('metric','hero','water_ink',(ar?'':'android:letterSpacing="-0.03" '),auto)+txt('unit','value','water_sub',start(4)+' android:paddingBottom="4dp"',auto),'android:gravity="bottom|center_horizontal"',auto,auto)+txt('goal','secondary','water_sub',top(4)+' android:gravity="center"',auto),'android:gravity="center" android:layout_gravity="center"',auto,auto);
      const ring=frame('ringbox',img('ring','','140dp','140dp','android:layout_gravity="center" android:scaleType="fitCenter"')+inner,'android:layout_gravity="center"','140dp','140dp');
-     body=root(header('water_sub','water')+frame('',ring,weight,fill,'0dp').replace('<FrameLayout  ','<FrameLayout android:foregroundGravity="center" ')+txt('left','secondary','water_sub','android:gravity="center" '+top(6)+' android:layout_marginBottom="4dp"')+actions);
+     const remaining=txt('left','secondary','water_sub','android:gravity="center" '+top(6)+' android:layout_marginBottom="4dp"');
+     if(split){
+      const controls=col('',remaining+frame('drink',amount,top(10),fill,'52dp')+
+       undo.replace('android:layout_marginStart="8dp"','android:layout_marginTop="12dp" android:layout_gravity="center_horizontal"'),
+       mid+' '+weight,'0dp',fill);
+      body=root(header('water_sub','water')+row('',ring+controls,mid+' '+weight,fill,'0dp'));
+     }else body=root(header('water_sub','water')+frame('',ring,weight,fill,'0dp').replace('<FrameLayout  ','<FrameLayout android:foregroundGravity="center" ')+txt('left','secondary','water_sub','android:gravity="center" '+top(6)+' android:layout_marginBottom="4dp"')+actions);
     }else if(tall && kind==='kitchen'){
      // Two colour tiles carry the counts, so the height becomes the composition.
      const add=frame('add',img('','plus_white_icon'+suffix,'28dp','28dp',bg('disc_accent')+' android:padding="7dp" android:layout_gravity="end|center_vertical"'),'','40dp','40dp');
-     const tile=i=>col('line'+i,txt('count'+i,'hero',i?'white':'amber_ink','android:textSize="44sp"',fill)+grow(false)+txt('label'+i,'value',i?'white':'amber_ink','android:textSize="14sp"',fill,auto,2)+txt('sub'+i,'secondary',i?'accent_sub':'amber_sub',top(3),fill,auto,2)+txt('note'+i,'meta',i?'accent_sub':'amber_sub',top(3)),bg(i?'tile_accent':'tile_amber')+' android:padding="14dp" '+weight+(i?' '+start(10):''),'0dp',fill);
+     // Two horizontal alert strips keep each count adjacent to its category and detail.
+     const tile=i=>{
+      const ink=i?'white':'amber_ink', sub=i?'accent_sub':'amber_sub';
+      const totals=col('',icon('',i?'stock':'expiry',22,'android:layout_gravity="center_horizontal"')+
+       txt('count'+i,'hero',ink,'android:gravity="center"'),'android:gravity="center"','66dp',fill);
+      const copy=col('',txt('label'+i,'title',ink,'',fill,auto,2)+
+       txt('sub'+i,'secondary',sub,top(3),fill,auto,2)+txt('note'+i,'meta',sub,top(2)),
+       mid+' '+start(8)+' '+weight,'0dp',fill);
+      return row('line'+i,totals+copy,bg(i?'tile_accent':'tile_amber')+' android:paddingHorizontal="9dp" '+weight+(i?' '+top(10):''),fill,'0dp');
+     };
      const empty=col('empty',txt('emptytitle','value','text','android:textSize="16sp"')+txt('emptybody','secondary','subtle',top(5)+' android:lineSpacingExtra="2dp"',fill,auto,4),'android:visibility="gone" android:gravity="center_vertical" '+weight,fill,'0dp');
-     body=root(header('text','kitchen',add,40)+row('rows',tile(0)+tile(1),top(8)+' '+weight,fill,'0dp')+empty);
+     body=root(header('text','kitchen',add,40)+col('rows',tile(0)+tile(1),top(8)+' '+weight,fill,'0dp')+empty);
     }else if(tall && kind==='meals'){
      // The photo takes the spare height; the day's other meals follow underneath.
-     const photo=frame('feature',img('photo0','dish_fallback'+suffix,fill,fill,'android:scaleType="fitXY"')+txt('period0','tag','night','android:layout_gravity="start|top" android:layout_margin="8dp" android:paddingHorizontal="8dp" android:gravity="center" '+bg('tag'),auto,'20dp'),weight,fill,'0dp');
-     const mini=i=>col('tile'+i,img('','meals_rule'+suffix,fill,'1dp')+row('',img('photo'+i,'dish_fallback_small'+suffix,'24dp','24dp','android:scaleType="fitXY"')+txt('period'+i,'meta','meals_sub',start(8)+' android:textSize="10.5sp"',auto)+txt('recipe'+i,'secondary','meals_ink',start(8)+' '+weight,'0dp'),mid+' '+top(6),fill,auto),top(6),fill,auto);
-     body=root(col('tile0',photo+txt('recipe0','value','meals_ink',top(10)+' android:textSize="18sp"',fill,auto,2)+txt('serv0','secondary','meals_sub',top(3)),weight,fill,'0dp')+mini(1)+mini(2));
+     const photo=frame('feature',img('photo0','dish_fallback'+suffix,fill,fill,'android:scaleType="fitXY"')+txt('period0','tag','night','android:layout_gravity="start|top" android:layout_margin="8dp" android:paddingHorizontal="8dp" android:gravity="center" '+bg('tag')+' android:minHeight="26dp"',auto,auto),weight,fill,'0dp');
+     const mini=i=>col('tile'+i,img('','meals_rule'+suffix,fill,'1dp')+row('',img('photo'+i,'dish_fallback_small'+suffix,'38dp','38dp','android:scaleType="fitXY"')+txt('period'+i,'meta','meals_sub',start(8),auto)+txt('recipe'+i,'primary','meals_ink',start(8)+' '+weight,'0dp',auto,2),mid+' '+top(6),fill,auto),top(6),fill,auto);
+     body=root(col('tile0',photo+txt('recipe0','value','meals_ink',top(6)+' android:textSize="22sp"',fill,auto,2)+txt('serv0','secondary','meals_sub',top(3)),weight,fill,'0dp')+mini(1)+mini(2));
     }else if(tall && kind==='nutrition'){
      // Rings become the hero; the three readings sit in one row beneath them.
-     const cell=i=>col('tile'+i,row('',img('dot'+i,'dot_'+['energy','protein','fibre'][i]+suffix,'7dp','7dp')+txt('metric'+i,'meta','subtle',start(5)+' android:textSize="11.5sp"',auto),'android:gravity="center"',auto,auto)+
-       txt('pct'+i,'value','text','android:gravity="center" android:textSize="18sp" '+top(3),fill)+txt('sub'+i,'meta','subtle','android:gravity="center" '+top(1),fill),'android:gravity="center_horizontal" '+weight,'0dp',auto);
+     const cell=i=>col('tile'+i,row('',img('dot'+i,'dot_'+['energy','protein','fibre'][i]+suffix,'7dp','7dp')+txt('metric'+i,'meta','subtle',start(4),auto),'android:gravity="center"',auto,auto)+
+       txt('pct'+i,'value','text','android:gravity="center" android:textSize="18sp" '+top(3),fill)+txt('sub'+i,'meta','subtle','android:gravity="center" '+top(1),fill,auto,2),'android:gravity="center_horizontal" '+weight,'0dp',auto);
      body=root(header('text','nutrition')+frame('',img('rings','','140dp','140dp','android:layout_gravity="center" android:scaleType="fitCenter"'),weight,fill,'0dp')+row('rows',cell(0)+cell(1)+cell(2),top(10),fill,auto));
     }else if(idle){
      const ink=water?'water_ink':meals?'meals_ink':'text', sub=water?'water_sub':meals?'meals_sub':'subtle';
@@ -205,7 +229,7 @@ module.exports=function generate(put){
      const drink=frame('drink',amount,weight,'0dp','48dp');
      const undo=frame('undo',img('undo_icon','undo_icon'+suffix,'36dp','36dp',bg('disc_ghost')+' android:padding="9dp" android:layout_gravity="center"'),start(4),'48dp','48dp');
      const intake=row('',txt('metric',small?'heroC':'hero','water_ink','android:letterSpacing="-0.03"',auto)+txt('unit','value','water_sub',start(4)+' android:paddingBottom="4dp"',auto),'android:gravity="bottom"',fill,auto);
-     const goal=txt('goal','secondary','water_sub',top(6));
+     const goal=txt('goal','secondary','water_sub',top(1));
      const actions=row('actions',drink+undo,mid,fill,'48dp');
      if(small){
       body=root(header('water_sub','water')+grow(false)+intake+goal+img('bar','',fill,'6dp',top(ar?7:10)+' android:layout_marginBottom="'+(ar?4:6)+'dp" android:scaleType="fitXY"')+actions);
@@ -214,14 +238,14 @@ module.exports=function generate(put){
       body=root(header('water_sub','water')+row('reading',col('',intake+goal,weight,'0dp',auto)+ring,mid+' '+weight,fill,'0dp')+actions);
      }
     }else if(shop){
-     const lines=preview?4:small?3:5;
-     const line=i=>row('line'+i,icon('mark'+i,'blank',18)+icon('tick'+i,'tick',18,'android:visibility="gone"')+
+     const lines=preview?3:small?3:5;
+     const line=i=>row('line'+i,icon('mark'+i,'blank',tall?26:preview?21:19)+icon('tick'+i,'tick',tall?26:19,'android:visibility="gone"')+
        txt('label'+i,'primary','text',start(9)+' '+weight,'0dp')+txt('sub'+i,'secondary','subtle',start(6),auto),mid+' '+weight,fill,'0dp');
      const list=rep(lines,i=>(i?img('rule'+i,'rule'+suffix,fill,'1dp'):'')+line(i));
      const empty=txt('empty','secondary','subtle','android:visibility="gone" android:gravity="center_vertical" android:lineSpacingExtra="2dp"',fill,'0dp',3).replace('android:layout_height="0dp"','android:layout_height="0dp" '+weight);
      const add=(size,box)=>frame('add',img('','plus_night_icon'+suffix,dp(size),dp(size),bg('disc_lemon')+' android:padding="'+dp(size/4)+'" android:layout_gravity="'+(small?'center':'start|bottom')+'"'),'',dp(box),dp(box));
-     if(small){
-      const band=row('total',txt('metric','heroC','block_ink','android:textSize="28sp"',auto)+col('',txt('name','meta','block_sub','android:textSize="11.5sp"')+txt('left','secondary','block_ink'),start(8)+' '+weight,'0dp')+add(30,40),mid+' '+bg('block_t')+' android:paddingStart="12dp" android:paddingEnd="6dp" android:paddingVertical="4dp"',fill,auto);
+     if(small||tall||preview){
+      const band=row('total',txt('metric','heroC','block_ink','android:textSize="30sp"',auto)+col('',txt('name','title','block_sub',small?'android:textSize="12sp"':'')+txt('left','secondary','block_ink'),start(8)+' '+weight,'0dp')+add(tall?40:30,tall?50:40),mid+' '+bg('block_t')+' android:paddingStart="12dp" android:paddingEnd="6dp" android:paddingVertical="4dp"',fill,auto);
       body=root(band+col('rows',list+empty,weight+' android:paddingHorizontal="12dp" android:paddingTop="2dp"',fill,'0dp')+txt('more','meta','subtle','android:paddingHorizontal="12dp" android:paddingBottom="9dp" android:paddingTop="2dp"'),'',false);
      }else{
       const block=col('total',icon('icon','shopping',16)+txt('name','meta','block_sub',top(6)+' android:textSize="11.5sp"')+txt('metric','hero','block_ink','android:textSize="40sp" android:letterSpacing="-0.04" '+top(4),fill)+txt('left','meta','block_sub','android:textSize="11.5sp"')+grow(false)+add(34,42),bg(ar?'block_r':'block_l')+' android:paddingStart="12dp" android:paddingEnd="8dp" android:paddingTop="'+(ar?10:14)+'dp" android:paddingBottom="6dp"','78dp',fill);
@@ -237,11 +261,11 @@ module.exports=function generate(put){
      body=root(header('text','kitchen',add,40)+col('rows',line(0)+img('divider','rule'+suffix,fill,'1dp')+line(1),weight,fill,'0dp')+empty);
     }else if(meals){
      if(small){
-      const photo=frame('',img('photo0','dish_fallback'+suffix,fill,fill,'android:scaleType="fitXY"')+txt('period0','tag','night','android:layout_gravity="start|top" android:layout_margin="7dp" android:paddingHorizontal="8dp" android:gravity="center" '+bg('tag'),auto,'20dp'),weight,fill,'0dp');
+      const photo=frame('',img('photo0','dish_fallback'+suffix,fill,fill,'android:scaleType="fitXY"')+txt('period0','tag','night','android:layout_gravity="start|top" android:layout_margin="7dp" android:paddingHorizontal="8dp" android:gravity="center" '+bg('tag')+' android:minHeight="20dp"',auto,auto),weight,fill,'0dp');
       body=root(col('tile0',photo+txt('recipe0','value','meals_ink',top(9)+' android:textSize="16.5sp"',fill,auto,2)+txt('serv0','secondary','meals_sub',top(3)),'',fill,fill));
      }else{
       const mini=i=>col('tile'+i,img('','meals_rule'+suffix,fill,'1dp')+row('',img('photo'+i,'dish_fallback_small'+suffix,'24dp','24dp','android:scaleType="fitXY"')+col('',txt('period'+i,'meta','meals_sub','android:textSize="10.5sp"')+txt('recipe'+i,'secondary','meals_ink',top(1),fill,auto,1),start(8)+' '+weight,'0dp'),mid+' '+top(6),fill,auto),top(6),fill,auto);
-      const head=col('tile0',txt('period0','tag','night','android:paddingHorizontal="8dp" android:gravity="center" '+bg('tag'),auto,'20dp')+txt('recipe0','value','meals_ink',top(8)+' android:textSize="18sp" android:lineSpacingExtra="1dp"',fill,auto,2)+txt('serv0','secondary','meals_sub',top(3)),'',fill,auto);
+      const head=col('tile0',txt('period0','tag','night','android:paddingHorizontal="8dp" android:gravity="center" '+bg('tag')+' android:minHeight="20dp"',auto,auto)+txt('recipe0','value','meals_ink',top(8)+' android:textSize="18sp" android:lineSpacingExtra="1dp"',fill,auto,2)+txt('serv0','secondary','meals_sub',top(3)),'',fill,auto);
       body=root(row('',frame('feature',img('photo0','dish_fallback'+suffix,fill,fill,'android:scaleType="fitXY"'),'','86dp',fill)+col('',head+grow(false)+rep(4,i=>mini(i+1).replace('android:id="@+id/widget_tile'+(i+1)+'"','android:id="@+id/widget_tile'+(i+1)+'"'+(preview&&i>1?' android:visibility="gone"':''))),start(12)+' '+weight,'0dp',fill),'',fill,fill));
      }
     }else{
@@ -252,11 +276,11 @@ module.exports=function generate(put){
       const line=i=>row('tile'+i,img('dot'+i,'dot_'+['energy','protein','fibre'][i]+suffix,'7dp','7dp')+txt('metric'+i,'meta','subtle',start(6)+' android:textSize="11.5sp" '+weight,'0dp')+txt('pct'+i,'value','text','android:textSize="14sp"',auto)+txt('sub'+i,'meta','subtle',start(3)+' android:textSize="11sp"',auto),mid,fill,auto);
       body=root(header('text','nutrition')+row('',img('rings','','54dp','54dp')+lead,mid+' '+top(8),fill,auto)+grow(false)+col('',line(1)+space(fill,'7dp')+line(2),'',fill,auto));
      }else{
-      const gap=ar?'2dp':'8dp';
+      const gap=ar?'0dp':'6dp';
       body=root(header('text','nutrition')+row('rows',img('rings','','96dp','96dp')+col('',legend(0)+space(fill,gap)+legend(1)+space(fill,gap)+legend(2),start(12)+' '+weight,'0dp',auto),mid+' '+weight,fill,'0dp'));
      }
     }
-    const name=preview?'preview_'+kind:idle?'idle_'+kind:tall?'bento_'+kind+'_tall':small?'bento_'+(water?'compact':kind+'_small'):'bento_'+kind;
+    const name=preview?'preview_'+kind:idle?'idle_'+kind:split?'bento_water_split':tall?'bento_'+kind+'_tall':small?'bento_'+(water?'compact':kind+'_small'):'bento_'+kind;
     if(preview){
      put('res/'+(ar?'layout-ar':'layout')+'/'+name+'.xml',body);
      continue;

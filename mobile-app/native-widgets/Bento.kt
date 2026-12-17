@@ -21,9 +21,11 @@ internal class Bento(
     private val zone:String, private val system:Boolean, private val link:(Int,Boolean)->PendingIntent
 ) {
     private val scale=c.resources.configuration.fontScale
-    private val compact=width < 224 || scale>1.25f && width<300
-    // 3 × 3 and taller hosts get their own composition for Hydration, Kitchen and Meals.
-    private val tall=!compact && height>=250 && kind in listOf(0,2,3,4)
+    private val compact=width < 224 || scale>1.25f && height<250 && (width<300 || kind==4 || kind==2 || kind==1)
+    // Select by available dp, independently of launcher cell labels.
+    private val tall=!compact && height>=250
+    private val split=tall && kind==0 && width>=370 && height>=285 && scale<=1.2f
+    private val spacious=tall && height>=310 && width>=270 && scale<=1.15f
     private val sized=android.os.Build.VERSION.SDK_INT>=31
     // Some hosts (One UI) report a larger layout area and scale the whole view down.
     // Type grows with the reported height so the physical result matches the reference.
@@ -84,9 +86,10 @@ internal class Bento(
             bind(R.id.widget_top,if(retry)-2 else -1,retry)
             return v
         }
-        v=layout(if(tall)"bento_"+key+"_tall" else if(!compact)"bento_"+key else if(kind==0)"bento_compact" else "bento_"+key+"_small")
+        v=layout(if(split)"bento_water_split" else if(tall)"bento_"+key+"_tall" else if(!compact)"bento_"+key else if(kind==0)"bento_compact" else "bento_"+key+"_small")
         text(R.id.widget_name,title)
         bind(R.id.widget_root,-1)
+        if(height<200 && scale>1.2f && (kind==0 || kind==4))show(R.id.widget_top,false)
         if(kind==1 || kind==2) {
             val slot=(0 until rows.length()).firstOrNull {rows.getJSONObject(it).has("route") && rows.getJSONObject(it).optString("route") in listOf("addItem","add","shopping","settings")}
             show(R.id.widget_add,slot!=null)
@@ -130,6 +133,7 @@ internal class Bento(
             v.setInt(R.id.widget_amount,"setBackgroundResource",drawable(if(phase=="executing")"pill_wait" else "pill_ghost"))
             v.setTextColor(R.id.widget_amount,color("water_ink"))
             v.setTextViewCompoundDrawablesRelative(R.id.widget_amount,if(retry)drawable("retry_icon") else 0,0,0,0)
+            if(tall)show(R.id.widget_undo,false)
             v.setInt(R.id.widget_undo_icon,"setImageAlpha",110)
             bind(R.id.widget_drink,if(phase=="terminal")-1 else -2,phase!="terminal",description)
             if(undo)bind(R.id.widget_undo,if(retry || phase=="executing")-2 else -1,phase!="terminal",description)
@@ -157,7 +161,7 @@ internal class Bento(
         val progress=if(goal>0) total.toDouble()/goal else -1.0
         if(tall){
             // The ring scales with the host; the bitmap stays bounded and is shown with fitCenter.
-            val size=(height-28-18-48-34).coerceIn(120,168).coerceAtMost(width-28)
+            val size=if(split && sized) minOf(height-66,width-174,250) else (height-136).coerceIn(104,222).coerceAtMost(width-28)
             if(sized)for(view in listOf(R.id.widget_ringbox,R.id.widget_ring)){
                 v.setViewLayoutWidth(view,size.toFloat(),TypedValue.COMPLEX_UNIT_DIP)
                 v.setViewLayoutHeight(view,size.toFloat(),TypedValue.COMPLEX_UNIT_DIP)
@@ -165,18 +169,19 @@ internal class Bento(
             val ringSize=if(sized)size else 140
             show(R.id.widget_ring,goal>0)
             if(goal>0)v.setImageViewBitmap(R.id.widget_ring,Ink.ring(progress,color("aqua"),color("water_track"),minOf(px(ringSize.toFloat()),360)))
-            val inner=ringSize*0.8f-16-widthOf(unit(total),15f)
-            text(R.id.widget_metric,value,fit(value,(if(ar)36f else 42f)*k,inner))
-            text(R.id.widget_unit,unit(total),15f)
-            text(R.id.widget_goal,if(goal>0)n((progress*100).roundToInt())+t("% of ","٪ من ")+number(goal)+" "+unit(goal) else t("Set a daily goal in Remi","حدّد هدفًا يوميًا في ريمي"),12.5f)
+            val inner=ringSize*0.8f-16-widthOf(unit(total),18f)
+            text(R.id.widget_metric,value,fit(value,(if(ar)39f else 46f)*k,inner))
+            text(R.id.widget_unit,unit(total),if(spacious)19f else 15f)
+            text(R.id.widget_goal,if(goal>0)n((progress*100).roundToInt())+t("% of ","٪ من ")+number(goal)+" "+unit(goal) else t("Set a daily goal in Remi","حدّد هدفًا يوميًا في ريمي"),if(spacious)16f else 12f)
+            text(id("undo_text"),t("Undo","تراجع"),15f)
             val left=card.str("detail")
-            text(R.id.widget_left,left,13f)
+            text(R.id.widget_left,left,if(spacious)18f else 15f)
             show(R.id.widget_left,left.isNotBlank() && goal>0)
         }
         val ring=!compact && goal>0
         val room=width-(if(compact)24 else 28)-(if(ring)98 else 0)-widthOf(unit(total),15f*k)-6
         // Arabic-Indic digits sit taller in the system Arabic face; start smaller so nothing clips.
-        if(!tall)text(R.id.widget_metric,value,fit(value,(if(compact)(if(ar)30f else 36f) else if(ar)36f else 42f)*k,room))
+        if(!tall)text(R.id.widget_metric,value,fit(value,(if(compact)(if(ar)30f else 36f) else if(ar && height<200)31f else if(ar)36f else 42f)*k,room))
         if(!tall)text(R.id.widget_unit,unit(total),15f*k)
         if(!tall)text(R.id.widget_goal,if(goal>0)t("of ","من ")+number(goal)+" "+unit(goal)+t(" goal"," هدف") else t("Set a daily goal in Remi","حدّد هدفًا يوميًا في ريمي"),(if(ar)12f else 12.5f)*k)
         if(tall){
@@ -193,26 +198,26 @@ internal class Bento(
             show(R.id.widget_ringbox,ring)
             if(ring){
                 v.setImageViewBitmap(R.id.widget_ring,Ink.ring(progress,color("aqua"),color("water_track"),px(88f)))
-                text(R.id.widget_ratio,n((progress*100).roundToInt())+t("%","٪"),19f*k.coerceAtMost(1.1f))
+                text(R.id.widget_ratio,n((progress*100).roundToInt())+t("%","٪"),20f*k)
             }
         }
         show(R.id.widget_undo,rows.length()>1)
         if(rows.length()>1)bind(R.id.widget_undo,1,true,rows.getJSONObject(1).getString("label"))
-        text(R.id.widget_amount,n(amount)+" "+ml,if(compact && (width<188 || scale>1.25f))12f else 13.5f*k.coerceAtMost(1.1f))
+        text(R.id.widget_amount,n(amount)+" "+ml,if(compact && (width<188 || scale>1.25f))12f else if(tall)18f else 15f*k)
         bind(R.id.widget_drink,0,true,t("Add ","أضف ")+n(amount)+" "+ml)
     }
 
     private fun shopping(card:JSONObject,rows:JSONArray,details:Boolean){
         val slots=(0 until rows.length()).filter {rows.getJSONObject(it).has("cmd")}
         val count=card.optInt("total")
-        val rowHeight=maxOf(if(compact)30 else 32,(30*scale).roundToInt())
-        val chrome=if(compact)(70*scale.coerceAtLeast(1f)).roundToInt() else 30
+        val rowHeight=maxOf(if(tall)42 else if(compact)30 else 34,(30*scale).roundToInt())
+        val chrome=if(tall)(84*scale.coerceAtLeast(1f)).roundToInt() else if(compact)(70*scale.coerceAtLeast(1f)).roundToInt() else 30
         val limit=((height-chrome)/rowHeight).coerceIn(1,if(compact)3 else 5)
         text(R.id.widget_metric,if(card.has("total"))n(count) else "–",(if(compact)(if(ar)24f else 28f) else if(ar)32f else 40f)*k)
         val left=when {
             !card.has("total")->card.optString("value")
             count==0->t("all done","تم كل شيء")
-            compact->t("left to buy","متبقية للشراء")
+            compact || tall->t("left to buy","متبقية للشراء")
             else->t("left","متبقية")
         }
         text(R.id.widget_left,left)
@@ -240,13 +245,13 @@ internal class Bento(
             val row=rows.getJSONObject(slot)
             val done=row.optString("status")=="NEEDED"
             val label=id("label"+i)
-            text(label,row.str("food"))
+            text(label,row.str("food"),if(spacious)19f else if(tall)16f else if(!compact && width<270)14f*k else if(!compact)15f*k else 0f)
             v.setInt(label,"setPaintFlags",Paint.ANTI_ALIAS_FLAG or if(done) Paint.STRIKE_THRU_TEXT_FLAG else 0)
             // System layouts are re-inflated by the launcher on a theme change.
             // A literal RemoteViews color would override the new XML palette.
             if(!system) v.setTextColor(label,color(if(done)"subtle" else "text"))
             val qty=row.optString("qty")
-            text(id("sub"+i),qty)
+            text(id("sub"+i),qty,if(spacious)17f else if(tall)15f else if(!compact)13f*k else 0f)
             show(id("sub"+i),!compact && qty.isNotBlank() && qty.length<=12)
             show(id("mark"+i),!done)
             show(id("tick"+i),done)
@@ -269,8 +274,8 @@ internal class Bento(
         for(i in 0..1){
             val row=rows.getJSONObject(i)
             val count=row.optInt("count")
-            text(id("count"+i),n(count))
-            text(id("label"+i),if(i==0)t("Expiring soon","تنتهي قريبًا") else t("Running low","على وشك النفاد"))
+            text(id("count"+i),n(count),if(tall)fit(n(count),if(spacious)42f else 34f,64f) else if(compact && scale>1.2f)16f else 0f)
+            text(id("label"+i),if(i==0)t("Expiring soon","تنتهي قريبًا") else t("Running low","على وشك النفاد"),if(spacious)20f else if(tall)16f else if(compact && scale>1.2f && width<190)11f else 0f)
             val parts=row.str("summary").split(" · ")
             val food=row.str("food")
             val sub=when {
@@ -280,14 +285,14 @@ internal class Bento(
                 food.isNotBlank() && count>1->food+" +"+n(count-1)+t(" more"," أخرى")
                 else->food
             }
-            text(id("sub"+i),sub)
+            text(id("sub"+i),sub,if(spacious)17f else if(tall)14f else 0f)
             show(id("sub"+i),sub.isNotBlank())
             val source=parts.getOrNull(1).orEmpty()
             val note=if(i==0 && count>0 && source.isNotBlank()) (if(source==estimated)t("Estimated guidance","تقدير إرشادي") else t("Recorded date","تاريخ مسجّل")) else ""
             if(!compact){
                 text(id("note"+i),note)
                 // The source note is a third line; Arabic needs the taller hosts (≥ 200 dp) for it.
-                show(id("note"+i),note.isNotBlank() && (tall || !ar || height>=200))
+                show(id("note"+i),note.isNotBlank() && (if(tall) spacious || height>=285 && scale<=1f else !ar || height>=200))
             }
             bind(id("line"+i),i,false,row.getString("label")+" "+row.str("summary"))
         }
@@ -335,10 +340,10 @@ internal class Bento(
         }
         if(tall){
             val others=slots.filter{it!=focus}
-            val room=((height-28-130)/42).coerceIn(0,2).coerceAtMost(others.size)
-            val titleLines=if(details && widthOf(headline,18f)>width-28f)2 else 1
+            val room=((height-24-128*scale)/54).toInt().coerceIn(0,2).coerceAtMost(others.size)
+            val titleLines=if(details && widthOf(headline,22f)>width-28f)2 else 1
             bind(id("feature"),focus,false,label)
-            photo(R.id.widget_photo0,lead,width-28f,maxOf(80f,height-28f-52f-22f*titleLines-42f*room),16f)
+            photo(R.id.widget_photo0,lead,width-24f,maxOf(64f,height-24f-30f-26f*titleLines-51f*room),16f)
             for(i in 1..2){
                 val tile=id("tile"+i)
                 val slot=others.getOrNull(i-1)
@@ -347,7 +352,7 @@ internal class Bento(
                 val row=rows.getJSONObject(slot)
                 text(id("period"+i),row.getString("label").substringBefore(" · "))
                 text(id("recipe"+i),if(details)row.str("title",row.str("recipe")) else t("Planned","مخطط"))
-                photo(id("photo"+i),row,24f,24f,7f)
+                photo(id("photo"+i),row,38f,38f,9f)
                 bind(tile,slot,false,row.getString("label"))
             }
             return
@@ -383,8 +388,8 @@ internal class Bento(
             val value=raw.substringBefore("/")
             val goal=if(raw.contains("/"))raw.substringAfter("/") else ""
             if(tall){
-                text(id("metric"+i),names[i])
-                text(id("pct"+i),value,18f)
+                text(id("metric"+i),names[i],fit(names[i],if(spacious)16f else 14f,(width-30f)/3-13))
+                text(id("pct"+i),value,fit(value,if(spacious)28f else 22f,(width-30f)/3))
                 // Without a configured goal: the real quantity only. No percentage, no ring.
                 text(id("sub"+i),if(goal.isNotBlank())"/ "+goal+" "+units[i] else units[i]+" · "+t("no goal","بلا هدف"))
             }else if(compact && i==0){
@@ -397,7 +402,7 @@ internal class Bento(
                 text(id("sub"+i),if(goal.isNotBlank())"/ "+goal+" "+units[i] else units[i]+" · "+t("no goal","بلا هدف"))
             }else{
                 text(id("metric"+i),names[i]+" · "+units[i])
-                text(id("pct"+i),value,15f*k.coerceAtMost(1.1f))
+                text(id("pct"+i),value,(if(ar && height<200)15f else 17f)*k)
                 // Without a configured goal: the real quantity only. No percentage, no ring.
                 text(id("sub"+i),if(goal.isNotBlank())"/ "+goal else "· "+t("no goal","بلا هدف"))
             }
@@ -406,7 +411,7 @@ internal class Bento(
         val drawn=progress.any{it>=0}
         show(R.id.widget_rings,drawn)
         if(tall){
-            val size=(height-28-18-80).coerceIn(120,176).coerceAtMost(width-28)
+            val size=(height-60-(85*scale).roundToInt()).coerceIn(78,220).coerceAtMost(width-28)
             if(sized){
                 v.setViewLayoutWidth(R.id.widget_rings,size.toFloat(),TypedValue.COMPLEX_UNIT_DIP)
                 v.setViewLayoutHeight(R.id.widget_rings,size.toFloat(),TypedValue.COMPLEX_UNIT_DIP)

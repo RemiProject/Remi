@@ -167,15 +167,21 @@ test('missing goals never draw a ring and JSON nulls never become text',()=>{
  assert.match(view,/isNull\(key\)/);
  assert.doesNotMatch(view,/optString\("(food|title|summary)"\)/);
 });
-test('3 × 3 hosts get purpose-built Hydration, Kitchen, Meals and Nutrition layouts in every theme and language',()=>{
+test('3 × 3 hosts get purpose-built layouts for all five cards in every theme and language',()=>{
  const files={};require('../plugins/widget-layouts')((name,xml)=>files[name]=xml);
- for(const k of ['water','kitchen','meals','nutrition'])for(const ls of ['','_ar'])for(const sfx of ['','_dark']){
+ for(const k of ['water','shopping','kitchen','meals','nutrition'])for(const ls of ['','_ar'])for(const sfx of ['','_dark']){
    const xml=files['res/layout/bento_'+k+'_tall'+ls+sfx+'.xml'];
    assert.match(xml,/widget_root/);
    assert.equal(files['res/layout/bento_'+k+'_tall'+ls+'_system.xml']!==undefined,true);
  }
  assert.match(files['res/layout/bento_kitchen_tall.xml'],/widget_line0[\s\S]*widget_line1/);
  const view=fs.readFileSync('native-widgets/Bento.kt','utf8');
- assert.match(view,/height>=250 && kind in listOf\(0,2,3,4\)/);
+ assert.match(view,/tall=!compact && height>=250/);
+ for(const lang of ['', '_ar'])for(const theme of ['', '_dark', '_system']){
+   const xml=k=>files['res/layout/bento_'+k+lang+theme+'.xml'];
+   for(const mode of ['water_tall','water_split'])assert.match(xml(mode),/widget_undo_text/);
+   assert.match(xml('shopping_tall'),/widget_total[\s\S]*widget_line4/);
+   assert.match(xml('kitchen_tall'),/expiry_icon[\s\S]*stock_icon/);
+ }
  assert.match(view,/"bento_"\+key\+"_tall"/);
 });
