@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>REMI SIGNATURE board export</title><link rel="stylesheet" href="concepts.css"><style>body{background:#fff}.page{padding:16px;max-width:none}.board{margin:0}</style></head><body><div class="page" id="b"></div>
+<script src="concepts.js"></script><script>
+// Single-board export used to produce png/: board.html?k=C&m=0 (m: 0 EN light, 1 EN dark, 2 AR light, 3 AR dark, s0/s1 states)
+const q=new URLSearchParams(location.search),k=q.get('k')||'C',m=q.get('m')||'0';
+const M=[['en','light','English · Light'],['en','dark','English · Dark'],['ar','light','العربية · فاتح'],['ar','dark','العربية · داكن']];
+const names={A:'A · Quiet Luxury',B:'B · Organic Wellness',C:'C · Signature Modern'};
+document.getElementById('b').innerHTML=m==='s0'?RemiConcepts.states('en','light','Interaction states · English · Light'):m==='s1'?RemiConcepts.states('ar','dark','حالات التفاعل · العربية · داكن'):RemiConcepts.board(k,...M[+m],names[k]);
+</script></body></html>
