@@ -20,7 +20,7 @@ This tracks the integrated QA review. [Checkpoint](CHECKPOINT.md) and [handover]
 | 12 | connected-shopping-screen.tsx | Needed/bought totals, actions, search and filters. Route reuse preserves pending edits. |
 | 13 | Shopping sheet | Keyboard, selected result, quantity, units, actual disposable add and count. |
 | 14 | intake-receipt-screen.tsx | Capture surface, typed text, real review, include/exclude and correction. Retry tests. Live photographed receipt pending. |
-| 15 | scan-screen.tsx | CameraView retained. Permission state and actual manual barcode lookup. Physical camera acquisition pending. |
+| 15 | scan-screen.tsx | CameraView retained. Permission, live emulated preview, manual lookup and unknown result. Physical camera acquisition pending. |
 | 16 | voice-input.tsx and receipt review | Typed path and microphone interface. Lifecycle and late-event tests. Live speech quality pending. |
 | 17 | src/app/widgets.tsx | Native switches, privacy, appearance, amount, list, refresh. Separate QA only. |
 | 18 | Widget gallery and src/data/widget-previews.ts | All five from PR #46 renders. Android request and cancellation exercised. |

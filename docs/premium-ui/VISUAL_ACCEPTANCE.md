@@ -38,4 +38,4 @@ The following interactions were captured on an earlier integrated trial during c
 
 ## Acceptance boundaries
 
-The camera frame, spoken recognition and full focus order require additional hardware checks. Screenshots alone cannot verify screen reader output. The owner confirmed resizing and spoken widget labels on the Samsung. No personal launcher capture was collected. See [widget verification](../widget-redesign/INTEGRATED_QA.md) for separate native evidence.
+On the follow-up c3573f3 build, allowing one-time camera access opened the [live Android CameraView with an emulated video feed](screens/camera3.webp). Entering an [unknown barcode](screens/unknown.webp) returned an actionable retry state. A physical barcode, real receipt image, spoken recognition and full focus order still require hardware checks. Screenshots alone cannot verify screen reader output. The owner confirmed resizing and spoken widget labels on the Samsung. No personal launcher capture was collected. See [widget verification](../widget-redesign/INTEGRATED_QA.md) for separate native evidence.

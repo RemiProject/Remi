@@ -53,3 +53,7 @@ The combined inventory is 742 checkpoint cases plus three native widget cases an
 2. Run pnpm typecheck, pnpm lint and the unit tests in the backend. Start an isolated API with its own database and disposable identity. Verify its environment before enabling live checks.
 3. In mobile-app set REMY_TEST_API_URL to the disposable server origin. Run node --test "scripts/test-*.cjs", pnpm typecheck and pnpm lint. Inspect totals, failures **and** skips. The mobile suite includes the navigation, voice lifecycle, barcode, receipt, shopping, widget and authenticated-request regressions.
 4. Follow the [combined record](COMBINED_INTEGRATION.md) for device scope. Device API routing and the host-side live test URL differ. Never redirect the QA application to the owner's service.
+
+## Native accessibility follow-up
+
+A real launcher can retain a content description through a RemoteViews reapply. The Samsung node inspection prompted a renderer fix and an Android reapply test. The final application sources differ from 6450f00 only in Bento.kt and the test harness. The full local mobile rerun at c3573f3 passed 749 of 749 with no skips. Full Expo lint and typecheck passed. [Corrected widget CI](https://github.com/RemiProject/Remi/actions/runs/50164754278) and [combined CI](https://github.com/RemiProject/Remi/actions/runs/50164755624) passed. Android instrumentation is accounted for in [widget QA](../widget-redesign/INTEGRATED_QA.md), separately from Node totals.
