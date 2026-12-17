@@ -1,7 +1,7 @@
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const { validate, route } = require('./gateway.cjs');
-const { answer } = require('./mdns.cjs');
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { validate, route } from './gateway.mjs';
+import { answer } from './mdns.mjs';
 
 const pair = { address: '192.168.20.2', phone: '192.168.20.3', name: 'remi-012345abcdef.local', bucket: 'test-media' };
 const headers = { host: pair.name + ':38443', 'content-type': 'application/json; charset=utf-8' };

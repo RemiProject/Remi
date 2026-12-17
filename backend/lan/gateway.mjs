@@ -1,10 +1,10 @@
 // Optional paired Android gateway. No general proxy, static file server or public listener.
-const fs = require('node:fs');
-const path = require('node:path');
-const http = require('node:http');
-const https = require('node:https');
-const net = require('node:net');
-const { advertise } = require('./mdns.cjs');
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import https from 'node:https';
+import net from 'node:net';
+import { advertise } from './mdns.mjs';
 
 function network(ip) {
   if (!net.isIPv4(ip) || !/^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(ip)) throw Error('Private IPv4 required');
@@ -45,7 +45,7 @@ function serve(dir) {
     const kind = route(req, pair);
     if (!kind) return res.writeHead(403).end();
     const start = Date.now();
-    res.once('finish', () => console.log(new Date().toISOString(), kind, res.statusCode, Date.now() - start));
+    res.once('finish', () => process.stdout.write([new Date().toISOString(), kind, res.statusCode, Date.now() - start].join(' ') + '\n'));
     const media = kind === 'media';
     const headers = { host: req.headers.host };
     for (const h of ['content-type', 'content-length', 'accept', ...(media ? ['range'] : ['authorization', 'x-household-id'])]) {
@@ -69,5 +69,5 @@ function serve(dir) {
   server.maxConnections = 32;
   server.listen(38443, pair.address, () => advertise(pair));
 }
-if (require.main === module) serve(process.argv[2]);
-module.exports = { validate, route };
+if (import.meta.main) serve(process.argv[2]);
+export { validate, route };

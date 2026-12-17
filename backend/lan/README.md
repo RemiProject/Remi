@@ -1,6 +1,6 @@
 # Paired Android LAN gateway
 
-Optional for one private Wi-Fi installation. Use Node 24. Keep the API, PostgreSQL and S3 bound to loopback. The gateway is an additional process and has no database or JWT credentials. Start with `node backend/lan/gateway.cjs <protected-directory>`. On Windows use a dedicated executable and scope the firewall to its path.
+Optional for one private Wi-Fi installation. Use Node 24. Keep the API, PostgreSQL and S3 bound to loopback. The gateway is an additional process and has no database or JWT credentials. Start with `node backend/lan/gateway.mjs <protected-directory>`. On Windows use a dedicated executable and scope the firewall to its path.
 
 - Reserve the computer and handset IPv4 leases on the same private /24. Use a stable random name of the form `remi-<12 lowercase hex digits>.local`. Create an ACL-restricted directory outside version control with `pair.json` containing strings `address` (computer), `phone`, `name` and `bucket` (the existing path-style object bucket).
 - Use a dedicated private CA. Store the server leaf chain in `server.pem` with a DNS SAN matching the exact name and the server key in `server.key`. Keep the CA signing key separate from the serving process when possible. Renew before expiry with the same CA and DNS SAN. Never install a global trust override.

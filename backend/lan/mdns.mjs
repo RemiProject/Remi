@@ -1,5 +1,5 @@
 // Single-record responder for a paired phone. Ignore all unrelated LAN queries.
-const dgram = require('node:dgram');
+import dgram from 'node:dgram';
 const group = '224.0.0.251';
 
 function answer(data, port, name, address) {
@@ -38,4 +38,4 @@ function advertise({ address, phone, name }) {
   });
   return socket;
 }
-module.exports = { answer, advertise };
+export { answer, advertise };
