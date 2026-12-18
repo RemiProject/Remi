@@ -1,0 +1,7 @@
+# Local activity privacy
+
+Settings are account-specific in Expo SecureStore. Device health records belong to the Android profile. Only connect your own profile. Remi does not establish ownership of an Android profile from a Remi login. The permission explanation appears before the request. The system permission usage alias opens a separate privacy notice. Allow read access individually for steps, distance and active calories. No write, GPS, body sensor, extended history or general activity recognition permission is added. A background read is requested separately from the gallery when supported on API 35+ or U extension 13 and when widget sharing is on.
+
+No raw measurements are persisted by this feature. Health values remain in process memory and appear in RemoteViews only with both visibility switches. Never put values into analytics, deep links or backend requests. The optional stride and goals are private preferences. Disconnect stops reads in Remi. Revoke system access separately in Health Connect. Neither operation deletes source records.
+
+On sign-out the account reader unmounts and clears local sharing and native snapshot state. On permission change the next render invalidates the old grant set. A stopped process, launcher cache, delayed broadcast or an OS permission kill may leave the previous RemoteViews visible until the next permitted update. For immediate privacy hide the widget first or remove it. Device-wide privacy, account switching under process death and launcher timing still require hardware verification.
