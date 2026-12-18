@@ -37,8 +37,19 @@ test('manifest limits access to approved reads and has one privacy alias',()=>{
 });
 test('native source contracts for aggregation, permission races and privacy',()=>{
  const native=fs.readFileSync('native-widgets/Health.kt','utf8');
- for(const key of ['STEPS_COUNT_TOTAL','ACTIVE_CALORIES_TOTAL','DISTANCE_TOTAL','inCalories?.div(1000.0)','inMeters?.div(1000.0)','ticket==Motion.epoch','c.grants()==granted','atStartOfDay(zone)','date.plusDays(1)','getExtensionVersion(34)>=20','grants!=allowed','getAppWidgetIds','remi-v4:///activity'])assert.ok(native.includes(key),key);
+ for(const key of ['STEPS_COUNT_TOTAL','ACTIVE_CALORIES_TOTAL','DISTANCE_TOTAL','inCalories?.div(1000.0)','inMeters?.div(1000.0)','ticket==Motion.epoch','c.grants()==granted','atStartOfDay(zone)','date.plusDays(1)','getExtensionVersion(34)>=20','grants!=allowed','getAppWidgetIds','remi-v4://widget-open?r=activity&w='])assert.ok(native.includes(key),key);
  assert.match(native,/backgroundSupported.*getExtensionVersion\(34\)>=13/);
  assert.ok(native.includes('!Motion.background || !c.backgroundAllowed()'));
  assert.doesNotMatch(native,/readRecords\(|https?:|Log\./);
+});
+
+test('history groups closed days by date, bounds reads and keeps retry reachable',()=>{
+ const source=fs.readFileSync('native-widgets/Health.kt','utf8');
+ assert.match(source,/aggregateGroupByPeriod\(query,Period.ofDays\(1\)/);
+ assert.match(source,/today.toEpochDay\(\)-group.startTime.toLocalDate\(\).toEpochDay\(\)/);
+ assert.match(source,/withTimeoutOrNull/);
+ assert.ok(!source.includes('for(index in 0 until days)'));
+ const screen=fs.readFileSync('src/app/activity.tsx','utf8');
+ assert.ok(screen.includes('(linked || error) && <SigButton icon="retry"'));
+ assert.ok(screen.includes('Some days could not be read'));
 });

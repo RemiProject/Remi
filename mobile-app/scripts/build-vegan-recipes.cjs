@@ -10,7 +10,7 @@ for (const line of rows('foods.csv')) { const [name, , code] = cells(line); cate
 for (const food of JSON.parse(fs.readFileSync(data + 'cookbook-foods.json', 'utf8'))) category[food.name] ??= food.category_code;
 const ANIMAL = new Set(['DAIRY', 'EGGS', 'FISH', 'MEAT', 'POULTRY']);
 // Animal products that the food categories file under sweets, oils or condiments.
-const ANIMAL_NAME = /\b(honey|gelatin|mayonnaise|ghee|butter|anchov\w*|fish sauce|lard|cream|yogh?urt|cheese|milk)\b/i;
+const ANIMAL_NAME = /\b(chicken|beef|pork|lamb|duck|shrimp|oyster sauce|honey|gelatin|mayonnaise|ghee|butter|anchov\w*|fish sauce|lard|cream|yogh?urt|cheese|milk)\b/i;
 const plant = food => category[food] !== undefined && !ANIMAL.has(category[food]) && !ANIMAL_NAME.test(food);
 
 const foods = {};

@@ -8,7 +8,7 @@ export const nutritionFields = 'nutrition { calories proteinG carbsG fatG fiberG
 
 /** Every required ingredient was counted, so the figures are estimates rather than lower bounds. */
 export const nutritionComplete = (n: RecipeNutrition | null | undefined): n is RecipeNutrition =>
-  !!n && n.countedIngredients === n.totalIngredients;
+  !!n && n.totalIngredients > 0 && n.countedIngredients === n.totalIngredients;
 
 export type NutritionLabel = 'high-protein' | 'high-fibre' | 'low-calorie' | 'low-carb';
 /** Per serving. High protein follows Mob's ">30 g"; the others are Remi's own thresholds, documented in docs/nutrition.md. */
@@ -35,16 +35,18 @@ export function energySplit(n: Pick<RecipeNutrition, 'proteinG' | 'carbsG' | 'fa
 }
 
 export interface DayTotals { calories: number; proteinG: number; carbsG: number; fatG: number; meals: number; missing: number }
-/** One serving of each planned meal: what one person eats that day. Meals whose recipe has no nutrition are counted as missing. */
-export function plannedDayTotals(meals: readonly { recipeId: string }[], nutritionByRecipe: ReadonlyMap<string, RecipeNutrition | null | undefined>): DayTotals {
+/** Scale planned servings, defaulting to one when no count was supplied. Meals whose recipe has no nutrition are counted as missing. */
+export function plannedDayTotals(meals: readonly { recipeId: string; servings?: number|string }[], nutritionByRecipe: ReadonlyMap<string, RecipeNutrition | null | undefined>): DayTotals {
   const totals: DayTotals = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0, meals: meals.length, missing: 0 };
   for (const meal of meals) {
     const n = nutritionByRecipe.get(meal.recipeId);
-    if (!n) { totals.missing++; continue; }
+    const servings = meal.servings === undefined ? 1 : Number(meal.servings);
+    if (!n || !Number.isFinite(servings) || servings <= 0) { totals.missing++; continue; }
     if (!nutritionComplete(n)) totals.missing++;
-    totals.calories += n.calories; totals.proteinG += n.proteinG; totals.carbsG += n.carbsG; totals.fatG += n.fatG;
+    totals.calories += n.calories * servings; totals.proteinG += n.proteinG * servings;
+    totals.carbsG += n.carbsG * servings; totals.fatG += n.fatG * servings;
   }
-  return { ...totals, proteinG: Math.round(totals.proteinG), carbsG: Math.round(totals.carbsG), fatG: Math.round(totals.fatG) };
+  return { ...totals, calories: Math.round(totals.calories), proteinG: Math.round(totals.proteinG), carbsG: Math.round(totals.carbsG), fatG: Math.round(totals.fatG) };
 }
 
 /** Whole percentage of a target, or null when there is no target. */

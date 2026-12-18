@@ -210,7 +210,9 @@ export function refreshWidgets(locale?:string){
   return active;
 }
 export async function openWidget(r:string,w:number,i:number){
-  const kind=tiles?.kind(w), s=snapshot();
+  const kind=tiles?.kind(w);
+  if(kind==='ActivityTile')return r==='activity' && i===-1?'/activity' as const:undefined;
+  const s=snapshot();
   if(kind && r && s.bindings?.[kind]===r && i===-1 && (s.noHome || s.access==='noHome'))
     return {pathname:'/feature',params:{feature:'household'}} as const;
   if(!kind || !r || s.bindings?.[kind]!==r || !s.options?.visible || !s.cards || !s.at || Date.now()-s.at>3600000) return;

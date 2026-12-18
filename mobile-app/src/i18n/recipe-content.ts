@@ -1,4 +1,9 @@
 const arabicRecipeContent: Readonly<Record<string, string>> = {
+  "Put the chicken directly into the pot with water. Bring to a boil and skim the foam. Do not wash raw chicken.": "ضع الدجاج مباشرة في القدر مع الماء. اتركه يغلي وأزل الرغوة. لا تغسل الدجاج النيئ.",
+  "Simmer until a thermometer reads at least 74 °C inside the thickest parts of the breast and thigh, away from bone.": "اتركه على نار هادئة حتى يسجل ميزان حرارة الطعام ٧٤ درجة مئوية على الأقل في أسمك جزء من الصدر والفخذ بعيدًا عن العظم.",
+  "Bake at 220 °C, turning once, or cook in a covered pan. Check that the ground beef reaches 71 °C internally before serving.": "اخبزه على ٢٢٠ درجة مئوية واقلبه مرة واحدة، أو اطهه في مقلاة مغطاة. تأكد من وصول حرارة اللحم المفروم الداخلية إلى ٧١ درجة مئوية قبل التقديم.",
+  "Fry at 160 °C for 10 minutes, rest, then fry again at 190 °C until crisp. Check that chicken reaches 74 °C internally, away from bone.": "اقله على ١٦٠ درجة مئوية لمدة ١٠ دقائق، واتركه يرتاح، ثم اقله مجددًا على ١٩٠ درجة مئوية حتى يقرمش. تأكد من وصول حرارة الدجاج الداخلية إلى ٧٤ درجة مئوية بعيدًا عن العظم.",
+  "Dip the fish in batter and fry at 180 °C. Check that the centre of the fish reaches 63 °C before serving.": "اغمس السمك في الخليط واقله على ١٨٠ درجة مئوية. تأكد من وصول حرارة وسط السمك إلى ٦٣ درجة مئوية قبل التقديم.",
   "Dice the tomatoes and chili finely.": "قطّع الطماطم والفلفل الحار إلى مكعبات صغيرة جداً.",
   "Stir into the mish with the olive oil; serve a little at a time with bread.": "اخلط المش مع زيت الزيتون، وقدّمه بكميات صغيرة مع الخبز.",
   "Spoon the molasses into a shallow dish.": "ضع الدبس في طبق ضحل.",

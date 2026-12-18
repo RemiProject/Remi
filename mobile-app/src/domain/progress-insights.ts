@@ -32,9 +32,9 @@ const loggedByDate = (all: readonly DayTotals[]) => new Map(all.filter(day => da
 /** Average of a metric over the logged days in the dates given; null when nothing was logged. */
 export function metricAverage(all: readonly DayTotals[], dates: readonly string[], metric: ProgressMetric): { value: number | null; loggedDays: number } {
   const byDate = loggedByDate(all);
-  const logged = dates.map(date => byDate.get(date)).filter((day): day is DayTotals => day !== undefined);
+  const logged = dates.map(date => byDate.get(date)).filter((day): day is DayTotals => day !== undefined && Number.isFinite(day[metric]));
   if (!logged.length) return { value: null, loggedDays: 0 };
-  return { value: logged.reduce((sum, day) => sum + day[metric], 0) / logged.length, loggedDays: logged.length };
+  return { value: logged.reduce((sum, day) => sum + day[metric]!, 0) / logged.length, loggedDays: logged.length };
 }
 
 export interface ProgressBucket { start: string; end: string; value: number | null; loggedDays: number; totalDays: number }
@@ -45,10 +45,10 @@ export function progressBuckets(all: readonly DayTotals[], dates: readonly strin
   const buckets: ProgressBucket[] = [];
   for (let index = 0; index < dates.length; index += bucketDays) {
     const slice = dates.slice(index, index + bucketDays);
-    const logged = slice.map(date => byDate.get(date)).filter((day): day is DayTotals => day !== undefined);
+    const logged = slice.map(date => byDate.get(date)).filter((day): day is DayTotals => day !== undefined && Number.isFinite(day[metric]));
     buckets.push({
       start: slice[0], end: slice[slice.length - 1],
-      value: logged.length ? logged.reduce((sum, day) => sum + day[metric], 0) / logged.length : null,
+      value: logged.length ? logged.reduce((sum, day) => sum + day[metric]!, 0) / logged.length : null,
       loggedDays: logged.length, totalDays: slice.length,
     });
   }

@@ -323,3 +323,13 @@ test('delayed launcher dispatch retains the durable job and only resumes the mat
  assert.ok(job.includes('HeadlessJsTaskConfig("RemiWidget"'));
  assert.doesNotMatch(job,/cancel\(|Tiles.save|Tiles.action/);
 });
+
+test('Activity opens locally only for a bound Activity instance and the view slot',async()=>{
+ const {api,tiles,auth}=sandbox();
+ tiles.kind=id=>id===123?'ActivityTile':null;
+ auth.authenticatedGraphql=async()=>{throw Error('No network for local activity')};
+ assert.equal(await api.openWidget('activity',123,-1),'/activity');
+ assert.equal(await api.openWidget('wrong',123,-1),undefined);
+ assert.equal(await api.openWidget('activity',123,0),undefined);
+ assert.equal(await api.openWidget('activity',124,-1),undefined);
+});

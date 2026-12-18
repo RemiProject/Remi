@@ -50,8 +50,8 @@ export function NutritionPanel({ nutrition, language, goal }: { nutrition: Recip
     { key: 'fat', label: t.fat, grams: nutrition.fatG, pct: split.fat, color: colors.hero },
   ];
   const rows = [
-    { label: t.fibre, value: `${lower('FIBER') ? `${t.atLeast} ` : ''}${num(nutrition.fiberG, 1)} ${t.g}` },
-    { label: t.sugar, value: `${lower('SUGAR') ? `${t.atLeast} ` : ''}${num(nutrition.sugarG, 1)} ${t.g}` },
+    { label: t.fibre, value: lower('FIBER') && !nutrition.fiberG ? '—' : `${lower('FIBER') ? `${t.atLeast} ` : ''}${num(nutrition.fiberG, 1)} ${t.g}` },
+    { label: t.sugar, value: lower('SUGAR') && !nutrition.sugarG ? '—' : `${lower('SUGAR') ? `${t.atLeast} ` : ''}${num(nutrition.sugarG, 1)} ${t.g}` },
     { label: t.sodium, value: `${complete ? '' : `${t.atLeast} `}${num(nutrition.sodiumMg)} ${t.mg}` },
   ];
 

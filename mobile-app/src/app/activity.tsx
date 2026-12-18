@@ -40,7 +40,7 @@ export default function Activity(){
       {busy && <AppText accessibilityLiveRegion="polite">{t('Updating…','جارٍ التحديث…')}</AppText>}
       {error && <AppText>{t('Could not read activity. Check permissions and retry.','تعذّر قراءة النشاط. تحقق من الأذونات وأعد المحاولة.')}</AppText>}
       {data?.supported===false && <AppText>{t('Requires Health Connect on Android 14 or later.','يتطلب Health Connect على أندرويد ١٤ أو أحدث.')}</AppText>}
-      {linked && <SigButton icon="retry" kind="tonal" disabled={busy} label={t('Refresh','تحديث')} onPress={()=>void refresh(range)}/>}
+      {(linked || error) && <SigButton icon="retry" kind="tonal" disabled={busy} label={t('Refresh','تحديث')} onPress={()=>void refresh(range)}/>}
     </SurfaceCard>
     {linked && <>
       <View style={{flexDirection:'row',gap:6}}>
@@ -61,11 +61,15 @@ export default function Activity(){
           </View>
           <AppText style={{color:ink,fontSize:34,lineHeight:44,fontWeight:'700'}}>{format(v?.n,i)}</AppText>
           <AppText muted>{v?.estimated?estimate:!data?.allowed[i]?t('Permission required','الإذن مطلوب'):today?.[(['error0','error1','error2'] as const)[i]]?t('Read failed','تعذرت القراءة'):!v?t('No records','لا توجد سجلات'):t('Today · Health Connect','اليوم · Health Connect')}</AppText>
+          {!v?.estimated && today?.[(['sources0','sources1','sources2'] as const)[i]]?.map(origin=>
+            <AppText muted key={origin}>{origin==='com.sec.android.app.shealth'?'Samsung Health':origin}</AppText>)}
           {goal && v && <>
             <View style={{height:9,borderRadius:5,backgroundColor:colors.brandSoft}}><View style={{height:9,borderRadius:5,width:`${Math.min(100,v.n/goal*100)}%`,backgroundColor:ink}}/></View>
             <AppText>{t('Daily goal','الهدف اليومي')} · {format(goal,i)}</AppText>
           </>}
           {range>1 && <>
+            {rows.slice(1).some(row=>row[(['error0','error1','error2'] as const)[i]]) &&
+              <AppText muted>{t('Some days could not be read. Refresh to try again.','تعذّرت قراءة بعض الأيام. حدّث للمحاولة مجددًا.')}</AppText>}
             <AppText>{t('Average','المتوسط')} · {format(stats.mean,i)} ({format(stats.count,0)}/{format(range,0)}) {stats.estimated?estimate:''}</AppText>
             <View style={{height:64,flexDirection:'row',alignItems:'flex-end',gap:3}}>
               {rows.slice().reverse().map(d=>{
@@ -86,7 +90,7 @@ export default function Activity(){
     <SurfaceCard style={{gap:12}}>
       <AppText>{t('Connect only your own Android health profile. Remi reads steps, distance and active energy locally. No health readings go to your household or server. Choose what to allow.','اربط ملفك الصحي الشخصي فقط. يقرأ ريمي الخطوات والمسافة والحرق النشط محليًا ولا يشاركها مع الأسرة أو الخادم. اختر ما تسمح به.')}</AppText>
       <AppText muted>{data?.nativeSteps?t('This Android version supports on-device steps.','يدعم هذا الإصدار عدّ الخطوات على الهاتف.'):t('Enable a step source in Health Connect.','فعّل مصدر الخطوات في Health Connect.')}{t(' For Samsung Health, allow it to write the metrics you want to share.',' اسمح لتطبيق Samsung Health بكتابة القياسات المطلوبة.')}</AppText>
-      {data?.supported && <>
+      {(data?.supported || error) && <>
         {!linked && <SigButton label={t('Connect Health Connect','ربط Health Connect')} onPress={()=>void connect()}/>}
         <SigButton kind="outline" label={t('Manage permissions','إدارة الأذونات')} onPress={manage}/>
         {settings.linked && <SigButton kind="text" label={t('Disconnect from Remi','فصل ريمي')} onPress={()=>void change({linked:false,visible:false})}/>}

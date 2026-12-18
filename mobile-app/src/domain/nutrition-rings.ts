@@ -9,7 +9,7 @@
 import { shiftDate, type DayTotals, type Goal } from './nutrition-dashboard';
 
 export type RingKey = 'fuel' | 'protein' | 'fibre';
-export interface Ring { key: RingKey; value: number; target: number; progress: number; closed: boolean; over: boolean }
+export interface Ring { unavailable?: boolean; key: RingKey; value: number; target: number; progress: number; closed: boolean; over: boolean }
 export const FIBRE_TARGET_G = 25, DEFAULT_PROTEIN_G = 60, MEALS_PER_DAY = 3;
 
 export function ringsFor(day: DayTotals | null, goal: Goal): Ring[] {
@@ -21,7 +21,7 @@ export function ringsFor(day: DayTotals | null, goal: Goal): Ring[] {
   const fibreTarget = goal.fiberTargetG ?? FIBRE_TARGET_G;
   return [fuel,
     { key: 'protein', value: protein, target: proteinTarget, progress: protein / proteinTarget, closed: protein >= proteinTarget, over: false },
-    { key: 'fibre', value: fibre, target: fibreTarget, progress: fibre / fibreTarget, closed: fibre >= fibreTarget, over: false }];
+    { key: 'fibre', ...(day && day.fiberG == null ? {unavailable:true} : {}), value: fibre, target: fibreTarget, progress: fibre / fibreTarget, closed: fibre >= fibreTarget, over: false }];
 }
 
 const loggedSet = (days: readonly DayTotals[]) => new Set(days.filter(d => d.mealCount > 0).map(d => d.date));

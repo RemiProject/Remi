@@ -20,8 +20,8 @@ export class NutritionOverviewType {
   @Field(() => DecimalScalar) avgProteinG!: string;
   @Field(() => DecimalScalar) avgCarbsG!: string;
   @Field(() => DecimalScalar) avgFatG!: string;
-  @Field(() => DecimalScalar) avgFiberG!: string;
-  @Field(() => DecimalScalar) avgSugarG!: string;
+  @Field(() => DecimalScalar, { nullable: true }) avgFiberG!: string | null;
+  @Field(() => DecimalScalar, { nullable: true }) avgSugarG!: string | null;
   @Field(() => DecimalScalar) avgSodiumMg!: string;
 }
 

@@ -8,6 +8,14 @@ export type PushState = 'on' | 'off' | 'blocked' | 'unavailable';
 const register = 'mutation RegisterDevice($platform: UserDevicePlatform!, $pushToken: String!, $appVersion: String) { registerDevice(platform: $platform, pushToken: $pushToken, appVersion: $appVersion) { id } }';
 
 /** Expo Go does not include Android remote-push native modules. Never import expo-notifications there: its module graph reaches ExpoApplication during evaluation. */
+// Expo BadgeHelper cancels ALL Android tray entries on zero, including unrelated
+// reminders that are still unread on the device. Android owns its launcher dots.
+export async function syncLauncherBadge(count:number) {
+  if(Platform.OS!=='ios')return;
+  const api=await notificationsModule();
+  await api?.setBadgeCountAsync(count);
+}
+
 export function canUseRemotePush(): boolean {
   return Platform.OS !== 'web' && Constants.executionEnvironment !== 'storeClient' && Constants.appOwnership !== 'expo';
 }

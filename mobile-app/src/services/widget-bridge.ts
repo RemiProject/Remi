@@ -6,7 +6,7 @@ type Bridge = {
   present?(language:string,appTheme:string,signedIn:boolean):void;
   appearance?(value:string):void;
   reset?(reason:WidgetAccess):boolean;
-  duration?(stage:string,ms:number):void;pin(kind:string):boolean;read():string; save(state:string,expected:string):boolean; clear():boolean; generation():string; kind(id:number):Kind|null};
+  duration?(stage:string,ms:number):void;pin(kind:string):boolean;read():string; save(state:string,expected:string):boolean; clear():boolean; generation():string; kind(id:number):Kind|'ActivityTile'|null};
 export const tiles:Bridge|undefined=Platform.OS==='android'?NativeModules.RemiTiles:undefined;
 export function invalidateTiles(reason:WidgetAccess='signedOut'){
   if(tiles?.reset) tiles.reset(reason);

@@ -46,3 +46,12 @@ test('BMI bands and round ticks', () => {
   assert.deepEqual(d.bmi(180, 81), { value: 25, band: 'over' }); assert.equal(d.bmi(null, 70), null);
   assert.deepEqual(d.ticks(2300), [0, 500, 1000, 1500, 2000, 2500]); assert.deepEqual(d.ticks(0), [0]); assert.deepEqual(d.ticks(90), [0, 20, 40, 60, 80, 100]); assert.deepEqual(d.ticks(84.6), [0, 20, 40, 60, 80, 100]);
 });
+
+test('unknown fibre and sugars survive parsing and averaging without hiding measured zero',()=>{
+ const rows=d.toDayTotals([day('2026-12-17',100,{fiberG:null,sugarG:0}),day('2026-12-18',200)]);
+ assert.equal(rows[0].fiberG,null);
+ assert.equal(rows[0].sugarG,0);
+ const avg=d.summarize(rows,rows.map(x=>x.date),{}).average;
+ assert.equal(avg.fiberG,null);
+ assert.equal(avg.sugarG,15);
+});

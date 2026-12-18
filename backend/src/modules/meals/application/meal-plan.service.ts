@@ -81,9 +81,22 @@ export class MealPlanService {
   async dailyNutrition(userId: string, from: string, to: string) {
     validateDateRange(from, to, 366);
     return this.transactions.run(async (tx) => tx.$queryRaw<Array<Record<string, unknown>>>`
+      WITH coverage AS (
+        SELECT (m."eatenAt" AT TIME ZONE u."timezone")::date AS local_day,
+          count(DISTINCT m.id) AS meals,
+          bool_and(mi."fiberG" IS NOT NULL) AS fiber_ok,
+          bool_and(mi."sugarG" IS NOT NULL) AS sugar_ok
+        FROM "Meal" m JOIN "User" u ON u.id=m."userId"
+        LEFT JOIN "MealItem" mi ON mi."mealId"=m.id
+        WHERE m."userId" = ${userId}::uuid
+          AND m."eatenAt" >= (${from}::date::timestamp AT TIME ZONE u."timezone")
+          AND m."eatenAt" < ((${to}::date + 1)::timestamp AT TIME ZONE u."timezone")
+        GROUP BY 1
+      )
       SELECT "date"::text AS "date", "calories"::text AS "calories", "proteinG"::text AS "proteinG", "carbsG"::text AS "carbsG", "fatG"::text AS "fatG",
-             "fiberG"::text AS "fiberG", "sugarG"::text AS "sugarG", "sodiumMg"::text AS "sodiumMg", "mealCount", "isFinal", "computedAt"
-      FROM "UserDailyNutrition" WHERE "userId" = ${userId}::uuid AND "date" BETWEEN ${from}::date AND ${to}::date ORDER BY "date"`, { userId });
+             CASE WHEN meals="mealCount" AND fiber_ok THEN "fiberG"::text END AS "fiberG",
+             CASE WHEN meals="mealCount" AND sugar_ok THEN "sugarG"::text END AS "sugarG", "sodiumMg"::text AS "sodiumMg", "mealCount", "isFinal", "computedAt"
+      FROM "UserDailyNutrition" LEFT JOIN coverage ON local_day="date" WHERE "userId" = ${userId}::uuid AND "date" BETWEEN ${from}::date AND ${to}::date ORDER BY "date"`, { userId });
   }
 
   private async getPlannedMeal(householdId: string, id: string) {

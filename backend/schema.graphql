@@ -1008,10 +1008,10 @@ type NutritionOverviewType {
   avgCalories: Decimal!
   avgCarbsG: Decimal!
   avgFatG: Decimal!
-  avgFiberG: Decimal!
+  avgFiberG: Decimal
   avgProteinG: Decimal!
   avgSodiumMg: Decimal!
-  avgSugarG: Decimal!
+  avgSugarG: Decimal
   daysLogged: Int!
   firstDate: String
   lastDate: String
@@ -1980,12 +1980,12 @@ type UserDailyNutritionType {
   computedAt: DateTime!
   date: LocalDate!
   fatG: Decimal!
-  fiberG: Decimal!
+  fiberG: Decimal
   isFinal: Boolean!
   mealCount: Int!
   proteinG: Decimal!
   sodiumMg: Decimal!
-  sugarG: Decimal!
+  sugarG: Decimal
 }
 
 enum UserDevicePlatform {

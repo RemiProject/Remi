@@ -35,3 +35,11 @@ test('card energy marks partial totals as a lower bound and uses the language nu
   assert.equal(n.percentOf(500, 2000), 25);
   assert.equal(n.percentOf(500, null), null);
 });
+
+test('fractional planner quantities scale once and invalid counts remain missing',()=>{
+ const portions=['0.25',1.25,0,-1,Infinity].map(servings=>({recipeId:'r',servings}));
+ const totals=n.plannedDayTotals(portions,new Map([['r',base]]));
+ assert.equal(totals.calories,525);
+ assert.equal(totals.missing,3);
+ assert.equal(n.nutritionComplete({...base,totalIngredients:0,countedIngredients:0}),false);
+});
