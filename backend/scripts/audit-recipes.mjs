@@ -212,3 +212,31 @@ ${update}
 DO $$ BEGIN IF EXISTS(SELECT 1 FROM pg_temp.stage WHERE amount IS NOT NULL) THEN RAISE EXCEPTION 'Conflicting source values'; END IF; END $$;
 ROLLBACK;`);
 }
+
+// Independent reference cross-check. A matching weight alone cannot establish portion identity.
+const portions=usda('food_portion');
+const reference=[];
+for(const item of mappings){
+  const used=lines.filter(l=>l.food===item.food);
+  if(!used.length)continue;
+  for(const unit of new Set(used.map(l=>l.unit))){
+    const candidates=portions.filter(p=>p.fdc_id===item.fdc && +p.amount>0);
+    const target=grams(1,unit,foods.get(item.food));
+    const label={CUP:/^cup\b/i,TABLESPOON:/^tbsp\b/i,TEASPOON:/^tsp\b/i,MILLILITER:/^ml\b/i,LITER:/^lit(er|re)\b/i}[unit];
+    const mass=unit==='GRAM'||unit==='KILOGRAM';
+    const possible=candidates.filter(p=>unit==='PIECE'?!/^(?:cup|tbsp|tsp|oz|g|ml|lb|fl oz|serving)\b/i.test(p.modifier):label?.test(p.modifier));
+    const matches=possible.filter(p=>Math.abs(+p.gram_weight/+p.amount-target)<0.001);
+    const status=mass?'mass':!target?'unknown':matches.length?'numeric match only':'review';
+    reference.push({food:item.food,unit,fdc:item.fdc,gramsPerUnit:round(target),status,lines:used.filter(l=>l.unit===unit).length,
+      portionEvidence:matches.map(p=>[p.id,p.modifier,p.amount,p.gram_weight].join(':')).join('|'),
+      related:possible.slice(0,4).map(p=>[p.id,p.modifier,p.amount,p.gram_weight].join(':')).join('|')});
+  }
+}
+save('MEASURE_EVIDENCE',reference);
+const photos=JSON.parse(read('mobile-app/assets/food/sources.json'));
+save('IMAGE_REGISTER',register.map(r=>{
+  const original=photos[r.path?.replace('mobile-app/assets/food/','')];
+  const payload=r.path && fs.existsSync(root+r.path)?fs.readFileSync(root+r.path):Buffer.alloc(0);
+  const header=payload.subarray(8,12).toString()==='WEBP'?'WEBP':payload.length>=2 && payload.readUInt16BE(0)===0xffd8?'JPEG':'unknown';
+  return {id:r.id,path:r.path,header,bytes:payload.length,sourceHash:original??'',assetHash:r.image,review:'Confirm dish and distribution rights'};
+}));
