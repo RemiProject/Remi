@@ -1,0 +1,30 @@
+{
+  "applicationName": "Remi",
+  "package": "com.remi.cookbook.v4",
+  "versionName": "4.0.0",
+  "versionCode": 4,
+  "buildTimestampUtc": "2026-12-18T14:40:20.8976938Z",
+  "sourceCommit": "319d0b8c5ccf6a796f7bb85bf96223377863435e",
+  "canonicalMain": "b461e982327069ac22120b3d8af0f1876956686c",
+  "finalCanonicalSourceCommit": null,
+  "buildType": "release candidate, private paired installation only",
+  "apkPath": "D:/Remi-Unified/artifacts/Remi-Premium-rc-319d0b8.apk",
+  "apkSha256": "50f2a7245f7077ba45c1851e4cb0b897dffccc3f99fe01f414d176ac9cf7b911",
+  "signingCertificateSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+  "signingCertificateSha1": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625",
+  "supportedArchitectures": [
+    "arm64-v8a"
+  ],
+  "minSdk": 24,
+  "targetSdk": 36,
+  "databaseSchemaVersion": "0057_stock_dimensions.sql",
+  "migrationStatus": "sr18-1 conditionally approved, isolated rehearsal only",
+  "ciWorkflowIds": {
+    "mobile": 50316935701,
+    "backend": 50316935704
+  },
+  "physicalAcceptanceStatus": "BLOCKED",
+  "installedVersionCode": 3,
+  "installedApkSha256": "f4022c5c1be80d3763864b9786f8ccd8a1b34622b82d749c94f5192938394b8b",
+  "canonicalArtifactReplaced": false
+}

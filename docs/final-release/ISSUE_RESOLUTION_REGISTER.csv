@@ -1,0 +1,23 @@
+id,severity,issue,cause,action,evidence,status
+N01,high,Android tray cleared,zero unread badge cancelled every notification,limit periodic OS badge writes to iOS,test-push-release and Samsung QA foreground,PASS
+N02,high,Production push reliability,original foreground missed and new sender not deployed,retest on gated release,NOTIFICATION_DELIVERY_REPORT,BLOCKED
+N03,high,Delivery lifecycle,locked saver reconnect reboot and tap need observation,verify on Samsung,NOTIFICATION_DELIVERY_REPORT,BLOCKED
+R01,high,Incomplete nutrition,missing food mappings and absent SR fields,record missing dependencies for each recipe,FINAL_RECIPE_REGISTER,BLOCKED
+R02,high,Unsupported zeros,25 values absent from reference,guarded correction and reverse,DATABASE_APPROVAL,BLOCKED
+R03,high,Animal stock in vegan results,three stock cube recipes excluded by name,validate exclusions,audit-recipes check,PASS
+R04,high,Unsafe or ambiguous directions,raw washing and missing cooking endpoints,stage five edits and review remaining methods,PROPOSED_CORRECTIONS and audit flags,BLOCKED
+R05,medium,Regional authenticity,insufficient source attribution,review Egyptian subset,FINAL_RECIPE_REGISTER,BLOCKED
+R06,high,Redistribution rights and dish match,asset bytes do not establish rights,review license and images before release,IMAGE_REGISTER,BLOCKED
+R07,high,Daily summaries,legacy aggregate hides missing values,nullable read coverage implemented and deployment pending,check-daily-coverage.mjs,BLOCKED
+R08,high,Dietary and allergen uncertainty,ingredient forms and shared preparation unknown,review all filters with human verifier,FINAL_RECIPE_REGISTER,BLOCKED
+R09,medium,Serving precision and unknown label,fractional quantities and empty nutrition,validate before rounding,test-nutrition,PASS
+A01,high,Device health attribution,90 sequential requests and no error retry,bound reads and retest ranges with owner,PHYSICAL_ACTIVITY_ACCEPTANCE,BLOCKED
+A03,medium,QA Activity refresh,owner observed error,group closed days and retain retry,owner retest of three ranges and widget,PASS
+A02,high,Permission and synchronization lifecycle,genuine records and grants required,owner comparison and offline retest,PHYSICAL_ACTIVITY_ACCEPTANCE,BLOCKED
+W01,medium,False zero readings,Number coerces blank and null,validate widget inputs,test-widget-cards,PASS
+W02,high,Six launcher widgets,One UI acceptance incomplete,complete real device size and action matrix,WIDGET_ACCEPTANCE_REPORT,BLOCKED
+U01,medium,Visual and spoken regression,full bilingual walkthrough pending,review all screens and controls,VISUAL_REGRESSION_REPORT,BLOCKED
+S01,high,Public distribution,development identity and private pairing,preserve internal upgrade key and prohibit public rollout,SECURITY_PRIVACY_REPORT,BLOCKED
+P01,medium,Power and sustained performance,short session insufficient,profile candidate after approval,PERFORMANCE_BATTERY_REPORT,BLOCKED
+D01,critical,Production data,compatibility and cutover pending,verify restore reverse and fresh diff,DATABASE_MIGRATION_REPORT,BLOCKED
+G01,critical,Release lineage,draft dependency stack pending acceptance,review then merge in order only if authorized,MASTER_FINAL_REPORT,BLOCKED

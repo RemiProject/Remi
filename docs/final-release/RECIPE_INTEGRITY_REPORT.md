@@ -1,0 +1,25 @@
+# Catalogue and reference review
+
+The [408-row register](FINAL_RECIPE_REGISTER.csv) covers 400 imported shared recipes and eight additional tracked cookbook recipes. Two household recipes remain private and were checked by protected table fingerprints only. No seed was run. The register identifies each recipe's required and optional counts, aliases, portion gaps, method warnings, translation, safety triage, cuisine, likely allergens, image hash and unresolved review. A row passing structural checks does not constitute human authentication of a dish.
+
+| Population | Before | Candidate | What was measured |
+| --- | ---: | ---: | --- |
+| Tracked recipe definitions, 408 | 247 complete | 247 complete | Recomputed source values. 161 have gaps |
+| Shared recipes in restored database, 400 | 109 complete | 108 with profile edits alone | Exact backend calculator on corresponding isolated ingredients |
+| Same restore after edits and candidate portion lookup | 108 complete | 229 complete | 171 remain incomplete, 43 still lack at least one required profile or conversion |
+
+[Restored data](RESTORE_COVERAGE.csv) uses the seven nutrients available in the application and the database weights. The independent source audit also checks saturated fat when available. The eight additional recipes and the conversion factors differ, so the two populations are not directly comparable. The live backend has not been changed. [Rehearsal impact](REHEARSAL_IMPACT.csv) distinguishes CSV estimates from the rounded subtotal of ingredients the restored system could count. A partial subtotal must never be treated as a complete reading.
+
+## Conversion and precision
+
+Across 3,580 ingredient lines, required ingredients use grams or a documented conversion, scale by edible reference mass per 100 g, then divide by servings. Optional ingredients are omitted. [Source register](NUTRITION_SOURCE_REGISTER.csv) covers 801 foods including 707 matched profiles. [USDA SR Legacy](https://fdc.nal.usda.gov/download-datasets/) is the pinned April 2018 reference. [Unit evidence](../recipe-audit/MEASURE_EVIDENCE.csv) links portion IDs. Of 13 missing conversion pairs affecting 213 database recipes, eight measured portions are available in the existing tracked catalogue and agree with the USDA portion records. The fallback uses a clove of garlic, medium bell pepper, chili pepper, lime, edible guava and mango, large pita or large egg yolk. It applies only to shared catalogue PIECE quantities without an explicit weight. It improved counted lines in 202 recipes. It does not change unit conversion for household creations, logs or stock. Size and form remain estimates. Heavy cream, buttermilk, espresso, sparkling water and flaxseed oil need independent conversion verification. A 13.6 g reference tablespoon does not verify a 13.815 g estimate.
+
+The source gaps include 29 recipes without a matching food profile, 103 with sugar missing and 29 with fibre and sugar missing. Exact dependencies appear in the register. No surrogate was assigned to regional foods. Input weights cannot establish cooked yield, absorbed oil, trim or moisture losses. Cooked per-100-g values are therefore withheld. The server rounds the existing per-serving API quantities, then planning accepts fractional servings and rounds the sum. Small residual scale differences from rounded API values remain possible.
+
+No historical snapshot was rewritten. New daily and overview reads compare owner-scoped meal item coverage before displaying fibre and sugar. An incomplete aggregate is null. Progress uses measured days. Daily storage still has required subtotal columns. Raw historical exports and old clients require compatibility review before deployment. No attempt was made to infer missing values in older snapshots that already store zero.
+
+## Editorial and safety
+
+Stock cubes exclude Mixed Mahshi Pot, Stuffed Zucchini and Mexican Rice from the vegan list. These three ingredient checks passed. Ingredient heuristics cannot establish allergen safety or certify every vegan, vegetarian, dairy-free or gluten-free choice. Review brands, gluten sources, substitutions and cross-contact. The 192 Egyptian tags are retained. Regional origins, traditional versus modern adaptations, and visual matches cannot be certified by the register alone.
+
+Five step proposals address raw poultry washing and endpoint temperatures for soup, hawawshi, fried chicken and fish. The owner accepted both language versions. See [USDA on washing poultry](https://www.usda.gov/about-usda/news/press-releases/2019/08/20/washing-raw-poultry-our-science-your-choice) and [safe internal temperatures](https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures). The live instructions remain unchanged. Remaining flags include 66 poultry endpoint reviews and 219 possible ingredient or method mismatches. These are review leads, not confirmed defects. Review egg, meat, seafood, thawing, storage and reheating cases before general release. [Image hashes](../recipe-audit/IMAGE_REGISTER.csv) verify files only. Rights and dish correspondence remain publication blockers. No image was replaced.
