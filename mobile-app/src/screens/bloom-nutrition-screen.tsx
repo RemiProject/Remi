@@ -1,3 +1,4 @@
+import { parseNumber, value as activityValue } from '@/domain/activity';
 import { useActivity } from '@/services/activity';
 import { Icon } from '@/components/ui/icon';
 import { SurfaceCard } from '@/components/ui/signature';
@@ -29,7 +30,9 @@ export function BloomTodayPanel({ state, today, selectedDate, onSelectDate, logg
 }) {
   const { language } = useLanguage();
   const palette = useBloomPalette();
-  const activity=useActivity().data?.rows?.[0];
+  const movement=useActivity();
+  const activity=movement.data?.rows?.[0];
+  const distance=activityValue(activity,'v1',parseNumber(movement.settings.fields[3]));
   const bottom = useBottomNavigationInset();
   const ar = language === 'ar';
   const t = (en: string, arabic: string) => ar ? arabic : en;
@@ -63,7 +66,7 @@ export function BloomTodayPanel({ state, today, selectedDate, onSelectDate, logg
         <Icon name="walking" size={32} color={palette.cobalt}/>
         <View style={{flex:1,gap:4}}>
           <AppText style={{fontWeight:'700',fontSize:19}}>{t('Activity today','نشاط اليوم')}</AppText>
-          <AppText muted>{activity?[activity.v0,activity.v1,activity.v2].map((v,i)=>(v?.toLocaleString(ar?'ar-EG':'en',{maximumFractionDigits:i===1?2:0})??'—')+' '+[t('steps','خطوة'),t('km','كم'),t('active kcal','سعرة نشطة')][i]).join(' · '):t('Steps, distance and active energy','الخطوات والمسافة والحرق النشط')}</AppText>
+          <AppText muted>{activity?[activity.v0,distance?.n,activity.v2].map((v,i)=>(i===1 && distance?.estimated?t('Est. ','تقدير '):'')+(v?.toLocaleString(ar?'ar-EG':'en',{maximumFractionDigits:i===1?2:0})??'—')+' '+[t('steps','خطوة'),t('km','كم'),t('active kcal','سعرة نشطة')][i]).join(' · '):t('Steps, distance and active energy','الخطوات والمسافة والحرق النشط')}</AppText>
         </View><AppText>{ar?'‹':'›'}</AppText>
       </SurfaceCard>
     </Pressable>

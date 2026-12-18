@@ -106,3 +106,14 @@ test('denied notification permission never fetches a token or registers a device
   assert.deepEqual(notifications.events, []);
   assert.deepEqual(push.registered, []);
 });
+
+test('Android unread sync never clears or rewrites system tray entries',async()=>{
+  const counts=[];
+  const api=loadPush({notifications:{...device(),setBadgeCountAsync:async n=>counts.push(n)}});
+  await api.syncLauncherBadge(0);
+  await api.syncLauncherBadge(9);
+  assert.deepEqual(counts,[]);
+  const source=fs.readFileSync('src/providers/notification-sync.tsx','utf8');
+  assert.match(source,/syncLauncherBadge\(count\)/);
+  assert.doesNotMatch(source,/setBadgeCountAsync|dismissAllNotificationsAsync/);
+});

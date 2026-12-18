@@ -144,19 +144,24 @@ private object HealthReader {
             val row=JSONObject().put("date",date.toString()).put("zone",zone.id).put("time",now.toEpochMilli())
             if(start<end){
                 val range=TimeInstantRangeFilter.Builder().setStartTime(start).setEndTime(end).build()
-                suspend fun <T:Any> read(metric:AggregationType<T>):T? = kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+                suspend fun <T:Any> read(index:Int,metric:AggregationType<T>):T? = kotlinx.coroutines.suspendCancellableCoroutine { cont ->
                     val query=AggregateRecordsRequest.Builder<T>(range).addAggregationType(metric).build()
                     manager.aggregate(query,c.mainExecutor,object:OutcomeReceiver<AggregateRecordsResponse<T>,HealthConnectException>{
-                        override fun onResult(value:AggregateRecordsResponse<T>){ cont.resumeWith(Result.success(value.get(metric))) }
+                        override fun onResult(value:AggregateRecordsResponse<T>){ val amount=value.get(metric)
+                            if(amount!=null){
+                                val sources=value.getDataOrigins(metric).orEmpty().map { it.packageName }.distinct().sorted()
+                                row.put("sources"+index,JSONArray(sources))
+                            }
+                            cont.resumeWith(Result.success(amount)) }
                         override fun onError(error:HealthConnectException){ cont.resumeWith(Result.failure(error)) }
                     })
                 }
                 suspend fun capture(i:Int,fn:suspend ()->Number?){
                     if(permissions[i])try{row.put("v"+i,fn())}catch(e:HealthConnectException){row.put("error"+i,true)}
                 }
-                capture(0){read(StepsRecord.STEPS_COUNT_TOTAL)}
-                capture(1){read(DistanceRecord.DISTANCE_TOTAL)?.inMeters?.div(1000.0)}
-                capture(2){read(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)?.inCalories?.div(1000.0)}
+                capture(0){read(0,StepsRecord.STEPS_COUNT_TOTAL)}
+                capture(1){read(1,DistanceRecord.DISTANCE_TOTAL)?.inMeters?.div(1000.0)}
+                capture(2){read(2,ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)?.inCalories?.div(1000.0)}
             }
             result.put(row)
         }

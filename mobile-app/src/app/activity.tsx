@@ -61,6 +61,8 @@ export default function Activity(){
           </View>
           <AppText style={{color:ink,fontSize:34,lineHeight:44,fontWeight:'700'}}>{format(v?.n,i)}</AppText>
           <AppText muted>{v?.estimated?estimate:!data?.allowed[i]?t('Permission required','الإذن مطلوب'):today?.[(['error0','error1','error2'] as const)[i]]?t('Read failed','تعذرت القراءة'):!v?t('No records','لا توجد سجلات'):t('Today · Health Connect','اليوم · Health Connect')}</AppText>
+          {!v?.estimated && today?.[(['sources0','sources1','sources2'] as const)[i]]?.map(origin=>
+            <AppText muted key={origin}>{origin==='com.sec.android.app.shealth'?'Samsung Health':origin}</AppText>)}
           {goal && v && <>
             <View style={{height:9,borderRadius:5,backgroundColor:colors.brandSoft}}><View style={{height:9,borderRadius:5,width:`${Math.min(100,v.n/goal*100)}%`,backgroundColor:ink}}/></View>
             <AppText>{t('Daily goal','الهدف اليومي')} · {format(goal,i)}</AppText>

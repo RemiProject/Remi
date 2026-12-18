@@ -10,7 +10,7 @@ import { getAuth } from '@/services/auth';
 import { kitchenRequest } from '@/services/kitchen-api';
 import { resolveActiveHousehold, getActiveHouseholdRevision } from '@/services/active-household-service';
 import { connectivity } from '@/services/connectivity';
-import { createChannels, enablePush, notificationsModule, rotatedToken } from '@/services/push-registration';
+import { syncLauncherBadge, createChannels, enablePush, notificationsModule, rotatedToken } from '@/services/push-registration';
 import { inbox, noticeFields, notificationId, target, type Notice } from '@/services/notification-target';
 
 const changes=new Set<()=>void>();
@@ -61,8 +61,7 @@ export function useNotifications() {
         counts.forEach(fn=>fn(count));
         if(force || previous!==count) changes.forEach(fn=>fn());
         previous=count;
-        const api=await notificationsModule();
-        if(current() && serial===ticket) await api?.setBadgeCountAsync(count);
+        if(current() && serial===ticket) await syncLauncherBadge(count);
       }catch { /* Preserve the last confirmed value until reconnect. */ }
     };
     update=()=>{void sync(true);};
