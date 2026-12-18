@@ -112,6 +112,7 @@ object Tiles {
         cipher.init(Cipher.ENCRYPT_MODE,key())
         val data = cipher.iv + cipher.doFinal(state.toString().toByteArray(Charsets.UTF_8))
         if (!store(c).edit().putString("state",Base64.encodeToString(data,Base64.NO_WRAP)).commit()) return false
+        android.os.Handler(android.os.Looper.getMainLooper()).post { Motion.render(c) }
         if(changed.isNotEmpty()) render(c,state,changed)
         val was=old.optJSONObject("pending")
         if(was!=null && !state.has("pending") && state.optString("result")=="confirmed" &&
@@ -121,6 +122,7 @@ object Tiles {
         return true
     }
     @Synchronized fun clear(c: Context,reason:String="signedOut") {
+        android.os.Handler(android.os.Looper.getMainLooper()).post { Motion.reset(c) }
         style(c).edit().remove("override").apply()
         store(c).edit().clear().commit()
         val blank=read(c).put("generation",nonce()).put("access",reason)
@@ -198,6 +200,7 @@ object Tiles {
         val start=System.currentTimeMillis()
         val manager=AppWidgetManager.getInstance(c)
         val prefs=style(c)
+        android.os.Handler(android.os.Looper.getMainLooper()).post { Motion.render(c) }
         val language=prefs.getString("locale",s.optString("locale",Locale.getDefault().language))
         val ar=language=="ar"
         val cards=if(s.has("alternate") && language!=s.optString("locale"))s.optJSONObject("alternate") else s.optJSONObject("cards")

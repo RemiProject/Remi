@@ -9,14 +9,14 @@ import java.util.UUID
 import org.json.JSONObject
 
 class RemiWidgetPackage:ReactPackage {
-    override fun createNativeModules(context:ReactApplicationContext):List<NativeModule> = listOf(WidgetModule(context))
+    override fun createNativeModules(context:ReactApplicationContext):List<NativeModule> = listOf(WidgetModule(context),HealthModule(context))
     override fun createViewManagers(context:ReactApplicationContext):List<ViewManager<*,*>> = emptyList()
 }
 class WidgetModule(private val c:ReactApplicationContext):ReactContextBaseJavaModule(c) {
     override fun getName()="RemiTiles"
     @ReactMethod(isBlockingSynchronousMethod=true) fun pin(name:String):Boolean {
         if(android.os.Build.VERSION.SDK_INT<26) return false
-        val type=listOf(Water::class.java,Shopping::class.java,Kitchen::class.java,Meals::class.java,Nutrition::class.java).firstOrNull { it.simpleName==name } ?: return false
+        val type=listOf(Water::class.java,Shopping::class.java,Kitchen::class.java,Meals::class.java,Nutrition::class.java,ActivityTile::class.java).firstOrNull { it.simpleName==name } ?: return false
         val mgr=android.appwidget.AppWidgetManager.getInstance(c)
         return mgr.isRequestPinAppWidgetSupported && mgr.requestPinAppWidget(android.content.ComponentName(c,type),null,null)
     }
