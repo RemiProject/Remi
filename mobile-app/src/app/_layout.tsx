@@ -1,3 +1,4 @@
+import { ActivityProvider } from '@/services/activity';
 import { useWidgetSync } from '@/providers/widget-sync';
 import { useNotifications } from '@/providers/notification-sync';
 import { StartupGate } from '@/components/startup-gate';
@@ -51,6 +52,7 @@ function Navigation() {
           <Stack.Screen name="account-security" />
           <Stack.Screen name="widget-open" />
           <Stack.Screen name="widgets" />
+          <Stack.Screen name="activity" />
           <Stack.Screen name="about" />
           <Stack.Screen name="connected-accounts" />
           <Stack.Screen name="cooked-it" />
@@ -103,7 +105,7 @@ function Navigation() {
 }
 
 function RootProviders() {
-  return <SafeAreaProvider><PreferenceTransitionProvider><RemyThemeProvider><RemyFontProvider><LanguageProvider><InventoryProvider><PlannerProvider><ShoppingProvider><AuthProvider><ShoppingAccountBinding /><BackendKitchenProvider><BackendRecipesProvider><OnboardingProvider><LaunchProvider><StartupGate><Navigation /></StartupGate><LaunchOverlay /></LaunchProvider></OnboardingProvider></BackendRecipesProvider></BackendKitchenProvider></AuthProvider></ShoppingProvider></PlannerProvider></InventoryProvider></LanguageProvider></RemyFontProvider></RemyThemeProvider></PreferenceTransitionProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><PreferenceTransitionProvider><RemyThemeProvider><RemyFontProvider><LanguageProvider><InventoryProvider><PlannerProvider><ShoppingProvider><AuthProvider><ShoppingAccountBinding /><BackendKitchenProvider><BackendRecipesProvider><OnboardingProvider><LaunchProvider><StartupGate><ActivityProvider><Navigation /></ActivityProvider></StartupGate><LaunchOverlay /></LaunchProvider></OnboardingProvider></BackendRecipesProvider></BackendKitchenProvider></AuthProvider></ShoppingProvider></PlannerProvider></InventoryProvider></LanguageProvider></RemyFontProvider></RemyThemeProvider></PreferenceTransitionProvider></SafeAreaProvider>;
 }
 
 export default function RootLayout() {

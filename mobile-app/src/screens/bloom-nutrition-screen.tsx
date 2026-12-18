@@ -1,3 +1,6 @@
+import { useActivity } from '@/services/activity';
+import { Icon } from '@/components/ui/icon';
+import { SurfaceCard } from '@/components/ui/signature';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
@@ -26,6 +29,7 @@ export function BloomTodayPanel({ state, today, selectedDate, onSelectDate, logg
 }) {
   const { language } = useLanguage();
   const palette = useBloomPalette();
+  const activity=useActivity().data?.rows?.[0];
   const bottom = useBottomNavigationInset();
   const ar = language === 'ar';
   const t = (en: string, arabic: string) => ar ? arabic : en;
@@ -54,6 +58,15 @@ export function BloomTodayPanel({ state, today, selectedDate, onSelectDate, logg
   return <ScrollView refreshControl={<RefreshControl refreshing={state.loading && !!state.data} onRefresh={onRefresh} tintColor={palette.cobalt} />}
     contentContainerStyle={{ paddingHorizontal: BLOOM_GUTTER, paddingTop: 6, paddingBottom: bottom + 32, gap: 16, direction: ar ? 'rtl' : 'ltr' }}>
     <DataNotice {...state} />
+    <Pressable accessibilityRole="button" onPress={()=>router.push('/activity')}>
+      <SurfaceCard style={{flexDirection:'row',alignItems:'center',gap:14}}>
+        <Icon name="walking" size={32} color={palette.cobalt}/>
+        <View style={{flex:1,gap:4}}>
+          <AppText style={{fontWeight:'700',fontSize:19}}>{t('Activity today','نشاط اليوم')}</AppText>
+          <AppText muted>{activity?[activity.v0,activity.v1,activity.v2].map((v,i)=>(v?.toLocaleString(ar?'ar-EG':'en',{maximumFractionDigits:i===1?2:0})??'—')+' '+[t('steps','خطوة'),t('km','كم'),t('active kcal','سعرة نشطة')][i]).join(' · '):t('Steps, distance and active energy','الخطوات والمسافة والحرق النشط')}</AppText>
+        </View><AppText>{ar?'‹':'›'}</AppText>
+      </SurfaceCard>
+    </Pressable>
     {todayView && <>
       {/* Editorial greeting: the date as an eyebrow, one calm line beneath it. */}
       <View style={{ gap: 2, paddingHorizontal: 2 }}>

@@ -16,6 +16,8 @@ type Shape =
   | ({ r: [number, number, number, number, number] } & Paint);
 
 const glyphs = {
+  walking: [{c:[14,4,2]},{d:'M5 13l3-5 5-1 3 5 4 1M13 7l-2 8-6 6M11 15l5 2 2 5'}],
+  distance: [{c:[5,6,2]},{c:[19,18,2]},{d:'M7 6h10a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10'}],
   filter: [{d:'M4 7h9M17 7h3M4 17h3M11 17h9'}, {c:[15,7,2]}, {c:[9,17,2]}],
   check: [{d:'M5 12.5l4.5 4.5L19 7.5'}],
   eye: [{d:'M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z'}, {c:[12,12,2.5]}],

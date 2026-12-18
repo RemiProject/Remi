@@ -1,3 +1,5 @@
+import { useActivity } from '@/services/activity';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable,View } from 'react-native';
 import { Image } from 'expo-image';
@@ -25,6 +27,7 @@ function Panel(){
     working(true);
     message('');
     try{
+      if(change?.visible===false)await activity.change({visible:false});
       if(change) await configure({...options,...change},language);
       else {await refreshWidgets(language);await lists.reload();}
       const state=snapshot();
@@ -34,7 +37,9 @@ function Panel(){
   }
   const {colors,mode}=useRemyTheme();
   const format=(value:number)=>value.toLocaleString(ar?'ar-EG':'en');
+  const activity=useActivity();
   const labels={
+    ActivityTile:[t('Activity','النشاط'),t('Steps · km · active kcal · 2×2 to 4×3+','خطوات · كم · حرق نشط · ٢×٢ إلى ٤×٣+')],
     Water:[t('Hydration','الماء'),t('Log water and undo the last glass.','سجّل الماء وتراجع عن آخر كوب.')],
     Shopping:[t('Shopping','التسوق'),t('Check items on the shared list.','حدّد مشترياتك في القائمة المشتركة.')],
     Kitchen:[t('Kitchen','المطبخ'),t('See expiry and low-stock alerts.','تابع الصلاحية ونقص المخزون.')],
@@ -58,6 +63,8 @@ function Panel(){
         value={options.visible} disabled={busy} onValueChange={visible=>void save({visible})} />
       {options.visible && <>
         <SwitchRow divider title={t('Food, list and meal details','تفاصيل الطعام والقوائم والوجبات')} description={t('Names, quantities and recipes','الأسماء والكميات والوصفات')} value={options.detail} disabled={busy} onValueChange={detail=>void save({detail})} />
+        <SwitchRow divider title={t('Activity readings','قراءات النشاط')} description={activity.settings.linked && activity.data?.allowed.some(Boolean)?t('Health Connect · tap the widget to update','Health Connect · اضغط للتحديث'):t('Connect in Nutrition first','اربط النشاط في التغذية أولاً')} value={activity.settings.visible} disabled={!activity.settings.linked || busy} onValueChange={visible=>void activity.change({visible})}/>
+        <SigButton label={t('Activity settings','إعدادات النشاط')} kind="text" onPress={()=>router.push('/activity')}/>
         <SwitchRow divider title={t('Nutrition totals','إجماليات التغذية')} description={t('Energy and nutrients today','الطاقة والعناصر الغذائية اليوم')} value={options.nutrition} disabled={busy} onValueChange={nutrition=>void save({nutrition})} />
       </>}
     </SurfaceCard>
@@ -86,7 +93,7 @@ function Panel(){
     <SectionLabel>{t('Add to home screen','إضافة إلى الشاشة الرئيسية')}</SectionLabel>
     <SigText role="supporting" color={colors.textSecondary}>{t('Examples · Resize on Home for compact, wide or tall layouts.','أمثلة · غيّر الحجم على الشاشة الرئيسية لعرض مختصر أو عريض أو طويل.')}</SigText>
     {(Object.keys(labels) as (keyof typeof labels)[]).map(kind=>
-      <WidgetPreviewCard key={kind} title={labels[kind][0]} purpose={labels[kind][1]} source={previews[theme][language][kind]}
+      <WidgetPreviewCard key={kind} title={labels[kind][0]} purpose={labels[kind][1]} source={kind==="ActivityTile"?0:previews[theme][language][kind]}
         action={t('Add to home screen','إضافة إلى الشاشة الرئيسية')} onPin={()=>pin(kind)}
         result={request?.kind!==kind?'':request.shown?t('Request sent. Confirm in the launcher.','أُرسل الطلب. أكّد في المشغّل.'):t('Use your launcher’s widget picker.','استخدم قائمة أدوات الشاشة الرئيسية.')} />)}
     <NoteLine>{t('Or hold an empty space on Home, select Widgets, then Remi.','أو اضغط مطولًا على مساحة فارغة ثم اختر الأدوات وريمي.')}</NoteLine>
@@ -98,7 +105,10 @@ function WidgetPreviewCard({title,purpose,source,action,onPin,result}:{title:str
   const {language}=useLanguage();
   return <SurfaceCard style={{padding:12,gap:8}}>
     <View style={{direction:language==='ar'?'rtl':'ltr',flexDirection:'row',alignItems:'center',gap:10}}>
-      <Image source={source} contentFit="contain" accessible={false} style={{width:'33%',aspectRatio:396/340}} />
+      {source===0?<View style={{width:'33%',borderRadius:18,backgroundColor:colors.brandSoft,padding:10,alignItems:'center'}}>
+        <Icon name="walking" color={colors.brand}/><AppText style={{fontWeight:'700'}}>{language==='ar'?'٤٬٢٣٠ خطوة':'4,230 steps'}</AppText>
+        <AppText>{language==='ar'?'٣ كم':'3 km'}</AppText><AppText>{language==='ar'?'١٦٠ سعرة':'160 kcal'}</AppText>
+      </View>:<Image source={source} contentFit="contain" accessible={false} style={{width:'33%',aspectRatio:396/340}} />}
       <View style={{flex:1,gap:3}}>
         <SigText role="bodyStrong">{title}</SigText>
         <SigText role="supporting" color={colors.textSecondary}>{purpose}</SigText>

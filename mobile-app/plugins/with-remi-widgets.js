@@ -1,10 +1,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { withAndroidManifest, withAppBuildGradle, withDangerousMod, withMainApplication } = require('expo/config-plugins');
-const types = { Water:'الماء', Shopping:'التسوق', Kitchen:'المطبخ', Meals:'الوجبات', Nutrition:'التغذية' };
+const types = { ActivityTile:'النشاط', Water:'الماء', Shopping:'التسوق', Kitchen:'المطبخ', Meals:'الوجبات', Nutrition:'التغذية' };
 const pkg = 'com.remi.widgets.';
 module.exports = function widgets(config) {
   withAndroidManifest(config, c => {
+    require('./activity-widget').manifest(c.modResults.manifest);
     const app = c.modResults.manifest.application[0];
     app.receiver ??= [];
     app.service ??= [];
@@ -57,8 +58,8 @@ module.exports = function widgets(config) {
     for(const file of fs.readdirSync(root).filter(f=>f.endsWith('.kt')))
       put('java/com/remi/widgets/'+file,fs.readFileSync(path.join(root,file),'utf8').replaceAll('APP_NAMESPACE',c.android.package));
     for(const ar of [false,true]){
-      const labels=Object.entries(types).map(([k,v])=>'<string name="widget_'+k.toLowerCase()+'">'+(ar?'ريمي · '+v:'Remi '+k)+'</string>').join('\n');
-      const hints=Object.keys(types).map((k,i)=>'<string name="preview_'+k.toLowerCase()+'">'+(ar?['سجّل كوب ماء','قائمة التسوق','تنبيهات المطبخ','خطة اليوم','تقدّم اليوم']:['Log a glass','Check your list','Stock alerts','Daily plan','Daily progress'])[i]+'</string>').join('');
+      const labels=Object.entries(types).map(([k,v])=>'<string name="widget_'+k.toLowerCase()+'">'+(ar?'ريمي · '+v:'Remi '+(k==='ActivityTile'?'Activity':k))+'</string>').join('\n');
+      const hints=Object.keys(types).map((k,i)=>'<string name="preview_'+k.toLowerCase()+'">'+(ar?['نشاط اليوم','سجّل كوب ماء','قائمة التسوق','تنبيهات المطبخ','خطة اليوم','تقدّم اليوم']:['Daily activity','Log a glass','Check your list','Stock alerts','Daily plan','Daily progress'])[i]+'</string>').join('');
       put('res/values'+(ar?'-ar':'')+'/widget_labels.xml','<resources>'+hints+labels+'<string name="widget_start">'+(ar?'افتح إعدادات الأدوات':'Open widget settings')+'</string></resources>');
     }
     const photos=fs.readFileSync(path.join(c.modRequest.projectRoot,'src/data/food-images.ts'),'utf8');
@@ -79,6 +80,7 @@ module.exports = function widgets(config) {
       put('res/drawable-nodpi/sig_example_photo'+i+'.webp',fs.readFileSync(path.join(c.modRequest.projectRoot,'assets/food/recipes/'+file+'.webp')));
     }
     require('./widget-layouts')(put);
+    require('./activity-widget').resources(put);
     return c;
   }]);
 };

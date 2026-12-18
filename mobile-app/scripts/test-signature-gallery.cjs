@@ -14,6 +14,7 @@ function settings(language, launcher){
     '@/providers/language-provider':{useLanguage:()=>({language})},
     '@/theme/provider':{useRemyTheme:()=>({colors:{},mode:'dark'})},
     '@/screens/connected-ui':{ConnectedScreen:'ConnectedScreen',useKitchenIdentity:()=>1,useKitchenData:()=>({data:[{status:'ACTIVE',id:'active',name:'Groceries'}],reload:async()=>{}})},
+    'expo-router':{router:{}},'@/services/activity':{useActivity:()=>({settings:{visible:false},change:async()=>{}})},
     '@/services/kitchen-api':{},'@/domain/widget-cards':{},
     '@/services/widget-bridge':{tiles:{pin:k=>{requests.push(k);return launcher()}}},
     '@/services/android-widgets':{snapshot:()=>state,configure:async(o,l)=>{changes.push([o,l]);state={options:o}},refreshWidgets:async()=>{}},
@@ -35,7 +36,7 @@ for(const lang of ['en','ar']){
   test(lang+' privacy and water controls retain unrelated settings and operate on the current account',async()=>{
     const ui=settings(lang,()=>true);
     const switches=()=>ui.render().filter(n=>n.type==='SwitchRow');
-    assert.deepEqual(switches().map(n=>n.props.value),[true,true,true]);
+    assert.deepEqual(switches().map(n=>n.props.value),[true,true,false,true]);
     ui.render().filter(n=>n.type==='SegmentedControl')[1].props.onChange('500');
     await new Promise(r=>setImmediate(r));
     switches()[1].props.onValueChange(false);
@@ -49,9 +50,10 @@ for(const lang of ['en','ar']){
   test(lang+' gallery requests each correct provider and never treats request as installation',()=>{
     let accepted=true;
     const ui=settings(lang,()=>accepted);
-    for(const [i,name] of ['Water','Shopping','Kitchen','Meals','Nutrition'].entries()){
+    for(const [i,name] of ['ActivityTile','Water','Shopping','Kitchen','Meals','Nutrition'].entries()){
       const tree=ui.render();
-      assert(tree.filter(n=>n.type==='Image')[i].props.source.endsWith(name.toLowerCase()+'-'+lang+'-dark.webp'));
+      if(i===0)assert.equal(tree.filter(n=>n.type==='Pressable').length,6);
+      else assert(tree.filter(n=>n.type==='Image')[i-1].props.source.endsWith(name.toLowerCase()+'-'+lang+'-dark.webp'));
       tree.filter(n=>n.type==='Pressable')[i].props.onPress();
       assert.equal(ui.requests[i],name);
       const status=ui.render().filter(n=>n.props.accessibilityLiveRegion==='polite');
