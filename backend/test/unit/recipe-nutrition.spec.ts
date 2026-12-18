@@ -59,3 +59,14 @@ it('SR Legacy 168877 dry white rice and 170457 raw tomatoes scale by serving', (
   expect(recipeNutrition(4,[rice,tomato])).toMatchObject({calories:187,proteinG:3.8,carbsG:40.9,fiberG:1,sodiumMg:4});
   expect(recipeNutrition(2,[rice,tomato])?.calories).toBe(374);
 });
+
+describe('catalogue piece estimates', () => {
+  it('uses an SR clove for shared garlic only and preserves explicit weights', () => {
+    const clove = item('2', 'PIECE', { catalogueFood: 'garlic' });
+    expect(recipeNutrition(1, [clove])?.calories).toBe(6);
+    expect(recipeNutrition(1, [{ ...clove, food: { gramsPerPiece: '5' } }])?.calories).toBe(10);
+    expect(recipeNutrition(1, [{ ...clove, catalogueFood: null }])).toBeNull();
+    expect(recipeNutrition(1, [{ ...clove, catalogueFood: 'garlic head' }])).toBeNull();
+    expect(recipeNutrition(1, [{ ...clove, unit: 'CUP' }])).toBeNull();
+  });
+});

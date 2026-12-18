@@ -1,0 +1,401 @@
+recipe,required,counted,before_complete,after_complete,prior_incomplete,revised_incomplete,unavailable_conversions,missing_profile,after_estimates_complete,after_estimates_counted
+eg_mesh_salad,3,2,false,false,,,,mish,false,2
+eg_asal_tehina,2,2,true,true,,,,,true,2
+eg_couscous_sweet,5,5,false,false,SUGAR,SUGAR,,,false,5
+eg_ashura,8,8,true,true,,,,,true,8
+eg_kunafa,8,6,false,false,,,heavy cream MILLILITER,kunafa dough,false,6
+eg_om_ali,9,8,false,false,,,heavy cream MILLILITER,,false,8
+eg_ghorayeba,4,4,true,true,,,,,true,4
+eg_khoshaf,6,6,true,true,,,,,true,6
+eg_creme_caramel,5,5,true,true,,,,,true,5
+eg_balah_el_sham,8,8,true,true,,,,,true,8
+eg_halawet_semid,4,4,false,false,SUGAR,SUGAR,,,false,4
+eg_feteer_asal,3,1,false,false,,,heavy cream MILLILITER,feteer meshaltet,false,1
+eg_karkade,3,2,false,false,,,,hibiscus flowers,false,2
+eg_sobia,6,6,true,true,,,,,true,6
+eg_lemon_mint,4,4,false,false,SUGAR,SUGAR,,,false,4
+eg_shai_bel_naana,3,3,false,false,SUGAR,SUGAR,,,false,3
+eg_mango_milk,2,1,false,false,,,mango PIECE,,true,2
+eg_guava_milk,3,2,false,false,,,guava PIECE,,true,3
+eg_ful_medames,7,6,false,false,SUGAR,SUGAR,garlic PIECE,,false,7
+eg_ful_zeit_har,6,5,false,false,SUGAR,SUGAR,flaxseed oil TABLESPOON,,false,5
+eg_ful_eskandarani,10,8,false,false,SUGAR,SUGAR,bell pepper PIECE|garlic PIECE,,false,10
+eg_ful_tahina,8,7,false,false,SUGAR,SUGAR,garlic PIECE,,false,8
+eg_taameya,12,11,false,false,SUGAR,SUGAR,garlic PIECE,,false,12
+eg_beid_basterma,3,2,false,false,,,,basterma,false,2
+eg_beid_tamatem,7,7,true,true,,,,,true,7
+eg_gebna_tamatem,4,3,false,false,,,,domiati cheese,false,3
+eg_shakshouka,11,9,false,false,,,bell pepper PIECE|garlic PIECE,,true,11
+eg_batates_mehamara,3,3,true,true,,,,,true,3
+eg_eggah,9,9,false,false,SUGAR,SUGAR,,,false,9
+eg_salata_baladi,9,8,false,false,,,bell pepper PIECE,,true,9
+eg_tehina_sauce,7,6,false,false,,,garlic PIECE,,true,7
+eg_baba_ghanoug,7,6,false,false,,,garlic PIECE,,true,7
+eg_salatet_zabadi,5,4,false,false,SUGAR,SUGAR,garlic PIECE,,false,5
+eg_bitingan_mekhalel,7,5,false,false,,,garlic PIECE|chili pepper PIECE,,true,7
+eg_beet_salad,6,6,true,true,,,,,true,6
+eg_potato_salad,8,8,true,true,,,,,true,8
+eg_renga_salad,7,6,false,false,,,bell pepper PIECE,,true,7
+eg_lupini_salad,4,4,false,false,SUGAR,SUGAR,,,false,4
+eg_hummus_tehina,8,7,false,false,,,garlic PIECE,,true,8
+eg_garlic_vinegar_dakka,7,6,false,false,,,garlic PIECE,,true,7
+eg_koshari_tomato_sauce,9,8,false,false,,,garlic PIECE,,true,9
+eg_taleya,3,2,false,false,SUGAR,SUGAR,garlic PIECE,,false,3
+eg_bechamel,5,5,false,false,SUGAR,SUGAR,,,false,5
+eg_torshi_lift,6,5,false,false,,,garlic PIECE,,true,6
+eg_fried_cauliflower,8,7,false,false,SUGAR,SUGAR,garlic PIECE,,false,8
+eg_shorbet_ads,11,10,false,false,SUGAR,SUGAR,garlic PIECE,,false,11
+eg_shorbet_shareya,6,6,true,true,,,,,true,6
+eg_chicken_soup,10,10,false,false,SUGAR,SUGAR,,,false,10
+eg_molokhia_chicken,11,10,false,false,FIBER|SUGAR,FIBER|SUGAR,garlic PIECE,,false,11
+eg_molokhia_rabbit,12,11,false,false,FIBER|SUGAR,FIBER|SUGAR,garlic PIECE,,false,12
+eg_molokhia_shrimp,9,8,false,false,FIBER|SUGAR,FIBER|SUGAR,garlic PIECE,,false,9
+eg_dried_molokhia,7,5,false,false,SUGAR,SUGAR,garlic PIECE,dried molokhia,false,6
+eg_bisara,14,12,false,false,FIBER|SUGAR,FIBER|SUGAR,garlic PIECE|chili pepper PIECE,,false,14
+eg_shorbet_khodar,12,12,true,true,,,,,true,12
+eg_freekeh_soup,7,6,false,false,,,,freekeh,false,6
+eg_shorbet_tomatem,9,8,false,false,,,garlic PIECE,,true,9
+eg_chicken_vermicelli_soup,9,9,true,true,,,,,true,9
+eg_kersha_soup,11,10,false,false,SUGAR,SUGAR,garlic PIECE,,false,11
+eg_roz_shareya,5,5,true,true,,,,,true,5
+eg_roz_abyad,4,4,false,false,FIBER|SUGAR,FIBER|SUGAR,,,false,4
+eg_koshari,16,15,false,false,SUGAR,SUGAR,garlic PIECE,,false,16
+eg_mudardara,7,7,true,true,,,,,true,7
+eg_roz_bel_khalta,14,14,false,false,SUGAR,SUGAR,,,false,14
+eg_roz_moammar,7,6,false,false,FIBER|SUGAR,FIBER|SUGAR,heavy cream MILLILITER,,false,6
+eg_roz_bel_shabat,6,6,false,false,SUGAR,SUGAR,,,false,6
+eg_roz_ahmar,8,8,true,true,,,,,true,8
+eg_roz_sayadeya,9,9,false,false,SUGAR,SUGAR,,,false,9
+eg_freekeh_chicken,9,8,false,false,SUGAR,SUGAR,,freekeh,false,8
+eg_fattah,14,12,false,false,SUGAR,SUGAR,garlic PIECE,baladi bread,false,13
+eg_roz_bel_bisella,5,5,true,true,,,,,true,5
+eg_bulgur_pilaf,7,7,true,true,,,,,true,7
+eg_roz_bel_laban,6,6,false,false,FIBER|SUGAR,FIBER|SUGAR,,,false,6
+eg_belila,6,6,true,true,,,,,true,6
+eg_mahshi_kousa,14,14,false,false,FIBER|SUGAR,FIBER|SUGAR,,,false,14
+eg_mahshi_bitingan,13,12,false,false,FIBER|SUGAR,FIBER|SUGAR,garlic PIECE,,false,13
+eg_mahshi_felfel,11,10,false,false,FIBER|SUGAR,FIBER|SUGAR,bell pepper PIECE,,false,11
+eg_mahshi_waraa_enab,14,14,false,false,FIBER|SUGAR,FIBER|SUGAR,,,false,14
+eg_mahshi_koromb,13,12,false,false,FIBER|SUGAR,FIBER|SUGAR,garlic PIECE,,false,13
+eg_mahshi_tomatem,9,9,false,false,FIBER|SUGAR,FIBER|SUGAR,,,false,9
+eg_mahshi_mix,17,16,false,false,FIBER|SUGAR,FIBER|SUGAR,bell pepper PIECE,,false,17
+eg_mahshi_basal,10,10,false,false,FIBER|SUGAR,FIBER|SUGAR,,,false,10
+eg_mahshi_kousa_lahma,12,11,false,false,FIBER|SUGAR,FIBER|SUGAR,garlic PIECE,,false,12
+eg_bamia_lahma,11,10,false,false,SUGAR,SUGAR,garlic PIECE,,false,11
+eg_fasolia_khadra,10,9,false,false,,,garlic PIECE,,true,10
+eg_bisella_gazar,10,10,true,true,,,,,true,10
+eg_batatis_lahma,11,10,false,false,,,garlic PIECE,,true,11
+eg_torly,15,13,false,false,,,bell pepper PIECE|garlic PIECE,,true,15
+eg_sabanekh_lahma,9,8,false,false,SUGAR,SUGAR,garlic PIECE,,false,9
+eg_kolkas_salk,10,9,false,false,,,garlic PIECE,,true,10
+eg_kharshouf,10,10,true,true,,,,,true,10
+eg_fasolia_beida,10,9,false,false,,,garlic PIECE,,true,10
+eg_lobia,10,9,false,false,,,garlic PIECE,,true,10
+eg_moussaka,12,9,false,false,,,bell pepper PIECE|chili pepper PIECE|garlic PIECE,,true,12
+eg_kousa_bechamel,10,10,true,true,,,,,true,10
+eg_bamia_zeit,10,9,false,false,SUGAR,SUGAR,garlic PIECE,,false,10
+eg_chicken_salsa,11,10,false,false,SUGAR,SUGAR,garlic PIECE,,false,11
+eg_kofta_dawood_basha,14,13,false,false,SUGAR,SUGAR,garlic PIECE,,false,14
+eg_lesan_salsa,11,10,false,false,SUGAR,SUGAR,garlic PIECE,,false,11
+eg_kebda_eskandarani,9,6,false,false,,,garlic PIECE|chili pepper PIECE|bell pepper PIECE,,true,9
+eg_kebda_qawanes,11,9,false,false,,,garlic PIECE|bell pepper PIECE,,true,11
+eg_sinyet_batatis_frakh,12,11,false,false,,,garlic PIECE,,true,12
+eg_sinyet_samak,12,10,false,false,,,bell pepper PIECE|garlic PIECE,,true,12
+eg_tagen_samak,11,9,false,false,SUGAR,SUGAR,bell pepper PIECE|garlic PIECE,,false,11
+eg_tagen_gambari,11,8,false,false,,FIBER|SUGAR,bell pepper PIECE|garlic PIECE|chili pepper PIECE,,false,11
+eg_tagen_lahma_basal,9,9,false,false,SUGAR,SUGAR,,,false,9
+eg_macarona_bechamel,12,12,false,false,SUGAR,SUGAR,,,false,12
+eg_ads_bigebba,8,7,false,false,,,garlic PIECE,,true,8
+eg_hummus_sham,7,7,true,true,,,,,true,7
+eg_ful_nabet,6,6,true,true,,,,,true,6
+eg_bamia_salsa_lamb,11,10,false,false,SUGAR,SUGAR,garlic PIECE,,false,11
+eg_bitingan_rumi,8,6,false,false,,,garlic PIECE,roumi cheese,false,7
+eg_mashed_potato_beef,10,10,true,true,,,,,true,10
+eg_kofta_mashwia,10,9,false,false,SUGAR,SUGAR,garlic PIECE,,false,10
+eg_kebab,6,6,false,false,SUGAR,SUGAR,,,false,6
+eg_hawawshi,12,9,false,false,SUGAR,SUGAR,bell pepper PIECE|chili pepper PIECE,baladi bread,false,11
+eg_escalope_pane,10,9,false,false,,,garlic PIECE,,true,10
+eg_frakh_mashwi,11,10,false,false,SUGAR,SUGAR,garlic PIECE,,false,11
+eg_hamam_mahshi,10,9,false,false,SUGAR,SUGAR,,freekeh,false,9
+eg_rabbit_salsa,12,11,false,false,SUGAR,SUGAR,garlic PIECE,,false,12
+eg_duck_roasted,10,10,false,false,SUGAR,SUGAR,,,false,10
+eg_lamb_shank_fatta,11,11,false,false,SUGAR,SUGAR,,,false,11
+eg_rosto,10,9,false,false,SUGAR,SUGAR,garlic PIECE,,false,10
+eg_rayash_mashwia,7,7,false,false,SUGAR,SUGAR,,,false,7
+eg_kersha_tomato,12,11,false,false,SUGAR,SUGAR,garlic PIECE,,false,12
+eg_samak_mashwi,9,8,false,false,SUGAR,SUGAR,garlic PIECE,,false,9
+eg_bolti_maqli,7,6,false,false,,,garlic PIECE,,true,7
+eg_calamari_maqli,7,6,false,false,,,garlic PIECE,,true,7
+eg_gambari_mashwi,7,6,false,false,,FIBER|SUGAR,garlic PIECE,,false,7
+eg_shorbet_samak,12,11,false,false,,FIBER|SUGAR,garlic PIECE,,false,12
+eg_crab_kaboria,9,7,false,false,SUGAR,SUGAR,garlic PIECE|chili pepper PIECE,,false,9
+eg_eish_baladi,6,6,true,true,,,,,true,6
+eg_feteer_meshaltet,4,4,true,true,,,,,true,4
+eg_goulash_lahma,9,9,false,false,SUGAR,SUGAR,,,false,9
+eg_goulash_gebna,6,5,false,false,,,,domiati cheese,false,5
+eg_sambousek,8,7,false,false,,,,domiati cheese,false,7
+eg_hawawshi_eskandarani,11,9,false,false,SUGAR,SUGAR,bell pepper PIECE|chili pepper PIECE,,false,11
+eg_qaraqeesh,8,7,false,false,,,,black seed,false,7
+eg_roqaq_lahma,9,9,false,false,SUGAR,SUGAR,,,false,9
+eg_basbousa,9,9,false,false,SUGAR,SUGAR,,,false,9
+eg_mahalabeya,4,4,true,true,,,,,true,4
+eg_sahlab,7,6,false,false,,,,sahlab powder,false,6
+eg_zalabya,7,7,true,true,,,,,true,7
+eg_kahk,8,8,true,true,,,,,true,8
+eg_basbousa_coconut,10,10,false,false,SUGAR,SUGAR,,,false,10
+eg_atayef,12,12,false,false,SUGAR,SUGAR,,,false,12
+eg_mehalabeya_roz,4,4,true,true,,,,,true,4
+eg_tamr_hindi,3,3,true,true,,,,,true,3
+eg_helba,2,2,false,false,SUGAR,SUGAR,,,false,2
+eg_yansoon,2,2,false,false,SUGAR,SUGAR,,,false,2
+eg_irfa,4,4,true,true,,,,,true,4
+it_tiramisu,8,5,false,false,,,espresso MILLILITER|heavy cream MILLILITER|egg yolk PIECE,,false,6
+it_panna_cotta,5,4,false,false,,,heavy cream MILLILITER,,false,4
+it_spaghetti_bolognese,12,11,false,false,,,garlic PIECE,,true,12
+it_penne_arrabbiata,6,4,false,false,,,garlic PIECE|chili pepper PIECE,,true,6
+it_pasta_pomodoro,6,5,false,false,,,garlic PIECE,,true,6
+it_fettuccine_alfredo_chicken,8,6,false,false,,,heavy cream MILLILITER|garlic PIECE,,false,7
+it_lasagna,15,14,false,false,,,garlic PIECE,,true,15
+it_margherita_pizza,8,8,true,true,,,,,true,8
+it_risotto_mushroom,10,10,false,false,FIBER|SUGAR,FIBER|SUGAR,,,false,10
+it_minestrone,13,12,false,false,,,garlic PIECE,,true,13
+it_caprese,6,6,true,true,,,,,true,6
+it_bruschetta,6,5,false,false,,,garlic PIECE,,true,6
+it_chicken_parmigiana,10,10,true,true,,,,,true,10
+it_gnocchi_tomato,7,6,false,false,,,garlic PIECE,,true,7
+it_pesto_pasta,7,6,false,false,,,garlic PIECE,,true,7
+it_frittata,8,8,true,true,,,,,true,8
+it_aglio_olio,6,4,false,false,,,garlic PIECE|chili pepper PIECE,,true,6
+it_shrimp_linguine,8,7,false,false,,FIBER|SUGAR,garlic PIECE,,false,8
+it_eggplant_parmigiana,7,7,true,true,,,,,true,7
+it_focaccia,6,6,false,false,SUGAR,SUGAR,,,false,6
+it_mac_cheese_baked,9,9,true,true,,,,,true,9
+it_osso_buco_style_veal,12,11,false,false,,SUGAR,garlic PIECE,,false,12
+it_tuna_pasta_salad,9,9,true,true,,,,,true,9
+it_italian_meatballs,11,10,false,false,,,garlic PIECE,,true,11
+gr_greek_salad,10,9,false,false,,,bell pepper PIECE,,true,10
+gr_tzatziki,7,6,false,false,SUGAR,SUGAR,garlic PIECE,,false,7
+gr_moussaka,16,15,false,false,,,garlic PIECE,,true,16
+gr_spanakopita,8,8,false,false,SUGAR,SUGAR,,,false,8
+gr_souvlaki_chicken,8,6,false,false,,,garlic PIECE|pita bread PIECE,,true,8
+gr_gigantes,8,7,false,false,SUGAR,SUGAR,garlic PIECE,,false,8
+gr_lemon_potatoes,7,6,false,false,,,garlic PIECE,,true,7
+me_shakshuka_feta,11,10,false,false,,,garlic PIECE,,true,11
+me_grilled_vegetables,8,7,false,false,,,garlic PIECE,,true,8
+me_lentil_salad,8,8,true,true,,,,,true,8
+me_baked_fish_herbs,8,7,false,false,,,garlic PIECE,,true,8
+fr_quiche_lorraine_style,10,8,false,false,,,heavy cream MILLILITER,basterma,false,8
+fr_french_onion_soup,10,10,true,true,,,,,true,10
+fr_ratatouille,10,9,false,false,,,garlic PIECE,,true,10
+fr_crepes,6,6,true,true,,,,,true,6
+fr_chicken_mushroom_cream,11,9,false,false,,,garlic PIECE|heavy cream MILLILITER,,false,10
+es_spanish_omelette,5,5,true,true,,,,,true,5
+es_gazpacho,8,6,false,false,,,bell pepper PIECE|garlic PIECE,,true,8
+es_chicken_paella,15,14,false,false,FIBER|SUGAR,FIBER|SUGAR,garlic PIECE,,false,15
+es_garlic_shrimp,7,5,false,false,,FIBER|SUGAR,garlic PIECE|chili pepper PIECE,,false,7
+lb_tabbouleh,8,8,false,false,SUGAR,SUGAR,,,false,8
+lb_mutabbal,7,6,false,false,,,garlic PIECE,,true,7
+lb_shish_tawook,9,8,false,false,,,garlic PIECE,,true,9
+lb_kibbeh_saniyeh,9,9,false,false,SUGAR,SUGAR,,,false,9
+lb_kafta_saniyeh,11,11,false,false,SUGAR,SUGAR,,,false,11
+lb_manakish_thyme,7,7,true,true,,,,,true,7
+lb_lahm_bi_ajeen,10,9,false,false,SUGAR,SUGAR,,pomegranate molasses,false,9
+lb_fatayer_sabanekh,8,8,true,true,,,,,true,8
+lb_labneh_plate,4,3,false,false,SUGAR,SUGAR,,labneh,false,3
+lb_chicken_shawarma_plate,12,10,false,false,SUGAR,SUGAR,garlic PIECE|pita bread PIECE,,false,12
+lb_toum,5,4,false,false,,,garlic PIECE,,true,5
+lb_batata_harra,8,6,false,false,,,garlic PIECE|chili pepper PIECE,,true,8
+lb_riz_a_djej,12,12,false,false,SUGAR,SUGAR,,,false,12
+lb_loubieh_bi_zeit,7,6,false,false,SUGAR,SUGAR,garlic PIECE,,false,7
+lb_fattet_hummus,10,8,false,false,,,pita bread PIECE|garlic PIECE,,true,10
+lb_adas_bi_hamod,9,8,false,false,,,garlic PIECE,,true,9
+lb_muhammara,9,8,false,false,,,,pomegranate molasses,false,8
+lb_sfouf,9,9,false,false,SUGAR,SUGAR,,,false,9
+lb_sawdat_djej,8,6,false,false,,,garlic PIECE,pomegranate molasses,false,7
+lb_kousa_bi_laban,12,11,false,false,SUGAR,SUGAR,garlic PIECE,,false,12
+tr_menemen,7,6,false,false,,,bell pepper PIECE,,true,7
+tr_mercimek,12,12,false,false,SUGAR,SUGAR,,,false,12
+tr_imam_bayildi,9,8,false,false,,,garlic PIECE,,true,9
+tr_karniyarik,11,9,false,false,,,garlic PIECE|bell pepper PIECE,,true,11
+tr_adana_kebab,6,6,true,true,,,,,true,6
+tr_lahmacun,12,12,true,true,,,,,true,12
+tr_sigara_borek,5,5,true,true,,,,,true,5
+tr_bulgur_pilavi,8,7,false,false,,,bell pepper PIECE,,true,8
+tr_kisir,12,11,false,false,SUGAR,SUGAR,,pomegranate molasses,false,11
+tr_cilbir,8,7,false,false,,,garlic PIECE,,true,8
+tr_hunkar_begendi,12,12,true,true,,,,,true,12
+tr_baklava,6,6,true,true,,,,,true,6
+ma_chicken_tagine_olives,13,12,false,false,SUGAR,SUGAR,garlic PIECE,,false,13
+ma_harira,16,16,true,false,,SUGAR,,,false,16
+ma_kefta_tagine,10,9,false,false,,,garlic PIECE,,true,10
+ma_zaalouk,9,8,false,false,,,garlic PIECE,,true,9
+ma_couscous_vegetables,15,15,false,false,SUGAR,SUGAR,,,false,15
+gf_chicken_kabsa,15,14,false,false,SUGAR,SUGAR,garlic PIECE,,false,15
+gf_harees,7,7,false,false,SUGAR,SUGAR,,,false,7
+gf_luqaimat,9,8,false,false,SUGAR,SUGAR,,date syrup,false,8
+gf_saloona,14,13,false,false,SUGAR,SUGAR,garlic PIECE,,false,14
+in_chicken_curry,14,13,false,false,,,garlic PIECE,,true,14
+in_butter_chicken,11,9,false,false,,,garlic PIECE|heavy cream MILLILITER,,false,10
+in_dal_tadka,11,9,false,false,SUGAR,SUGAR,garlic PIECE|chili pepper PIECE,,false,11
+in_chana_masala,12,11,false,false,,,garlic PIECE,,true,12
+in_aloo_palak,10,9,false,false,,,garlic PIECE,,true,10
+in_aloo_gobi,11,11,true,true,,,,,true,11
+in_chicken_biryani,18,17,false,false,SUGAR,SUGAR,garlic PIECE,,false,18
+in_jeera_rice,6,6,false,false,SUGAR,SUGAR,,,false,6
+in_cucumber_raita,5,5,false,false,SUGAR,SUGAR,,,false,5
+in_keema_matar,10,9,false,false,,,garlic PIECE,,true,10
+in_rajma,10,9,false,false,,,garlic PIECE,,true,10
+in_egg_curry,10,9,false,false,,,garlic PIECE,,true,10
+in_tandoori_chicken,10,9,false,false,,,garlic PIECE,,true,10
+in_samosa,12,11,false,false,,,chili pepper PIECE,,true,12
+in_onion_bhaji,9,9,true,true,,,,,true,9
+in_mango_lassi,5,4,false,false,SUGAR,SUGAR,mango PIECE,,false,5
+in_kheer,7,7,false,false,SUGAR,SUGAR,,,false,7
+in_chapati,3,3,true,true,,,,,true,3
+in_rogan_josh,14,13,false,false,SUGAR,SUGAR,garlic PIECE,,false,14
+in_baingan_bharta,11,9,false,false,,,garlic PIECE|chili pepper PIECE,,true,11
+as_egg_fried_rice,9,9,true,true,,,,,true,9
+as_chicken_vegetable_stirfry,11,10,false,false,,,garlic PIECE,,true,11
+as_sweet_sour_chicken,13,12,false,false,,,bell pepper PIECE,,true,13
+as_kung_pao_chicken,11,9,false,false,,,chili pepper PIECE|garlic PIECE,,true,11
+as_beef_broccoli,9,8,false,false,,,garlic PIECE,,true,9
+as_chow_mein,10,9,false,false,,,garlic PIECE,,true,10
+as_hot_sour_soup,10,10,false,false,SUGAR,SUGAR,,,false,10
+as_steamed_fish_ginger,6,6,true,true,,,,,true,6
+as_chicken_teriyaki,8,7,false,false,,,garlic PIECE,,true,8
+as_salmon_teriyaki,6,6,true,true,,,,,true,6
+as_sunomono,6,6,true,true,,,,,true,6
+as_pad_thai,13,11,false,false,,FIBER|SUGAR,garlic PIECE|lime PIECE,,false,13
+as_thai_basil_chicken,7,5,false,false,,,garlic PIECE|chili pepper PIECE,,true,7
+as_bibimbap,13,12,false,false,,,garlic PIECE,,true,13
+as_bulgogi,10,9,false,false,,,garlic PIECE,,true,10
+as_chicken_satay,10,8,false,false,,,garlic PIECE|lime PIECE,,true,10
+as_sesame_noodles,9,8,false,false,,,garlic PIECE,,true,9
+as_tofu_stirfry,9,8,false,false,,,garlic PIECE,,true,9
+as_mapo_tofu,10,9,false,false,,,garlic PIECE,,true,10
+as_chicken_corn_soup,9,9,false,false,SUGAR,SUGAR,,,false,9
+us_beef_burger,11,11,true,true,,,,,true,11
+us_mac_and_cheese,7,7,true,true,,,,,true,7
+us_pancakes,8,8,true,true,,,,,true,8
+us_chocolate_chip_cookies,9,9,true,true,,,,,true,9
+us_brownies,7,7,true,true,,,,,true,7
+us_buffalo_wings,6,6,true,true,,,,,true,6
+us_bbq_chicken,6,6,true,true,,,,,true,6
+us_coleslaw,7,7,true,true,,,,,true,7
+us_clam_chowder,12,11,false,false,,,heavy cream MILLILITER,,false,11
+us_mashed_potatoes,5,5,true,true,,,,,true,5
+us_cornbread,8,8,true,true,,,,,true,8
+us_apple_pie,10,10,true,true,,,,,true,10
+us_banana_bread,8,8,true,true,,,,,true,8
+mx_guacamole,7,6,false,false,,,lime PIECE,,true,7
+mx_pico_de_gallo,6,5,false,false,,,lime PIECE,,true,6
+mx_chicken_fajitas,11,9,false,false,,,bell pepper PIECE|lime PIECE,,true,11
+mx_beef_tacos,12,11,false,false,,,garlic PIECE,,true,12
+mx_bean_burrito,9,9,true,true,,,,,true,9
+mx_chicken_quesadilla,7,7,true,true,,,,,true,7
+mx_chili_con_carne,11,10,false,false,,,garlic PIECE,,true,11
+mx_mexican_rice,8,7,false,false,,,garlic PIECE,,true,8
+mx_black_bean_soup,9,7,false,false,,,garlic PIECE|lime PIECE,,true,9
+mx_huevos_rancheros,9,8,false,false,,,garlic PIECE,,true,9
+mx_chicken_enchiladas,10,9,false,false,,,garlic PIECE,,true,10
+mx_elote,5,4,false,false,,,lime PIECE,,true,5
+eg_asir_farawla,3,3,true,true,,,,,true,3
+eg_roz_bel_laban_mango,6,5,false,false,FIBER|SUGAR,FIBER|SUGAR,mango PIECE,,false,6
+eg_konafa_manga,9,6,false,false,,,mango PIECE|heavy cream MILLILITER,kunafa dough,false,7
+eg_petit_four,7,7,true,true,,,,,true,7
+eg_fouliya,4,4,true,true,,,,,true,4
+eg_mehalabeya_chocolate,5,5,true,true,,,,,true,5
+as_miso_soup,5,5,true,true,,,,,true,5
+us_grilled_cheese,3,3,true,true,,,,,true,3
+it_affogato,2,1,false,false,,,espresso MILLILITER,,false,1
+eg_bid_maslouk_salata,6,6,true,true,,,,,true,6
+eg_tomato_onion_salad,6,6,false,false,SUGAR,SUGAR,,,false,6
+eg_fried_eggplant,3,3,true,true,,,,,true,3
+eg_kromb_sauteed,8,7,false,false,,,garlic PIECE,,true,8
+eg_fasolia_zeit,8,7,false,false,,,garlic PIECE,,true,8
+eg_macarona_salsa_lahma,9,8,false,false,,,garlic PIECE,,true,9
+eg_pasta_salsa,7,6,false,false,,,garlic PIECE,,true,7
+eg_spinach_eggs,7,6,false,false,,,garlic PIECE,,true,7
+eg_pumpkin_stew,8,8,true,true,,,,,true,8
+eg_chicken_peas_carrots,10,10,true,true,,,,,true,10
+eg_shawerma_frakh,14,12,false,false,SUGAR,SUGAR,garlic PIECE|pita bread PIECE,,false,14
+eg_kofta_frakh,9,8,false,false,,,garlic PIECE,,true,9
+eg_tuna_salad,7,6,false,false,,,bell pepper PIECE,,true,7
+eg_sardine_tomato,7,6,false,false,,,garlic PIECE,,true,7
+eg_mokh_pane,10,10,true,true,,,,,true,10
+eg_halawiyat,8,6,false,false,,SUGAR,garlic PIECE|chili pepper PIECE,,false,8
+eg_ful_akhdar_beid,8,8,false,false,SUGAR,SUGAR,,,false,8
+eg_bamia_gambari,10,9,false,false,SUGAR,FIBER|SUGAR,garlic PIECE,,false,10
+eg_samak_tahina,9,8,false,false,,,garlic PIECE,,true,9
+eg_batates_bechamel,9,9,true,true,,,,,true,9
+eg_beid_luncheon,4,4,true,true,,,,,true,4
+eg_fattet_frakh,12,10,false,false,SUGAR,SUGAR,garlic PIECE,baladi bread,false,11
+eg_gambari_pane,9,8,false,false,,FIBER|SUGAR,garlic PIECE,,false,9
+eg_samak_fillet_pane,8,7,false,false,,,garlic PIECE,,true,8
+eg_shish_frakh,10,8,false,false,,,garlic PIECE|bell pepper PIECE,,true,10
+eg_kabab_halla,8,8,false,false,SUGAR,SUGAR,,,false,8
+eg_batates_fel_forn,6,5,false,false,,,garlic PIECE,,true,6
+eg_feteer_lahma,9,8,false,false,SUGAR,SUGAR,bell pepper PIECE,,false,9
+eg_hawawshi_frakh,9,6,false,false,,,bell pepper PIECE|chili pepper PIECE,baladi bread,false,8
+eg_shorbet_bisella,9,8,false,false,,,,yellow split peas,false,8
+eg_batata_asal,3,3,true,true,,,,,true,3
+eg_hommos_mehammas,4,4,true,true,,,,,true,4
+eg_asabe_zeinab,7,7,false,false,SUGAR,SUGAR,,,false,7
+eg_simsimiya,4,4,true,true,,,,,true,4
+as_thai_coconut_chicken_curry,11,9,false,false,,,garlic PIECE|chili pepper PIECE,,true,11
+as_coconut_shrimp_soup,10,8,false,false,,FIBER|SUGAR,lime PIECE|chili pepper PIECE,,false,10
+in_coconut_fish_curry,11,10,false,false,,SUGAR,garlic PIECE,,false,11
+in_chicken_korma,11,10,false,false,SUGAR,SUGAR,garlic PIECE,,false,11
+as_salmon_rice_bowl,10,10,false,false,SUGAR,SUGAR,,,false,10
+as_hoisin_chicken,8,7,false,false,,,garlic PIECE,,true,8
+as_oyster_beef_mushroom,9,8,false,false,,,garlic PIECE,,true,9
+as_chicken_lo_mein,10,9,false,false,,,garlic PIECE,,true,10
+as_chicken_adobo,9,8,false,false,SUGAR,SUGAR,garlic PIECE,,false,9
+us_turkey_club,5,5,true,true,,,,,true,5
+us_caesar_salad,6,6,false,false,SUGAR,SUGAR,,,false,6
+us_cobb_salad,7,7,true,true,,,,,true,7
+us_meatloaf,10,10,true,true,,,,,true,10
+us_sloppy_joes,9,8,false,false,,,bell pepper PIECE,,true,9
+us_chicken_noodle_soup,10,10,false,false,SUGAR,SUGAR,,,false,10
+us_potato_salad,9,9,true,true,,,,,true,9
+us_deviled_eggs,5,5,true,true,,,,,true,5
+us_french_toast,6,6,true,true,,,,,true,6
+us_blueberry_muffins,9,9,true,true,,,,,true,9
+it_carbonara_smoked_beef,8,7,false,false,,,egg yolk PIECE,,true,8
+it_risotto_milanese,8,8,false,false,FIBER|SUGAR,FIBER|SUGAR,,,false,8
+it_tomato_basil_soup,9,8,false,false,,,garlic PIECE,,true,9
+it_chicken_piccata,10,10,true,true,,,,,true,10
+it_chicken_cacciatore,11,9,false,false,,,bell pepper PIECE|garlic PIECE,,true,11
+it_pasta_e_fagioli,11,10,false,false,SUGAR,SUGAR,garlic PIECE,,false,11
+mx_chicken_tortilla_soup,13,11,false,false,,,garlic PIECE|lime PIECE,,true,13
+mx_nachos,5,5,true,true,,,,,true,5
+mx_burrito_bowl,11,10,false,false,,,lime PIECE,,true,11
+mx_horchata,6,6,true,true,,,,,true,6
+es_churros,8,8,true,true,,,,,true,8
+es_patatas_bravas,7,6,false,false,,,garlic PIECE,,true,7
+gr_avgolemono,8,8,true,true,,,,,true,8
+gr_yogurt_honey_walnuts,3,3,true,true,,,,,true,3
+tr_mercimek_koftesi,13,13,false,false,SUGAR,SUGAR,,,false,13
+tr_ayran,3,3,true,true,,,,,true,3
+ma_chicken_bastilla,13,13,false,false,SUGAR,SUGAR,,,false,13
+ma_carrot_salad,8,7,false,false,,,garlic PIECE,,true,8
+ma_mint_tea,3,3,false,false,SUGAR,SUGAR,,,false,3
+in_vegetable_pulao,11,11,false,false,SUGAR,SUGAR,,,false,11
+in_aloo_paratha,8,7,false,false,,,chili pepper PIECE,,true,8
+in_masala_chai,6,6,false,false,SUGAR,SUGAR,,,false,6
+in_lemon_rice,8,7,false,false,,,chili pepper PIECE,,true,8
+in_gulab_jamun,10,9,false,false,SUGAR,SUGAR,,rose water,false,9
+in_pav_bhaji,11,10,false,false,,,bell pepper PIECE,,true,11
+as_egg_drop_soup,7,7,false,false,SUGAR,SUGAR,,,false,7
+as_garlic_green_beans,4,3,false,false,,,garlic PIECE,,true,4
+as_chicken_katsu,9,9,true,true,,,,,true,9
+as_korean_fried_chicken,9,8,false,false,,,garlic PIECE,,true,9
+as_mango_sticky_rice,5,4,false,false,SUGAR,SUGAR,mango PIECE,,false,5
+uk_shepherds_pie,13,13,true,true,,,,,true,13
+uk_fish_and_chips,8,7,false,false,,,sparkling water MILLILITER,,false,7
+uk_scones,7,7,true,true,,,,,true,7
+fr_croque_monsieur,8,8,true,true,,,,,true,8
+fr_chocolate_mousse,4,2,false,false,,,heavy cream MILLILITER|egg yolk PIECE,,false,3
+fr_creme_brulee,4,2,false,false,,,heavy cream MILLILITER|egg yolk PIECE,,false,3
+fr_nicoise_salad,11,11,true,true,,,,,true,11
+us_buttermilk_biscuits,6,5,false,false,,,buttermilk MILLILITER,,false,5

@@ -16,7 +16,7 @@ export type RecipeSummary = Omit<MatchingRecipe, 'ingredients'> & {
   householdId: string | null; description: string | null; cuisineId: string | null; cuisineName: string | null;
   difficulty: 'EASY' | 'MEDIUM' | 'HARD';
 };
-type IngredientRow = MatchingIngredient & SafetyIngredient & { recipeId: string; archivedAt: Date | null };
+type IngredientRow = MatchingIngredient & SafetyIngredient & { catalogueFood?: string | null; recipeId: string; archivedAt: Date | null };
 type FoodRow = { id: string; name: string; aliases: SuggestionAlias[] };
 type ActiveGoal = PlanFitTargets & { id: string };
 export interface RecipeSuggestion {
@@ -118,11 +118,12 @@ export class RecipeSuggestionsService {
         ORDER BY r.id`;
       const ingredients = await tx.$queryRaw<IngredientRow[]>`
         SELECT i."recipeId", i."foodId", i.quantity::text AS quantity, i.unit::text AS unit, i.optional,
+          CASE WHEN r."householdId" IS NULL AND r."createdByUserId" IS NULL AND f."archivedAt" IS NULL THEN f.name END AS "catalogueFood",
           f."gramsPerPiece"::text AS "gramsPerPiece", f."densityGPerMl"::text AS "densityGPerMl", f."archivedAt",
           food_safety_category_ids(f.id)::text[] AS "categoryIds",
           jsonb_strip_nulls(jsonb_build_object('CALORIES', n."caloriesPer100g", 'PROTEIN', n."proteinG",
             'CARBS', n."carbsG", 'FAT', n."fatG", 'FIBER', n."fiberG", 'SUGAR', n."sugarG", 'SODIUM', n."sodiumMg")) AS "nutrientsPer100g"
-        FROM "RecipeIngredient" i JOIN "Food" f ON f.id = i."foodId"
+        FROM "RecipeIngredient" i JOIN "Food" f ON f.id = i."foodId" JOIN "Recipe" r ON r.id = i."recipeId"
         LEFT JOIN "NutritionProfile" n ON n."foodId" = f.id
         WHERE i."recipeId" = ANY(${recipes.map(r => r.id)}::uuid[]) ORDER BY i."recipeId", i."foodId"`;
       const batches = await tx.$queryRaw<MatchingBatch[]>`
@@ -188,7 +189,7 @@ function coverageTier(item: RecipeSuggestion): number {
 function nutritionIngredient(item: IngredientRow): NutritionIngredient {
   const n = item.nutrientsPer100g;
   return {
-    quantity: item.quantity, unit: item.unit, optional: item.optional ?? false,
+    catalogueFood: item.catalogueFood ?? null, quantity: item.quantity, unit: item.unit, optional: item.optional ?? false,
     food: { gramsPerPiece: item.gramsPerPiece ?? null, densityGPerMl: item.densityGPerMl ?? null },
     // A missing profile or incomplete required nutrients is uncounted, never stringified or guessed.
     per100g: n?.CALORIES == null || n.PROTEIN == null || n.CARBS == null || n.FAT == null || n.SODIUM == null ? null : {

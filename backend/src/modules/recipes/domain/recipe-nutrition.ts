@@ -9,6 +9,7 @@ export type NutritionPer100g = {
 
 export type NutritionIngredient = {
   quantity: string; unit: string; optional: boolean;
+  catalogueFood?: string | null;
   food: FoodConversionFactors; per100g: NutritionPer100g | null;
 };
 
@@ -20,6 +21,24 @@ export type RecipeNutrition = {
   /** Nutrients that some counted ingredient does not report, so their totals are lower bounds. */
   incompleteNutrients: string[];
 };
+
+// Shared catalogue portions only. The SR Legacy portion IDs and weights are
+// recorded in docs/recipe-audit/MEASURE_EVIDENCE.csv. Never apply these
+// estimates to inventory units, household creations or logged snapshots.
+const pieceGrams = new Map([
+  ['garlic', '3'], // clove
+  ['bell pepper', '119'], // medium
+  ['chili pepper', '45'],
+  ['lime', '67'], // 2 inch
+  ['guava', '55'], ['mango', '336'], // edible portion
+  ['pita bread', '60'], // large
+  ['egg yolk', '17'], // large
+]);
+
+function servingFactors(item: NutritionIngredient): FoodConversionFactors {
+  if (item.unit !== Unit.PIECE || item.food.gramsPerPiece != null || !item.catalogueFood) return item.food;
+  return { ...item.food, gramsPerPiece: pieceGrams.get(item.catalogueFood) ?? null };
+}
 
 const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits;
 
@@ -37,7 +56,7 @@ export function recipeNutrition(servings: number, ingredients: NutritionIngredie
   for (const item of required) {
     if (!item.per100g) continue;
     let grams: number;
-    try { grams = Number(convertQuantity(item.quantity, item.unit as Unit, Unit.GRAM, item.food)); }
+    try { grams = Number(convertQuantity(item.quantity, item.unit as Unit, Unit.GRAM, servingFactors(item))); }
     catch { continue; } // No density or piece weight for this unit: treat as uncounted, never guess.
     if (!Number.isFinite(grams) || grams <= 0) continue;
     const values = item.per100g;
