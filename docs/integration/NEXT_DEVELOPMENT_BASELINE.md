@@ -1,5 +1,7 @@
 # Next development baseline
 
+> For the subsequent private APK and open acceptance checks see [Premium stabilization](PREMIUM_STABILIZATION.md). This record describes the earlier baseline.
+
 **Private Premium installation, 18 December 2026.** The authoritative workspace is `D:\Remi-Unified` on GitHub main. The installed executable main SHA is `ad486aa4cf9f523d3713cf83ffac18392bbb888d`. The acceptance record follows in a documentation-only commit. Use the current main tip for future branches.
 
 - Original `com.remi.cookbook.v4`, 4.0.0 (3), embedded ARM64 APK at `artifacts\Remi-Unified.apk`. SHA-256 `7bf0ef2996c79d760a5aa0b51e8ead1d1fe27b94229dbe5078dd63f453171bf4`.

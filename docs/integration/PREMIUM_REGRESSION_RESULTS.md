@@ -1,5 +1,7 @@
 # Final Premium regression record
 
+> For the subsequent private APK and open acceptance checks see [Premium stabilization](PREMIUM_STABILIZATION.md). This record describes the earlier baseline.
+
 **Executable source** · `ad486aa4cf9f523d3713cf83ffac18392bbb888d` on main. The PR tip and merge have the same Git tree. [Combined Mobile CI](https://github.com/RemiProject/Remi/actions/runs/50171295967) and [merged Mobile CI](https://github.com/RemiProject/Remi/actions/runs/50172691660) passed. Backend CI was path-filtered on the application merge. The acceptance index is included in both workflow filters. The acceptance commit's checks are recorded in [GitHub Actions](https://github.com/RemiProject/Remi/actions?query=branch%3Amain).
 
 | Check | Fresh result |

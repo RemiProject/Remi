@@ -16,7 +16,13 @@ export async function notificationsModule() {
   if (!canUseRemotePush()) return null;
   try {
     const notifications = await import('expo-notifications');
-    notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }) });
+    // On Android, forcing silence here suppresses heads-up presentation even
+    // when the user enabled alerts. Let the existing channel govern sound.
+    notifications.setNotificationHandler({ handleNotification: async () => ({
+      shouldShowBanner: true, shouldShowList: true, shouldSetBadge: false,
+      shouldPlaySound: Platform.OS === 'android',
+      priority: Platform.OS === 'android' ? notifications.AndroidNotificationPriority.HIGH : undefined,
+    }) });
     return notifications;
   } catch {
     return null;
@@ -95,6 +101,6 @@ export async function createChannels(api: typeof import('expo-notifications'),la
     ['kitchen','Kitchen and dates','المطبخ والتواريخ'],['household','Shopping and household','التسوق والأسرة'],
     ['reminders','Meal and water reminders','تذكيرات الوجبات والمياه'],['account','Account security','أمان الحساب']
   ]) {
-    await api.setNotificationChannelAsync(id,{name:language==='ar'?ar:en,importance:api.AndroidImportance.DEFAULT,lockscreenVisibility:api.AndroidNotificationVisibility.PRIVATE});
+    await api.setNotificationChannelAsync(id,{name:language==='ar'?ar:en,importance:api.AndroidImportance.HIGH,lockscreenVisibility:api.AndroidNotificationVisibility.PRIVATE});
   }
 }

@@ -1,5 +1,7 @@
 # Samsung Premium acceptance
 
+> For the subsequent private APK and open acceptance checks see [Premium stabilization](PREMIUM_STABILIZATION.md). This record describes the earlier baseline.
+
 18 December 2026 · Private owner installation · **Conditional. One push test did not arrive.**
 
 ## Installed application
