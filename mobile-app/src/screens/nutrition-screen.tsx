@@ -29,7 +29,7 @@ interface Data {
   profile: { goal: { goalType: string; calorieTarget: number | null; proteinTargetG: number | null; targetWeightKg: string | null } | null; profile: { heightCm: string | null; weightKg: string | null } | null;
     allergies: unknown[]; healthConditions: unknown[]; dietaryPreferences: string[] };
   weights: { measuredAt: string; weightKg: number }[];
-  overview: { firstDate: string | null; daysLogged: number; mealCount: number; avgCalories: string; avgProteinG: string; avgCarbsG: string; avgFatG: string; avgFiberG: string; avgSugarG: string; avgSodiumMg: string };
+  overview: { firstDate: string | null; daysLogged: number; mealCount: number; avgCalories: string; avgProteinG: string; avgCarbsG: string; avgFatG: string; avgFiberG: string | null; avgSugarG: string | null; avgSodiumMg: string };
 }
 
 /** One request for the whole page: a year of daily totals, the profile, weights and the all-time summary. Periods switch locally. */
@@ -64,7 +64,7 @@ export default function NutritionScreen() {
     if (period === 'all') {
       const avg = (k: keyof Data['overview']) => Number(overview[k]) || 0;
       return { kind: 'all' as const, goal, logged: overview.daysLogged, meals: overview.mealCount, since: overview.firstDate,
-        average: { calories: avg('avgCalories'), proteinG: avg('avgProteinG'), carbsG: avg('avgCarbsG'), fatG: avg('avgFatG'), fiberG: avg('avgFiberG'), sugarG: avg('avgSugarG'), sodiumMg: avg('avgSodiumMg') },
+        average: { calories: avg('avgCalories'), proteinG: avg('avgProteinG'), carbsG: avg('avgCarbsG'), fatG: avg('avgFatG'), fiberG: overview.avgFiberG == null ? null : avg('avgFiberG'), sugarG: overview.avgSugarG == null ? null : avg('avgSugarG'), sodiumMg: avg('avgSodiumMg') },
         months: monthly(days, today) };
     }
     return { kind: period, goal, summary: summarize(days, periodDates(today, period), goal) };
@@ -125,7 +125,7 @@ export default function NutritionScreen() {
   const trend = data ? weightTrend(data.weights, windowStart) : null;
   const body = data ? bmi(Number(data.profile.profile?.heightCm) || null, trend?.latest ?? (Number(data.profile.profile?.weightKg) || null)) : null;
 
-  const g = (v: number) => `${n(v)} ${c('g', 'غ')}`, mg = (v: number) => `${n(v)} ${c('mg', 'ملغ')}`, kg = (v: number) => `${v} ${c('kg', 'كغ')}`;
+  const g = (v: number | null) => v == null ? '—' : `${n(v)} ${c('g', 'غ')}`, mg = (v: number) => `${n(v)} ${c('mg', 'ملغ')}`, kg = (v: number) => `${v} ${c('kg', 'كغ')}`;
   const longDate = (date: string | null) => date ? new Date(`${date}T12:00:00`).toLocaleDateString(ar ? 'ar' : 'en', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   // The one finding, read first: how the period went against the goal, or what is missing to say so.
   const finding = !view ? '' : !loggedCount ? c('Nothing logged in this period yet.', 'لا شيء مسجّل في هذه الفترة بعد.')
@@ -235,7 +235,7 @@ export default function NutritionScreen() {
         <StatRow label={c('Days logged', 'أيام مسجّلة')} value={fmt(overview.daysLogged)} ar={ar} />
         <StatRow label={c('Average energy', 'متوسط الطاقة')} value={fmt(Number(overview.avgCalories) || 0)} note={c('kcal', 'سعرة')} ar={ar} />
         <StatRow label={c('Average protein', 'متوسط البروتين')} value={fmt(Number(overview.avgProteinG) || 0)} note={c('g', 'غ')} ar={ar} />
-        <StatRow label={c('Average fibre', 'متوسط الألياف')} value={fmt(Number(overview.avgFiberG) || 0)} note={c('g', 'غ')} ar={ar} />
+        <StatRow label={c('Average fibre', 'متوسط الألياف')} value={overview.avgFiberG == null ? '—' : fmt(Number(overview.avgFiberG))} note={c('g', 'غ')} ar={ar} />
         <StatRow label={c('Total XP', 'مجموع الخبرة')} value={fmt(level.xp)} ar={ar} />
       </RetroWindow>}
     </Animated.View>}

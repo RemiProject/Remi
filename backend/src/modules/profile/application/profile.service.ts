@@ -35,12 +35,23 @@ export class ProfileService {
 
   async nutritionOverview(userId: string) {
     const [row] = await this.transactions.run((tx) => tx.$queryRaw<Array<Record<string, unknown>>>`
+      WITH coverage AS (
+        SELECT (m."eatenAt" AT TIME ZONE u."timezone")::date AS local_day,
+          count(DISTINCT m.id) AS meals,
+          bool_and(mi."fiberG" IS NOT NULL) AS fiber_ok,
+          bool_and(mi."sugarG" IS NOT NULL) AS sugar_ok
+        FROM "Meal" m JOIN "User" u ON u.id=m."userId"
+        LEFT JOIN "MealItem" mi ON mi."mealId"=m.id
+        WHERE m."userId" = ${userId}::uuid
+        GROUP BY 1
+      )
       SELECT min("date")::text AS "firstDate", max("date")::text AS "lastDate", count(*)::int AS "daysLogged", COALESCE(sum("mealCount"), 0)::int AS "mealCount",
         COALESCE(round(avg("calories"), 1), 0)::text AS "avgCalories", COALESCE(round(avg("proteinG"), 1), 0)::text AS "avgProteinG",
         COALESCE(round(avg("carbsG"), 1), 0)::text AS "avgCarbsG", COALESCE(round(avg("fatG"), 1), 0)::text AS "avgFatG",
-        COALESCE(round(avg("fiberG"), 1), 0)::text AS "avgFiberG", COALESCE(round(avg("sugarG"), 1), 0)::text AS "avgSugarG",
+        CASE WHEN bool_and(coalesce(meals="mealCount" AND fiber_ok,false)) THEN round(avg("fiberG"), 1)::text END AS "avgFiberG",
+        CASE WHEN bool_and(coalesce(meals="mealCount" AND sugar_ok,false)) THEN round(avg("sugarG"), 1)::text END AS "avgSugarG",
         COALESCE(round(avg("sodiumMg"), 0), 0)::text AS "avgSodiumMg"
-      FROM "UserDailyNutrition" WHERE "userId" = ${userId}::uuid AND "mealCount" > 0`, { userId });
+      FROM "UserDailyNutrition" LEFT JOIN coverage ON local_day="date" WHERE "userId" = ${userId}::uuid AND "mealCount" > 0`, { userId });
     return row;
   }
 

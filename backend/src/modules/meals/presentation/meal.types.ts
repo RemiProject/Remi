@@ -100,8 +100,8 @@ export class UserDailyNutritionType {
   @Field(() => DecimalScalar) proteinG!: string;
   @Field(() => DecimalScalar) carbsG!: string;
   @Field(() => DecimalScalar) fatG!: string;
-  @Field(() => DecimalScalar) fiberG!: string;
-  @Field(() => DecimalScalar) sugarG!: string;
+  @Field(() => DecimalScalar, { nullable: true }) fiberG!: string | null;
+  @Field(() => DecimalScalar, { nullable: true }) sugarG!: string | null;
   @Field(() => DecimalScalar) sodiumMg!: string;
   @Field(() => Int) mealCount!: number;
   @Field() isFinal!: boolean;

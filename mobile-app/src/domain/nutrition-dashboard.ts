@@ -3,7 +3,7 @@
  * screen only lays them out. Days with no meal are "not logged", never zero-calorie days, so averages use logged days.
  */
 export type Period = 'today' | 'week' | 'month' | 'all';
-export interface DayTotals { date: string; calories: number; proteinG: number; carbsG: number; fatG: number; fiberG: number; sugarG: number; sodiumMg: number; mealCount: number }
+export interface DayTotals { date: string; calories: number; proteinG: number; carbsG: number; fatG: number; fiberG: number | null; sugarG: number | null; sodiumMg: number; mealCount: number }
 /** The active goal's targets. fiberTargetG comes from an eating plan; older goals have none. */
 export interface Goal { calorieTarget: number | null; proteinTargetG: number | null; fiberTargetG?: number | null }
 
@@ -16,11 +16,12 @@ export function periodDates(today: string, period: Exclude<Period, 'all'>): stri
   return Array.from({ length }, (_, i) => shiftDate(today, i - length + 1));
 }
 
-/** Parses the API's decimal strings; unknown or missing values count as 0 only inside a logged day. */
+/** Parses the API's decimal strings; preserve incomplete fibre and sugar as unavailable. */
 export function toDayTotals(rows: readonly Record<string, unknown>[]): DayTotals[] {
   const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+  const optional = (v: unknown) => v == null || !String(v).trim() || !Number.isFinite(Number(v)) || Number(v)<0 ? null : Number(v);
   return rows.map(r => ({ date: String(r.date), calories: n(r.calories), proteinG: n(r.proteinG), carbsG: n(r.carbsG), fatG: n(r.fatG),
-    fiberG: n(r.fiberG), sugarG: n(r.sugarG), sodiumMg: n(r.sodiumMg), mealCount: n(r.mealCount) }));
+    fiberG: optional(r.fiberG), sugarG: optional(r.sugarG), sodiumMg: n(r.sodiumMg), mealCount: n(r.mealCount) }));
 }
 
 export interface Summary {
@@ -36,7 +37,7 @@ export function summarize(all: readonly DayTotals[], dates: readonly string[], g
   const byDate = new Map(all.filter(d => d.mealCount > 0).map(d => [d.date, d]));
   const days = dates.map(date => byDate.get(date) ?? null);
   const logged = days.filter((d): d is DayTotals => d !== null);
-  const average = Object.fromEntries(KEYS.map(k => [k, logged.length ? logged.reduce((sum, d) => sum + d[k], 0) / logged.length : 0])) as Summary['average'];
+  const average = Object.fromEntries(KEYS.map(k => [k, logged.some(d => d[k] == null) ? null : logged.length ? logged.reduce((sum, d) => sum + d[k]!, 0) / logged.length : 0])) as Summary['average'];
   const target = goal.calorieTarget;
   return {
     dates: [...dates], days, logged, average, meals: logged.reduce((sum, d) => sum + d.mealCount, 0),

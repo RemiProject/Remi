@@ -54,7 +54,7 @@ export function DailyBloomCard({ rings, closedCount, label, mealTarget, hideNumb
       return { title: t('Energy', 'الطاقة'), value: `${number(Math.round(ring.value))} / ${number(Math.round(ring.target))}`, unit: t('kcal', 'سعرة') };
     }
     if (ring.key === 'protein') return { title: t('Protein', 'البروتين'), value: `${number(Math.round(ring.value))} / ${number(Math.round(ring.target))}`, unit: t('g', 'غ') };
-    return { title: t('Fibre', 'الألياف'), value: `${number(Math.round(ring.value))} / ${number(Math.round(ring.target))}`, unit: t('g', 'غ') };
+    return { title: t('Fibre', 'الألياف'), value: ring.unavailable ? '—' : `${number(Math.round(ring.value))} / ${number(Math.round(ring.target))}`, unit: t('g', 'غ') };
   };
   // With numbers hidden, each ring says whether it closed instead of "value / target".
   const hidden = eatingPlanMessages[language].hidden;
