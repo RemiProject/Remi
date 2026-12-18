@@ -132,6 +132,7 @@
     "tsx": "^4.19.0",
     "typescript": "^6.0.0",
     "typescript-eslint": "^8.71.2",
+    "vite": "7.3.8",
     "vitest": "^4.1.12"
   },
   "pnpm": {
