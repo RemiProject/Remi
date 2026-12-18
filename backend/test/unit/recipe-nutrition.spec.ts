@@ -47,3 +47,15 @@ describe('recipeNutrition', () => {
     expect(recipeNutrition(4, [])).toBeNull();
   });
 });
+
+it('rejects invalid portions, zero quantities and non-finite nutrient profiles', () => {
+  for (const servings of [0, -1, 1.5, NaN, Infinity]) expect(recipeNutrition(servings, [item('100','GRAM')])).toBeNull();
+  expect(recipeNutrition(1,[item('0','GRAM')])).toBeNull();
+  expect(recipeNutrition(1,[item('1','GRAM',{per100g:per100({proteinG:'NaN'})})])).toBeNull();
+});
+it('SR Legacy 168877 dry white rice and 170457 raw tomatoes scale by serving', () => {
+  const rice = item('200','GRAM',{per100g:{calories:'365',proteinG:'7.13',carbsG:'79.95',fatG:'0.66',fiberG:'1.3',sugarG:'0.12',sodiumMg:'5'}});
+  const tomato = item('100','GRAM',{per100g:{calories:'18',proteinG:'0.88',carbsG:'3.89',fatG:'0.2',fiberG:'1.2',sugarG:'2.63',sodiumMg:'5'}});
+  expect(recipeNutrition(4,[rice,tomato])).toMatchObject({calories:187,proteinG:3.8,carbsG:40.9,fiberG:1,sodiumMg:4});
+  expect(recipeNutrition(2,[rice,tomato])?.calories).toBe(374);
+});

@@ -29,6 +29,7 @@ const round = (value: number, digits: number) => Math.round(value * 10 ** digits
  * and show up as countedIngredients < totalIngredients. Returns null when nothing could be counted.
  */
 export function recipeNutrition(servings: number, ingredients: NutritionIngredient[]): RecipeNutrition | null {
+  if (!Number.isSafeInteger(servings) || servings < 1) return null;
   const required = ingredients.filter((item) => !item.optional);
   const totals = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0, sugarG: 0, sodiumMg: 0 };
   const incomplete = new Set<string>();
@@ -38,6 +39,11 @@ export function recipeNutrition(servings: number, ingredients: NutritionIngredie
     let grams: number;
     try { grams = Number(convertQuantity(item.quantity, item.unit as Unit, Unit.GRAM, item.food)); }
     catch { continue; } // No density or piece weight for this unit: treat as uncounted, never guess.
+    if (!Number.isFinite(grams) || grams <= 0) continue;
+    const values = item.per100g;
+    const valid = (v: string) => typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) && Number(v) >= 0;
+    if (![values.calories, values.proteinG, values.carbsG, values.fatG, values.sodiumMg].every(valid)
+      || (values.fiberG !== null && !valid(values.fiberG)) || (values.sugarG !== null && !valid(values.sugarG))) continue;
     const factor = grams / 100;
     const n = item.per100g;
     totals.calories += Number(n.calories) * factor;
@@ -49,7 +55,7 @@ export function recipeNutrition(servings: number, ingredients: NutritionIngredie
     if (n.sugarG === null) incomplete.add('SUGAR'); else totals.sugarG += Number(n.sugarG) * factor;
     counted++;
   }
-  if (!counted || servings < 1) return null;
+  if (!counted || !Object.values(totals).every(Number.isFinite)) return null;
   return {
     calories: Math.round(totals.calories / servings),
     proteinG: round(totals.proteinG / servings, 1),

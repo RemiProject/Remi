@@ -2,7 +2,7 @@ import type { Tx } from '@/platform/db/tx-context.js';
 import { recipeNutrition, type NutritionIngredient, type RecipeNutrition } from '@/modules/recipes/domain/recipe-nutrition.js';
 
 type Row = {
-  recipeId: string; servings: number; quantity: string; unit: string; optional: boolean;
+  recipeId: string; servings: number; unmatched: number; quantity: string; unit: string; optional: boolean;
   gramsPerPiece: string | null; densityGPerMl: string | null;
   calories: string | null; proteinG: string | null; carbsG: string | null; fatG: string | null;
   fiberG: string | null; sugarG: string | null; sodiumMg: string | null;
@@ -13,7 +13,8 @@ export async function loadRecipeNutrition(tx: Tx, recipeIds: string[]): Promise<
   const result = new Map<string, RecipeNutrition | null>();
   if (!recipeIds.length) return result;
   const rows = await tx.$queryRaw<Row[]>`
-    SELECT ri."recipeId", r."servings", ri."quantity"::text AS "quantity", ri."unit"::text AS "unit", ri."optional",
+    SELECT ri."recipeId", r."servings",
+      (SELECT count(*)::int FROM "RecipeIngredientLine" l WHERE l."recipeId"=ri."recipeId" AND l."recipeIngredientId" IS NULL) AS unmatched, ri."quantity"::text AS "quantity", ri."unit"::text AS "unit", ri."optional",
       f."gramsPerPiece"::text AS "gramsPerPiece", f."densityGPerMl"::text AS "densityGPerMl",
       n."caloriesPer100g"::text AS "calories", n."proteinG"::text AS "proteinG", n."carbsG"::text AS "carbsG", n."fatG"::text AS "fatG",
       n."fiberG"::text AS "fiberG", n."sugarG"::text AS "sugarG", n."sodiumMg"::text AS "sodiumMg"
@@ -22,9 +23,9 @@ export async function loadRecipeNutrition(tx: Tx, recipeIds: string[]): Promise<
     JOIN "Food" f ON f."id" = ri."foodId"
     LEFT JOIN "NutritionProfile" n ON n."foodId" = f."id"
     WHERE ri."recipeId" = ANY(${recipeIds}::uuid[])`;
-  const grouped = new Map<string, { servings: number; items: NutritionIngredient[] }>();
+  const grouped = new Map<string, { servings: number; unmatched: number; items: NutritionIngredient[] }>();
   for (const row of rows) {
-    const entry = grouped.get(row.recipeId) ?? { servings: row.servings, items: [] };
+    const entry = grouped.get(row.recipeId) ?? { servings: row.servings, unmatched: row.unmatched, items: [] };
     entry.items.push({
       quantity: row.quantity, unit: row.unit, optional: row.optional,
       food: { gramsPerPiece: row.gramsPerPiece, densityGPerMl: row.densityGPerMl },
@@ -37,7 +38,10 @@ export async function loadRecipeNutrition(tx: Tx, recipeIds: string[]): Promise<
   }
   for (const id of recipeIds) {
     const entry = grouped.get(id);
-    result.set(id, entry ? recipeNutrition(entry.servings, entry.items) : null);
+    const nutrition = entry ? recipeNutrition(entry.servings, entry.items) : null;
+    // Imported free text has no food FK. Treat unmatched lines as missing, never as a complete portion.
+    if (nutrition && entry?.unmatched) nutrition.totalIngredients += entry.unmatched;
+    result.set(id, nutrition);
   }
   return result;
 }
