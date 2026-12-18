@@ -21,6 +21,10 @@ private val permissions = listOf("STEPS","DISTANCE","ACTIVE_CALORIES_BURNED").ma
 private fun Context.grants() = permissions.map { Build.VERSION.SDK_INT>=34 && checkSelfPermission(it)==0 }
 private fun Context.supported() = Build.VERSION.SDK_INT>=34 && getSystemService(HealthConnectManager::class.java)!=null
 
+private const val BG="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
+private fun Context.backgroundSupported()=supported() && (Build.VERSION.SDK_INT>=35 || android.os.ext.SdkExtensions.getExtensionVersion(34)>=13)
+private fun Context.backgroundAllowed()=backgroundSupported() && checkSelfPermission(BG)==0
+
 // Only one in-memory day. Never serialize health readings into a widget action or a Remi request.
 object Motion {
     var day:JSONObject?=null
@@ -28,12 +32,16 @@ object Motion {
     var account=""
     var enabled=false
     var visible=false
+    var background=false
+    var strideCm=0.0
     var allowed=listOf(false,false,false)
     fun reset(c:Context) {
         epoch++
         day=null
         enabled=false
         visible=false
+        background=false
+        strideCm=0.0
         account=""
         render(c)
     }
@@ -78,9 +86,12 @@ object Motion {
             val labels=listOf(t("steps","خطوة"),t("km","كم"),t("active kcal","سعرة نشطة"))
             val colors=if(dark) listOf(0xff91baff,0xff60e7be,0xffffb56b) else listOf(0xff2448bb,0xff006749,0xff993705)
             for((i,key) in listOf(R.id.motion_a,R.id.motion_b,R.id.motion_c).withIndex()){
-                val x=data?.optDouble("v"+i)
-                val n=if(x==null || !x.isFinite()) "—" else java.text.NumberFormat.getInstance(locale).apply{maximumFractionDigits=if(i==1)2 else 0}.format(x)
-                v.setTextViewText(key,n+(if(wide)"\n" else " ")+labels[i])
+                val measured=data?.optDouble("v"+i)
+                val estimated=i==1 && data!=null && measured?.isFinite()!=true && !data.optBoolean("error1") &&
+                    strideCm>0 && grants[0] && data.optDouble("v0").isFinite()
+                val x=if(estimated) data!!.getDouble("v0")*strideCm/100000.0 else measured
+                val n=if(!estimated && show && i<grants.size && !grants[i]) t("Locked","مقفل") else if(x==null || !x.isFinite()) "—" else java.text.NumberFormat.getInstance(locale).apply{maximumFractionDigits=if(i==1)2 else 0}.format(x)
+                v.setTextViewText(key,(if(estimated)t("Est. ","تقدير ") else "")+n+(if(wide || h>=230)"\n" else " ")+labels[i])
                 v.setTextColor(key,colors[i].toInt())
                 val size=when { wide->19;h>=230 && w>=200->if(i==0)34 else 23; i==0->21;else->15 }
                 v.setTextViewTextSize(key,android.util.TypedValue.COMPLEX_UNIT_SP,size.toFloat())
@@ -94,6 +105,25 @@ object Motion {
 class ActivityTile:AppWidgetProvider(){
     override fun onReceive(c:Context,intent:Intent){
         Motion.render(c)
+        // Periodic launcher delivery is opportunistic. Never wake a signed-out process to read health records.
+        if(intent.action!=AppWidgetManager.ACTION_APPWIDGET_UPDATE || !Motion.enabled || !Motion.visible ||
+            !Motion.background || !c.backgroundAllowed() || c.grants().none{it})return
+        val s=Tiles.read(c)
+        if(!s.optString("owner").endsWith("|"+Motion.account) || s.optJSONObject("options")?.optBoolean("visible")!=true ||
+            s.optString("access").isNotBlank())return
+        val ticket=Motion.epoch
+        val grants=c.grants()
+        val pending=goAsync()
+        kotlinx.coroutines.MainScope().launch {
+            try{
+                val next=kotlinx.coroutines.withTimeout(6500){HealthReader.rows(c,1,grants)}
+                if(ticket==Motion.epoch && grants==c.grants() && c.backgroundAllowed()){
+                    Motion.day=next.getJSONObject(0)
+                    Motion.allowed=grants
+                }
+            }catch(_:Exception){ /* Retain only a still-authorized same-day snapshot. */ }
+            finally{try{Motion.render(c)}finally{pending.finish()}}
+        }
     }
 }
 
@@ -136,11 +166,12 @@ private object HealthReader {
 
 class HealthModule(private val c:ReactApplicationContext):ReactContextBaseJavaModule(c){
     override fun getName()="RemiHealth"
-    @ReactMethod fun request(p:Promise){
+    @ReactMethod fun request(background:Boolean,p:Promise){
         c.runOnUiQueueThread {
             val a=c.currentActivity as? PermissionAwareActivity
             if(!c.supported() || a==null){p.resolve(false);return@runOnUiQueueThread}
-            try{a.requestPermissions(permissions.toTypedArray(),9241){_,_,_->p.resolve(true); true}}
+            if(background && !c.backgroundSupported()){p.resolve(false);return@runOnUiQueueThread}
+            try{a.requestPermissions(if(background)arrayOf(BG) else permissions.toTypedArray(),9241){_,_,_->p.resolve(true); true}}
             catch(_:Exception){p.resolve(false)}
         }
     }
@@ -149,7 +180,7 @@ class HealthModule(private val c:ReactApplicationContext):ReactContextBaseJavaMo
         catch(_:Exception){c.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+c.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}
     }
     @ReactMethod fun clearHealth(){ c.runOnUiQueueThread {Motion.reset(c)} }
-    @ReactMethod fun query(user:String,connected:Boolean,widget:Boolean,days:Int,p:Promise){
+    @ReactMethod fun query(user:String,connected:Boolean,widget:Boolean,background:Boolean,stride:Double,days:Int,p:Promise){
         kotlinx.coroutines.MainScope().launch {
             if(Motion.account!=user || !connected || Motion.visible!=widget) Motion.reset(c)
             val ticket=++Motion.epoch
@@ -157,8 +188,11 @@ class HealthModule(private val c:ReactApplicationContext):ReactContextBaseJavaMo
             Motion.account=user
             Motion.enabled=connected
             Motion.visible=widget
+            Motion.strideCm=if(stride>0 && stride<=300)stride else 0.0
+            Motion.background=background && c.backgroundAllowed()
             Motion.render(c)
             val data=JSONObject().put("supported",c.supported()).put("allowed",JSONArray(granted))
+                .put("backgroundSupported",c.backgroundSupported()).put("background",Motion.background)
                 .put("nativeSteps",Build.VERSION.SDK_INT>=34 && android.os.ext.SdkExtensions.getExtensionVersion(34)>=20)
             try{
                 if(connected && c.supported() && granted.any{it}){

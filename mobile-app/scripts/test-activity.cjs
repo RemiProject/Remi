@@ -30,7 +30,7 @@ test('manifest limits access to approved reads and has one privacy alias',()=>{
  const plugin=require('../plugins/activity-widget');
  const manifest={application:[{activity:[]}]};
  plugin.manifest(manifest);plugin.manifest(manifest);
- assert.deepEqual(manifest['uses-permission'].map(p=>p.$['android:name']),['STEPS','DISTANCE','ACTIVE_CALORIES_BURNED'].map(n=>'android.permission.health.READ_'+n));
+ assert.deepEqual(manifest['uses-permission'].map(p=>p.$['android:name']),['STEPS','DISTANCE','ACTIVE_CALORIES_BURNED','HEALTH_DATA_IN_BACKGROUND'].map(n=>'android.permission.health.READ_'+n));
  assert.equal(manifest.application[0]['activity-alias'].length,1);
  const files={};plugin.resources((k,v)=>{files[k]=v});
  for(const key of ['motion','motion_wide'])for(const id of ['motion_a','motion_b','motion_c'])assert.ok(files['res/layout/'+key+'.xml'].includes(id));
@@ -38,5 +38,7 @@ test('manifest limits access to approved reads and has one privacy alias',()=>{
 test('native source contracts for aggregation, permission races and privacy',()=>{
  const native=fs.readFileSync('native-widgets/Health.kt','utf8');
  for(const key of ['STEPS_COUNT_TOTAL','ACTIVE_CALORIES_TOTAL','DISTANCE_TOTAL','inCalories?.div(1000.0)','inMeters?.div(1000.0)','ticket==Motion.epoch','c.grants()==granted','atStartOfDay(zone)','date.plusDays(1)','getExtensionVersion(34)>=20','grants!=allowed','getAppWidgetIds','remi-v4:///activity'])assert.ok(native.includes(key),key);
+ assert.match(native,/backgroundSupported.*getExtensionVersion\(34\)>=13/);
+ assert.ok(native.includes('!Motion.background || !c.backgroundAllowed()'));
  assert.doesNotMatch(native,/readRecords\(|https?:|Log\./);
 });

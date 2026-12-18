@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {TextInput,View,Pressable} from 'react-native';
 import {useLanguage} from '@/providers/language-provider';
 import {useRemyTheme} from '@/theme/provider';
@@ -17,6 +17,11 @@ export default function Activity(){
   const inks=mode==='dark'?['#94B9FF','#5DE3B8','#FFB979']:['#2346C0','#006749','#993705'];
   const {settings,data,busy,error,refresh,manage,change,connect}=useActivity();
   const [range,select]=useState(1);
+  useEffect(()=>{
+    void refresh(1);
+    // Refresh on entry, including navigation from a running app.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[]);
   const [draft,edit]=useState<string[]>();
   const fields=draft??settings.fields;
   const rows=data?.rows?.slice(0,range)??[];
@@ -89,7 +94,7 @@ export default function Activity(){
     </SurfaceCard>
     {linked && <SurfaceCard style={{gap:10}}>
       <SectionLabel>{t('Optional daily goals','أهداف يومية اختيارية')}</SectionLabel>
-      <AppText muted>{t('Leave blank for no goal. Enter your measured length per step to estimate missing distance on this screen.','اترك الحقل فارغًا دون هدف. أدخل طول خطوتك المقاس لتقدير المسافة المفقودة على هذه الشاشة.')}</AppText>
+      <AppText muted>{t('Leave blank for no goal. Enter your measured length per step to estimate missing distance here and on the widget.','اترك الحقل فارغًا دون هدف. أدخل طول خطوتك المقاس لتقدير المسافة المفقودة هنا وعلى الأداة.')}</AppText>
       {[...labels,t('Length per step · cm','طول الخطوة · سم')].map((title,i)=><View key={title}>
         <AppText>{title}</AppText>
         <TextInput accessibilityLabel={title} keyboardType="decimal-pad" value={fields[i]} onChangeText={v=>edit(fields.map((a,j)=>i===j?v:a))}

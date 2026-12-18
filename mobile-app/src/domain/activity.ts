@@ -1,6 +1,6 @@
 export type Metric = 'v0'|'v1'|'v2';
 export type Day = {date:string;time:number;zone:string} & Partial<Record<Metric,number>> & Partial<Record<'error0'|'error1'|'error2',boolean>>;
-export type Result = {supported:boolean;nativeSteps:boolean;allowed:boolean[];rows?:Day[]};
+export type Result = {supported:boolean;backgroundSupported:boolean;background:boolean;nativeSteps:boolean;allowed:boolean[];rows?:Day[]};
 export const metrics = ['v0','v1','v2'] as const;
 export function parseNumber(input:string){
   const value=input.trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[٫,]/,'.');

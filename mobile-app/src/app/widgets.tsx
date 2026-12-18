@@ -64,6 +64,7 @@ function Panel(){
       {options.visible && <>
         <SwitchRow divider title={t('Food, list and meal details','تفاصيل الطعام والقوائم والوجبات')} description={t('Names, quantities and recipes','الأسماء والكميات والوصفات')} value={options.detail} disabled={busy} onValueChange={detail=>void save({detail})} />
         <SwitchRow divider title={t('Activity readings','قراءات النشاط')} description={activity.settings.linked && activity.data?.allowed.some(Boolean)?t('Health Connect · tap the widget to update','Health Connect · اضغط للتحديث'):t('Connect in Nutrition first','اربط النشاط في التغذية أولاً')} value={activity.settings.visible} disabled={!activity.settings.linked || busy} onValueChange={visible=>void activity.change({visible})}/>
+        {activity.settings.visible && activity.data?.backgroundSupported && <SwitchRow divider title={t('Background activity refresh','تحديث النشاط في الخلفية')} description={t('Optional Health Connect read on launcher updates while Remi is running.','قراءة اختيارية عند تحديث الأداة أثناء عمل ريمي.')} value={activity.data.background} onValueChange={v=>void activity.toggleBackground(v)}/>}
         <SigButton label={t('Activity settings','إعدادات النشاط')} kind="text" onPress={()=>router.push('/activity')}/>
         <SwitchRow divider title={t('Nutrition totals','إجماليات التغذية')} description={t('Energy and nutrients today','الطاقة والعناصر الغذائية اليوم')} value={options.nutrition} disabled={busy} onValueChange={nutrition=>void save({nutrition})} />
       </>}
