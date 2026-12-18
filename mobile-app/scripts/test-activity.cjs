@@ -37,7 +37,7 @@ test('manifest limits access to approved reads and has one privacy alias',()=>{
 });
 test('native source contracts for aggregation, permission races and privacy',()=>{
  const native=fs.readFileSync('native-widgets/Health.kt','utf8');
- for(const key of ['STEPS_COUNT_TOTAL','ACTIVE_CALORIES_TOTAL','DISTANCE_TOTAL','inCalories?.div(1000.0)','inMeters?.div(1000.0)','ticket==Motion.epoch','c.grants()==granted','atStartOfDay(zone)','date.plusDays(1)','getExtensionVersion(34)>=20','grants!=allowed','getAppWidgetIds','remi-v4:///activity'])assert.ok(native.includes(key),key);
+ for(const key of ['STEPS_COUNT_TOTAL','ACTIVE_CALORIES_TOTAL','DISTANCE_TOTAL','inCalories?.div(1000.0)','inMeters?.div(1000.0)','ticket==Motion.epoch','c.grants()==granted','atStartOfDay(zone)','date.plusDays(1)','getExtensionVersion(34)>=20','grants!=allowed','getAppWidgetIds','remi-v4://widget-open?r=activity&w='])assert.ok(native.includes(key),key);
  assert.match(native,/backgroundSupported.*getExtensionVersion\(34\)>=13/);
  assert.ok(native.includes('!Motion.background || !c.backgroundAllowed()'));
  assert.doesNotMatch(native,/readRecords\(|https?:|Log\./);

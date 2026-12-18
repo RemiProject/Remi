@@ -71,9 +71,10 @@ object Motion {
             (0..2).all{data.isNull("v"+it)}->t("No records","لا سجلات")
             else->java.text.SimpleDateFormat("HH:mm",locale).format(java.util.Date(data.getLong("time")))
         }
-        val open=Intent(Intent.ACTION_VIEW,Uri.parse("remi-v4:///activity"),c,APP_NAMESPACE.MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         for(id in mgr.getAppWidgetIds(ComponentName(c,ActivityTile::class.java))){
+            // The embedded host retains widget-open when a restored task receives onNewIntent.
+            val open=Intent(Intent.ACTION_VIEW,Uri.parse("remi-v4://widget-open?r=activity&w="+id+"&i=-1"),c,APP_NAMESPACE.MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val opts=mgr.getAppWidgetOptions(id)
             val landscape=c.resources.configuration.orientation==Configuration.ORIENTATION_LANDSCAPE
             val h=opts.getInt(if(landscape)"appWidgetMinHeight" else "appWidgetMaxHeight")

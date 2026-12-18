@@ -30,7 +30,10 @@ class WidgetModule(private val c:ReactApplicationContext):ReactContextBaseJavaMo
     @ReactMethod(isBlockingSynchronousMethod=true) fun read():String=Tiles.read(c).toString()
     @ReactMethod(isBlockingSynchronousMethod=true) fun save(value:String,expected:String):Boolean=Tiles.save(c,JSONObject(value),expected)
     @ReactMethod(isBlockingSynchronousMethod=true) fun clear():Boolean { Tiles.clear(c); return true }
-    @ReactMethod(isBlockingSynchronousMethod=true) fun kind(id:Int):String?=Tiles.kind(c,id)
+    @ReactMethod(isBlockingSynchronousMethod=true) fun kind(id:Int):String? {
+        val provider=android.appwidget.AppWidgetManager.getInstance(c).getAppWidgetInfo(id)?.provider
+        return if(provider==android.content.ComponentName(c,ActivityTile::class.java)) "ActivityTile" else Tiles.kind(c,id)
+    }
     @ReactMethod(isBlockingSynchronousMethod=true) fun generation():String=UUID.randomUUID().toString()
 }
 
