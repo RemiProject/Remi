@@ -82,18 +82,34 @@ assert.equal(grams(1,'CUP',{}),null);
 assert.equal(grams(-1,'GRAM',{}),null);
 assert.equal(grams(0.5,'KILOGRAM',{}),500);
 const register=[],comparison=[],changes=[],sets=[];
+const temperature='https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures';
+const wash='https://ask.fsis.usda.gov/article/Should-I-wash-chicken-or-other-poultry-before-cooking';
+const review=[
+ ['eg_chicken_soup',1,'Put the chicken directly into the pot with water. Bring to a boil and skim the foam. Do not wash raw chicken.',wash],
+ ['eg_chicken_soup',3,'Simmer until a thermometer reads at least 74 °C inside the thickest parts of the breast and thigh, away from bone.',temperature],
+ ['eg_hawawshi',5,'Bake at 220 °C, turning once, or cook in a covered pan. Check that the ground beef reaches 71 °C internally before serving.',temperature],
+ ['as_korean_fried_chicken',2,'Fry at 160 °C for 10 minutes, rest, then fry again at 190 °C until crisp. Check that chicken reaches 74 °C internally, away from bone.',temperature],
+ ['uk_fish_and_chips',3,'Dip the fish in batter and fry at 180 °C. Check that the centre of the fish reaches 63 °C before serving.',temperature]
+];
 const round=n=>n==null?'':+n.toFixed(6);
 for(const r of recipes){
   const id=r.recipe_key;
   const all=lines.filter(l=>l.recipe_key===id);
   const required=all.filter(l=>l.optional!=='true');
   const instructions=steps.filter(l=>l.recipe_key===id);
+  for(const [recipe,number,proposed,source] of review){
+    if(recipe!==id)continue;
+    const old=instructions.find(x=>+x.step_number===number).instruction;
+    changes.push({id,field:'step '+number,old,proposed,reason:'Food safety review',source,method:'Editorial proposal',confidence:'Reference supported',approval:'Bilingual review required'});
+  }
   const text=instructions.map(x=>x.instruction).join(' ').toLowerCase();
   const names=all.map(l=>l.food);
   const issues=new Set(['HUMAN_METHOD_REVIEW','IMAGE_RIGHTS_AND_MATCH','NO_YIELD','INGREDIENT_IDENTITY','ALLERGEN_CROSS_CONTACT_UNKNOWN']);
   const servings=+r.servings;
   if(!Number.isInteger(servings)||servings<=0)issues.add('SERVINGS');
   if(!all.length || !instructions.length || instructions.some((s,i)=>+s.step_number!==i+1 || !s.instruction))issues.add('CONTENT');
+  if(review.some(x=>x[0]===id))issues.add('SAFETY_EDIT_PROPOSED');
+  if(/(rabbit|chicken).*(rinse)|wash the chicken/.test(instructions[0]?.instruction.toLowerCase()??''))issues.add('RAW_WASH_REVIEW');
   if(!r.sourceUrl)issues.add('NO_RECIPE_SOURCE');
   if(!(r.nameAr || arabic.includes(JSON.stringify(r.name.toLowerCase()))))issues.add('NAME_AR');
   if(instructions.some(s=>!content.includes(JSON.stringify(s.instruction))))issues.add('STEPS_AR');
@@ -144,7 +160,15 @@ for(const r of recipes){
   register.push({id,name:r.name,collection:r.slug?'cookbook':'catalogue',cuisine:r.cuisine,diet,servings,ingredients:all.length,required:items.length,grams:items.every(x=>x.g)?round(items.reduce((a,x)=>a+x.g,0)):'',steps:instructions.length,minutes:+r.cook_time_min + +r.prep_time_min,methodUnmatched:unused.join('|'),possiblyUnlisted:absent.join('|'),possibleAllergens:allergens.join('|'),unmapped:items.filter(x=>!x.f?.profile||!x.g).map(x=>x.name).join('|'),missing:missing.join('|'),source:r.sourceUrl??'',path,image,methodHash:hash(text),issues:[...issues].join('|'),status:(missing.length?'INCOMPLETE SOURCE DATA':'CALCULATED ESTIMATE')+'|NEEDS HUMAN REVIEW|LICENSING REVIEW REQUIRED'});
   comparison.push(row);
 }
+const exact=({name,servings,recipe_key})=>hash(JSON.stringify([name.toLowerCase(),+servings,lines.filter(l=>l.recipe_key===recipe_key).map(l=>[l.food,+l.quantity,l.unit,l.optional==='true']).sort(),steps.filter(s=>s.recipe_key===recipe_key).map(s=>s.instruction)]));
+const hashes=recipes.map(exact);
+const translations=Object.fromEntries([...arabic.matchAll(/^\s*"([^"]+)": "([^"]+)"/gm)].map(x=>[x[1],x[2]]));
+const titles=recipes.map(r=>r.nameAr??translations[r.name.toLowerCase()]);
+const signatures=comparison.map(x=>keys.map(k=>x['serving_'+k]).join('|'));
 for(const [i,r] of register.entries()){
+  r.exactDuplicate=hashes.some((h,j)=>i!==j && hashes[i]===h);
+  r.translationDuplicate=!!titles[i] && titles.some((h,j)=>i!==j && titles[i]===h);
+  r.repeatedNutrition=!r.missing && signatures.some((h,j)=>i!==j && signatures[i]===h);
   const near=[];
   for(const [j,s] of register.entries()){
     if(i===j)continue;
