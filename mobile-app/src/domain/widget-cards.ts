@@ -82,7 +82,8 @@ export function buildCards(d:Data,o:Options,day:string,locale:string,undo?:strin
   if(d.myProfile?.preferences?.hideNutritionNumbers) nutrition.value=t('Numbers hidden','الأرقام مخفية');
   else if(o.nutrition && entry?.mealCount) {
     const target=d.myProfile?.goal??{calorieTarget:null,proteinTargetG:null};
-    const amounts=[entry.calories,entry.proteinG,entry.fiberG].map(Number);
+    const amounts=[entry.calories,entry.proteinG,entry.fiberG].map(value=>
+      value==null || String(value).trim()==='' || Number(value)<0 ? NaN : Number(value));
     const goals=[target.calorieTarget,target.proteinTargetG,target.fiberTargetG];
     const rings=ringsFor({...entry,calories:amounts[0],proteinG:amounts[1],fiberG:amounts[2]},target);
     const metric=(i:number)=>Number.isFinite(amounts[i])?n(Math.round(amounts[i]*10)/10)+(goals[i]?'/'+n(goals[i]!):''):'—';

@@ -240,3 +240,37 @@ save('IMAGE_REGISTER',register.map(r=>{
   const header=payload.subarray(8,12).toString()==='WEBP'?'WEBP':payload.length>=2 && payload.readUInt16BE(0)===0xffd8?'JPEG':'unknown';
   return {id:r.id,path:r.path,header,bytes:payload.length,sourceHash:original??'',assetHash:r.image,review:'Confirm dish and distribution rights'};
 }));
+
+// Reproducible release views, restricted to public catalogue definitions.
+if(process.argv.includes('--release')){
+  fs.mkdirSync(root+'docs/final-release',{recursive:true});
+  const output=(name,rows)=>save('../final-release/'+name,rows);
+  const detail=register.map((row,i)=>{
+    const required=lines.filter(l=>l.recipe_key===row.id&&String(l.optional)!=='true');
+    const gaps=[];
+    for(const l of required){
+      const f=foods.get(l.food);
+      const g=grams(+l.quantity,l.unit,f);
+      const missing=keys.filter(k=>f?.profile?.[k]==null);
+      if(!g||missing.length)gaps.push([l.food,l.quantity,l.unit,g?round(g)+'g':'conversion unknown',f?.id?'FDC '+f.id:'no verified mapping',...missing].join(' / '));
+    }
+    assert.equal(gaps.length>0,Boolean(row.missing));
+    const method=steps.filter(s=>s.recipe_key===row.id).map(s=>s.instruction).join(' ');
+    const ingredients=required.map(l=>l.food).join('|');
+    const safety=[];
+    for(const [kind,re] of Object.entries({poultry:/chicken|turkey|duck|poultry/i,meat:/beef|lamb|veal|meat|rabbit/i,seafood:/fish|shrimp|salmon|tilapia|tuna|squid/i,egg:/\beggs?\b/i})){
+      if(re.test(ingredients))safety.push(kind);
+    }
+    if(/thaw|defrost|reheat|room temperature|overnight|raw |wash|rinse/i.test(method))safety.push('handling');
+    return {...row,nameAr:titles[i],missingDependencies:gaps.join(' ; '),safetyReview:safety.join('|'),
+      authenticity:row.cuisine==='egyptian'?'Egyptian tag only, regional expert review pending':'origin unverified',
+      per100gCooked:'unknown yield',changes:changes.filter(x=>x.id===row.id).map(x=>x.field).join('|')};
+  });
+  assert.equal(detail.length,408);
+  output('FINAL_RECIPE_REGISTER',detail);
+  output('NUTRITION_SOURCE_REGISTER',mappings.map(m=>({...m,source:m.fdc?'USDA SR Legacy April 2018':'unknown',
+    basis:m.fdc?'100 g edible reference, see description for state':'unknown',confidence:m.fdc?'reference checked, mapping conditional':'unverified',
+    limitations:'Form, trim, cooking yield and brand not independently established',
+    conversions:reference.filter(r=>r.food===m.food).map(r=>[r.unit,r.gramsPerUnit,r.status].join('/')).join('|'),
+    affected:detail.filter(r=>r.missingDependencies.split(' ; ').some(v=>v.startsWith(m.food+' / '))).map(r=>r.id).join('|')})));
+}

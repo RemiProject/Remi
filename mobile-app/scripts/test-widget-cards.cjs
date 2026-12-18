@@ -185,3 +185,12 @@ test('3 × 3 hosts get purpose-built layouts for all five cards in every theme a
  }
  assert.match(view,/"bento_"\+key\+"_tall"/);
 });
+
+test('null, blank and invalid nutrition readings are never drawn as zero',()=>{
+ for(const fiberG of [null,undefined,'',-1,'bad']){
+  const day={...data.dailyNutrition[0],fiberG};
+  const result=cards({nutrition:true},{...data,dailyNutrition:[day],myProfile:{goal:{calorieTarget:100,fiberTargetG:25}}}).Nutrition;
+  assert.equal(result.metrics[2],'—');
+  assert.equal(result.rings[2],-1);
+ }
+});
