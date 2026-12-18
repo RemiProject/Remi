@@ -42,3 +42,14 @@ test('native source contracts for aggregation, permission races and privacy',()=
  assert.ok(native.includes('!Motion.background || !c.backgroundAllowed()'));
  assert.doesNotMatch(native,/readRecords\(|https?:|Log\./);
 });
+
+test('history groups closed days by date, bounds reads and keeps retry reachable',()=>{
+ const source=fs.readFileSync('native-widgets/Health.kt','utf8');
+ assert.match(source,/aggregateGroupByPeriod\(query,Period.ofDays\(1\)/);
+ assert.match(source,/today.toEpochDay\(\)-group.startTime.toLocalDate\(\).toEpochDay\(\)/);
+ assert.match(source,/withTimeoutOrNull/);
+ assert.ok(!source.includes('for(index in 0 until days)'));
+ const screen=fs.readFileSync('src/app/activity.tsx','utf8');
+ assert.ok(screen.includes('(linked || error) && <SigButton icon="retry"'));
+ assert.ok(screen.includes('Some days could not be read'));
+});

@@ -137,8 +137,8 @@ private object HealthReader {
         val zone=ZoneId.systemDefault()
         val today=LocalDate.ofInstant(now,zone)
         val result=JSONArray()
-        for(index in 0 until days){
-            val date=today.minusDays(index.toLong())
+        run {
+            val date=today
             val start=date.atStartOfDay(zone).toInstant()
             val end=minOf(now,date.plusDays(1).atStartOfDay(zone).toInstant())
             val row=JSONObject().put("date",date.toString()).put("zone",zone.id).put("time",now.toEpochMilli())
@@ -147,23 +147,80 @@ private object HealthReader {
                 suspend fun <T:Any> read(index:Int,metric:AggregationType<T>):T? = kotlinx.coroutines.suspendCancellableCoroutine { cont ->
                     val query=AggregateRecordsRequest.Builder<T>(range).addAggregationType(metric).build()
                     manager.aggregate(query,c.mainExecutor,object:OutcomeReceiver<AggregateRecordsResponse<T>,HealthConnectException>{
-                        override fun onResult(value:AggregateRecordsResponse<T>){ val amount=value.get(metric)
+                        override fun onResult(value:AggregateRecordsResponse<T>){
+                            if(!cont.isActive)return
+                            cont.resumeWith(runCatching {
+                            val amount=value.get(metric)
                             if(amount!=null){
                                 val sources=value.getDataOrigins(metric).orEmpty().map { it.packageName }.distinct().sorted()
                                 row.put("sources"+index,JSONArray(sources))
                             }
-                            cont.resumeWith(Result.success(amount)) }
+                            amount
+                            })
+                        }
                         override fun onError(error:HealthConnectException){ cont.resumeWith(Result.failure(error)) }
                     })
                 }
                 suspend fun capture(i:Int,fn:suspend ()->Number?){
-                    if(permissions[i])try{row.put("v"+i,fn())}catch(e:HealthConnectException){row.put("error"+i,true)}
+                    if(permissions[i])try{
+                        val reading=kotlinx.coroutines.withTimeoutOrNull(1900){Pair(true,fn())}
+                        if(reading==null)row.put("error"+i,true) else row.put("v"+i,reading.second)
+                    }catch(e:kotlinx.coroutines.CancellationException){throw e}
+                    catch(_:Exception){row.put("error"+i,true)}
                 }
                 capture(0){read(0,StepsRecord.STEPS_COUNT_TOTAL)}
                 capture(1){read(1,DistanceRecord.DISTANCE_TOTAL)?.inMeters?.div(1000.0)}
                 capture(2){read(2,ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)?.inCalories?.div(1000.0)}
             }
             result.put(row)
+        }
+        if(days>1){
+            // Closed days use calendar periods so DST changes do not shift the buckets.
+            val first=today.minusDays((days-1).toLong())
+            val range=LocalTimeRangeFilter.Builder().setStartTime(first.atStartOfDay())
+                .setEndTime(today.atStartOfDay()).build()
+            for(offset in 1 until days){
+                result.put(JSONObject().put("date",today.minusDays(offset.toLong()).toString())
+                    .put("zone",zone.id).put("time",now.toEpochMilli()))
+            }
+            suspend fun <T:Any> history(i:Int,metric:AggregationType<T>,convert:(T)->Number){
+                if(!permissions[i])return
+                try{
+                    val groups=kotlinx.coroutines.withTimeoutOrNull(3200){
+                        kotlinx.coroutines.suspendCancellableCoroutine<List<AggregateRecordsGroupedByPeriodResponse<T>>> { cont ->
+                            val query=AggregateRecordsRequest.Builder<T>(range).addAggregationType(metric).build()
+                            manager.aggregateGroupByPeriod(query,Period.ofDays(1),c.mainExecutor,
+                                object:OutcomeReceiver<List<AggregateRecordsGroupedByPeriodResponse<T>>,HealthConnectException>{
+                                    override fun onResult(value:List<AggregateRecordsGroupedByPeriodResponse<T>>){
+                                        if(cont.isActive)cont.resumeWith(Result.success(value))
+                                    }
+                                    override fun onError(error:HealthConnectException){
+                                        if(cont.isActive)cont.resumeWith(Result.failure(error))
+                                    }
+                                })
+                        }
+                    } ?: error("history timeout")
+                    for(group in groups){
+                        val offset=(today.toEpochDay()-group.startTime.toLocalDate().toEpochDay()).toInt()
+                        if(offset !in 1 until days)continue
+                        val amount=group.get(metric) ?: continue
+                        val row=result.getJSONObject(offset)
+                        row.put("v"+i,convert(amount))
+                        val origins=group.getDataOrigins(metric).orEmpty().map { it.packageName }.distinct().sorted()
+                        row.put("sources"+i,JSONArray(origins))
+                    }
+                }catch(e:kotlinx.coroutines.CancellationException){throw e}
+                catch(_:Exception){
+                    for(offset in 1 until days)result.getJSONObject(offset).apply {
+                        remove("v"+i)
+                        remove("sources"+i)
+                        put("error"+i,true)
+                    }
+                }
+            }
+            history(0,StepsRecord.STEPS_COUNT_TOTAL){it}
+            history(1,DistanceRecord.DISTANCE_TOTAL){it.inMeters/1000.0}
+            history(2,ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL){it.inCalories/1000.0}
         }
         check(zone==ZoneId.systemDefault() && today==LocalDate.now())
         return result
