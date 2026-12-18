@@ -2,7 +2,7 @@ const android = 'xmlns:android="http://schemas.android.com/apk/res/android"';
 exports.manifest = m => {
   const app=m.application[0];
   m['uses-permission']??=[];
-  for(const name of ['STEPS','DISTANCE','ACTIVE_CALORIES_BURNED']){
+  for(const name of ['STEPS','DISTANCE','ACTIVE_CALORIES_BURNED','HEALTH_DATA_IN_BACKGROUND']){
     const key='android.permission.health.READ_'+name;
     if(!m['uses-permission'].some(p=>p.$['android:name']===key))m['uses-permission'].push({$:{'android:name':key}});
   }
