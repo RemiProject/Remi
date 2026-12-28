@@ -1,0 +1,8 @@
+{
+  "query": "query MatchReceiptItems($names: [String!]!) { matchReceiptItems(names: $names) { query confidence food { foodId name arabicName categoryCode categoryName defaultUnit gramsPerPiece storageLocation keeps { counter fridge freezer ripensAtRoomTemp } score } alternatives { foodId name arabicName categoryCode categoryName defaultUnit gramsPerPiece storageLocation keeps { counter fridge freezer ripensAtRoomTemp } score } inKitchen { quantity unit } } }",
+  "variables": {
+    "names": [
+      "full cream milk"
+    ]
+  }
+}

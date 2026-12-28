@@ -1,0 +1,248 @@
+{
+  "receipt": [
+    "FULL CREAM MILK 1L  38.00",
+    "BAG  2.00",
+    "TOTAL  40.00"
+  ],
+  "parsed": {
+    "store": null,
+    "date": null,
+    "items": [
+      {
+        "raw": "FULL CREAM MILK 1L 38.00",
+        "name": "full cream milk",
+        "count": 1,
+        "counted": false,
+        "size": {
+          "amount": 1,
+          "unit": "LITER"
+        },
+        "weighed": false,
+        "unitPrice": null,
+        "total": 38,
+        "discount": 0,
+        "department": null
+      }
+    ],
+    "ignored": [
+      {
+        "text": "BAG 2.00",
+        "reason": "fee"
+      },
+      {
+        "text": "TOTAL 40.00",
+        "reason": "total"
+      }
+    ],
+    "subtotal": null,
+    "total": 40,
+    "check": {
+      "status": "match",
+      "itemsSum": 40,
+      "printed": 40
+    }
+  },
+  "names": [
+    "full cream milk"
+  ],
+  "foods": [
+    "whole milk",
+    "skim milk",
+    "heavy cream",
+    "milk powder",
+    "sour cream",
+    "cream cheese",
+    "ice cream",
+    "light cream"
+  ],
+  "products": 7,
+  "trigrams": [
+    "  c",
+    "  f",
+    "  m",
+    " cr",
+    " fu",
+    " mi",
+    "am ",
+    "cre",
+    "eam",
+    "ful",
+    "ilk",
+    "lk ",
+    "ll ",
+    "mil",
+    "rea",
+    "ull"
+  ],
+  "reads": [
+    [
+      {
+        "ord": 1,
+        "foodId": "00000000-0000-4000-8000-000000000000",
+        "wordScore": 1,
+        "wholeScore": 1
+      },
+      {
+        "ord": 1,
+        "foodId": "00000000-0000-4000-8000-000000000006",
+        "wordScore": 0.6000000238418579,
+        "wholeScore": 0.30000001192092896
+      },
+      {
+        "ord": 1,
+        "foodId": "00000000-0000-4000-8000-000000000004",
+        "wordScore": 0.5454545617103577,
+        "wholeScore": 0.2857142984867096
+      },
+      {
+        "ord": 1,
+        "foodId": "00000000-0000-4000-8000-000000000002",
+        "wordScore": 0.5,
+        "wholeScore": 0.27272728085517883
+      }
+    ],
+    [
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "heavy cream",
+        "arabicName": "كريمة",
+        "categoryCode": "DAIRY",
+        "categoryName": "Dairy",
+        "defaultUnit": "MILLILITER",
+        "gramsPerPiece": null,
+        "hasShelfLife": false,
+        "roomMinDays": null,
+        "roomMaxDays": null,
+        "ripensAtRoomTemp": false,
+        "fridgeMinDays": null,
+        "fridgeMaxDays": null,
+        "freezerMinDays": null,
+        "freezerMaxDays": null,
+        "freezeNotRecommended": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000000",
+        "name": "whole milk",
+        "arabicName": "لبن",
+        "categoryCode": "DAIRY",
+        "categoryName": "Dairy",
+        "defaultUnit": "MILLILITER",
+        "gramsPerPiece": null,
+        "hasShelfLife": false,
+        "roomMinDays": null,
+        "roomMaxDays": null,
+        "ripensAtRoomTemp": false,
+        "fridgeMinDays": null,
+        "fridgeMaxDays": null,
+        "freezerMinDays": null,
+        "freezerMaxDays": null,
+        "freezeNotRecommended": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "name": "sour cream",
+        "arabicName": "كريمة حامضة",
+        "categoryCode": "DAIRY",
+        "categoryName": "Dairy",
+        "defaultUnit": "GRAM",
+        "gramsPerPiece": null,
+        "hasShelfLife": false,
+        "roomMinDays": null,
+        "roomMaxDays": null,
+        "ripensAtRoomTemp": false,
+        "fridgeMinDays": null,
+        "fridgeMaxDays": null,
+        "freezerMinDays": null,
+        "freezerMaxDays": null,
+        "freezeNotRecommended": false
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "name": "ice cream",
+        "arabicName": "آيس كريم",
+        "categoryCode": "DAIRY",
+        "categoryName": "Dairy",
+        "defaultUnit": "GRAM",
+        "gramsPerPiece": null,
+        "hasShelfLife": false,
+        "roomMinDays": null,
+        "roomMaxDays": null,
+        "ripensAtRoomTemp": false,
+        "fridgeMinDays": null,
+        "fridgeMaxDays": null,
+        "freezerMinDays": null,
+        "freezerMaxDays": null,
+        "freezeNotRecommended": false
+      }
+    ],
+    [
+      {
+        "foodId": "00000000-0000-4000-8000-000000000000",
+        "unit": "MILLILITER",
+        "quantity": "500"
+      }
+    ]
+  ],
+  "result": [
+    {
+      "query": "full cream milk",
+      "confidence": "HIGH",
+      "food": {
+        "foodId": "00000000-0000-4000-8000-000000000000",
+        "name": "whole milk",
+        "arabicName": "لبن",
+        "categoryCode": "DAIRY",
+        "categoryName": "Dairy",
+        "defaultUnit": "MILLILITER",
+        "gramsPerPiece": null,
+        "storageLocation": "FRIDGE",
+        "keeps": null,
+        "score": 1
+      },
+      "alternatives": [
+        {
+          "foodId": "00000000-0000-4000-8000-000000000006",
+          "name": "ice cream",
+          "arabicName": "آيس كريم",
+          "categoryCode": "DAIRY",
+          "categoryName": "Dairy",
+          "defaultUnit": "GRAM",
+          "gramsPerPiece": null,
+          "storageLocation": "FREEZER",
+          "keeps": null,
+          "score": 0.6
+        },
+        {
+          "foodId": "00000000-0000-4000-8000-000000000004",
+          "name": "sour cream",
+          "arabicName": "كريمة حامضة",
+          "categoryCode": "DAIRY",
+          "categoryName": "Dairy",
+          "defaultUnit": "GRAM",
+          "gramsPerPiece": null,
+          "storageLocation": "FRIDGE",
+          "keeps": null,
+          "score": 0.55
+        },
+        {
+          "foodId": "00000000-0000-4000-8000-000000000002",
+          "name": "heavy cream",
+          "arabicName": "كريمة",
+          "categoryCode": "DAIRY",
+          "categoryName": "Dairy",
+          "defaultUnit": "MILLILITER",
+          "gramsPerPiece": null,
+          "storageLocation": "FRIDGE",
+          "keeps": null,
+          "score": 0.5
+        }
+      ],
+      "inKitchen": [
+        {
+          "quantity": "500",
+          "unit": "MILLILITER"
+        }
+      ]
+    }
+  ]
+}
