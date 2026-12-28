@@ -1,0 +1,27 @@
+{
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "@ffprobe-installer/ffprobe": "^2.1.2",
+    "@napi-rs/canvas": "^1.2.1",
+    "@remotion/cli": "^4.0.552",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "csv-parse": "^7.0.3",
+    "playwright": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.552",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.tsx",
+    "frames": "node render.mjs frames",
+    "proof": "node render.mjs boards && node render.mjs proof",
+    "preview": "node render.mjs preview",
+    "final": "node render.mjs final && node render.mjs mix",
+    "capture": "node trace.mjs && node capture.mjs && node verify-source.mjs"
+  }
+}
