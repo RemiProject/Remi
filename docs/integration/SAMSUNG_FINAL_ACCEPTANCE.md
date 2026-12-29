@@ -1,5 +1,7 @@
 # Samsung installation and post-install acceptance
 
+> For the subsequent private APK and open acceptance checks see [Premium stabilization](PREMIUM_STABILIZATION.md). This record describes the earlier baseline.
+
 > **18 December 2026 update.** See the [Premium Samsung acceptance](PREMIUM_SAMSUNG_ACCEPTANCE.md) and [consolidation record](PREMIUM_FINAL_CONSOLIDATION.md) for the current installation. The notification results below refer to the earlier build.
 
 2026-12-17 • Private owner installation • Public release on hold

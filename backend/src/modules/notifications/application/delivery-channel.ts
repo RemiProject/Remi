@@ -66,7 +66,8 @@ export class PushDeliveryChannel implements DeliveryChannel {
       body: JSON.stringify({ message: {
         token: delivery.pushToken,
         notification: message,
-        android: { ttl: delivery.preview?.detailed ? '0s' : '300s', notification: { channel_id: androidChannel(delivery.notificationType), tag: delivery.notificationId, visibility: 'PRIVATE' } },
+        // Every push here is a visible alert. Preserve zero retention for private details.
+        android: { priority: 'HIGH', ttl: delivery.preview?.detailed ? '0s' : '300s', notification: { channel_id: androidChannel(delivery.notificationType), tag: delivery.notificationId, visibility: 'PRIVATE' } },
         data: { notificationId: delivery.notificationId },
       } }),
       signal: AbortSignal.timeout(10_000),

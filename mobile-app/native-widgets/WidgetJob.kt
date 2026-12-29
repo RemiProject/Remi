@@ -109,3 +109,62 @@ class WidgetJob:JobService(), HeadlessJsTaskEventListener {
         }
     }
 }
+
+// Bound the user-initiated broadcast independently of JobScheduler. Keep
+// the durable job for process death. Both paths use the same JS single-flight
+// queue, encrypted pending key and guarded mutation, never a second tap.
+internal class DispatchGuard(
+    private val app:android.content.Context,
+    private val key:String,
+    private val result:android.content.BroadcastReceiver.PendingResult
+):HeadlessJsTaskEventListener {
+    private val main=android.os.Handler(android.os.Looper.getMainLooper())
+    private var host:ReactHost?=null
+    private var listener:ReactInstanceEventListener?=null
+    private var tasks:HeadlessJsTaskContext?=null
+    private var id=-1
+    private var done=false
+
+    fun watch(){
+        main.postDelayed({ finish() }, 8000)
+        main.postDelayed({
+            if(!done) try { checkDispatch() } catch (_:RuntimeException) { finish() }
+        }, 1200)
+    }
+    private fun checkDispatch(){
+        if(!Tiles.awaitingDispatch(app,key)) return finish()
+        val h=(app as ReactApplication).reactHost ?: return finish()
+        host=h
+        val ready=object:ReactInstanceEventListener{
+            override fun onReactContextInitialized(context:ReactContext) {
+                main.post { dispatch(context) }
+            }
+        }
+        listener=ready
+        h.addReactInstanceEventListener(ready)
+        val ctx=h.currentReactContext
+        if(ctx!=null) dispatch(ctx) else h.start()
+    }
+    private fun dispatch(ctx:ReactContext){
+        if(done || id!=-1) return
+        try {
+            if(!Tiles.awaitingDispatch(app,key)) return finish()
+            val t=HeadlessJsTaskContext.getInstance(ctx)
+            tasks=t
+            t.addTaskEventListener(this)
+            if(APP_NAMESPACE.BuildConfig.DEBUG)android.util.Log.i("RemiWidgetTime","dispatch_guard=1")
+            val data=Arguments.createMap().apply{putDouble("dispatched",System.currentTimeMillis().toDouble())}
+            id=t.startTask(HeadlessJsTaskConfig("RemiWidget",data,45000,true))
+        } catch (_:RuntimeException){ finish() }
+    }
+    private fun finish(){
+        if(done)return
+        done=true
+        main.removeCallbacksAndMessages(null)
+        listener?.let {host?.removeReactInstanceEventListener(it)}
+        tasks?.removeTaskEventListener(this)
+        result.finish()
+    }
+    override fun onHeadlessJsTaskStart(taskId:Int) {}
+    override fun onHeadlessJsTaskFinish(taskId:Int) { if(taskId==id) finish() }
+}

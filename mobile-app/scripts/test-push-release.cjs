@@ -72,3 +72,37 @@ test('a native token event does not recursively fetch tokens or register twice',
   assert.deepEqual(push.registered,['fcm-token-1','rotated-device-token']);
   assert.deepEqual(native.events,['token-1']);
 });
+
+test('foreground alerts use Android channel sound and respect private lock screen presentation', async () => {
+  let handler;
+  const channels = new Map();
+  const notifications = {
+    ...device(),
+    AndroidImportance: { HIGH: 4, DEFAULT: 3 },
+    AndroidNotificationVisibility: { PRIVATE: 0 },
+    AndroidNotificationPriority: { HIGH: 'high' },
+    setNotificationHandler(value) { handler = value; },
+    async setNotificationChannelAsync(id, settings) { channels.set(id, settings); },
+  };
+  const push = loadPush({ notifications });
+  assert.equal(await push.enablePush(false), 'on');
+  const behavior = await handler.handleNotification();
+  assert.equal(behavior.shouldPlaySound, true);
+  assert.equal(behavior.shouldShowBanner, true);
+  assert.equal(behavior.shouldShowList, true);
+  assert.equal(behavior.priority, 'high');
+  assert.deepEqual([...channels.keys()], ['kitchen','household','reminders','account']);
+  for (const channel of channels.values()) {
+    assert.equal(channel.importance, 4);
+    assert.equal(channel.lockscreenVisibility, 0);
+  }
+});
+
+test('denied notification permission never fetches a token or registers a device', async () => {
+  const notifications = device();
+  notifications.getPermissionsAsync = async () => ({ granted: false, canAskAgain: false });
+  const push = loadPush({ notifications });
+  assert.equal(await push.enablePush(false), 'blocked');
+  assert.deepEqual(notifications.events, []);
+  assert.deepEqual(push.registered, []);
+});

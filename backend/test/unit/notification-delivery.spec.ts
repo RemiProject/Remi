@@ -44,6 +44,13 @@ describe('notification delivery', () => {
     expect((calls[1].init?.headers as Record<string, string>).authorization).toBe('Bearer short-lived-token');
     const body = JSON.parse(String(calls[1].init?.body)) as { message: { token: string; notification: { title: string }; data: Record<string, string> } };
     expect(body.message).toMatchObject({android:{ttl:'300s',notification:{channel_id:'kitchen',visibility:'PRIVATE',tag:delivery.notificationId}}});
+    expect(body.message).toMatchObject({android:{priority:'HIGH'}});
+    await channel.send({...delivery,notificationType:'HYDRATION_REMINDER',
+      preview:{detailed:true,text:{title:'Water',body:'250 ml'}}});
+    const detailed = JSON.parse(String(calls[3].init?.body)).message;
+    expect(detailed.android).toMatchObject({priority:'HIGH',ttl:'0s',
+      notification:{channel_id:'reminders',visibility:'PRIVATE',tag:delivery.notificationId}});
+    expect(detailed.data).toEqual({notificationId:delivery.notificationId});
     expect(body.message.token).toBe(delivery.pushToken);
     expect(body.message.notification.title).toContain('المراجعة');
     expect(body.message.data).toEqual({ notificationId: delivery.notificationId });

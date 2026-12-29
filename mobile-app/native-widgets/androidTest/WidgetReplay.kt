@@ -51,6 +51,16 @@ class WidgetReplay : Instrumentation() {
                 }
             }
             when(mode){
+                // Hold just the QA job long enough to exercise launcher dispatch
+                // while the real scheduler already has an outstanding job.
+                "defer"->{
+                    check(!before.has("pending") && before.has("owner"))
+                    val scheduler=c.getSystemService(android.app.job.JobScheduler::class.java)
+                    check(scheduler.getPendingJob(23031)==null)
+                    val job=android.app.job.JobInfo.Builder(23031,ComponentName(c,com.remi.widgets.WidgetJob::class.java))
+                        .setMinimumLatency(30000).setOverrideDeadline(35000).build()
+                    check(scheduler.schedule(job)==android.app.job.JobScheduler.RESULT_SUCCESS)
+                }
                 "capture","twice"->{
                     val ids=AppWidgetManager.getInstance(c).getAppWidgetIds(ComponentName(c,Water::class.java))
                     val id=ids[instance]

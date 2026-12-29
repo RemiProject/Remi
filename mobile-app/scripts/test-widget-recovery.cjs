@@ -312,3 +312,14 @@ test('Nutrition rejects a privacy or account transition while identity is loadin
    assert.equal(await api.openWidget('signed-link',42,-1),undefined);
  }
 });
+
+test('delayed launcher dispatch retains the durable job and only resumes the matching executing key',()=>{
+ const tiles=fs.readFileSync('native-widgets/Tiles.kt','utf8');
+ const job=fs.readFileSync('native-widgets/WidgetJob.kt','utf8').split('internal class DispatchGuard')[1];
+ assert.match(tiles,/if\(!running\) accepted/);
+ assert.ok(tiles.includes('op.optString("key")==key && op.optString("phase")=="executing"'));
+ assert.equal(job.split('Tiles.awaitingDispatch(app,key)').length,3);
+ assert.ok(job.includes('result.finish()'));
+ assert.ok(job.includes('HeadlessJsTaskConfig("RemiWidget"'));
+ assert.doesNotMatch(job,/cancel\(|Tiles.save|Tiles.action/);
+});

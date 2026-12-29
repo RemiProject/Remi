@@ -263,7 +263,7 @@ object Tiles {
         val label=if(ar)"انتظر اكتمال الحفظ ثم اضغط مجددًا" else "Wait for this save, then tap again"
         android.widget.Toast.makeText(c,label,android.widget.Toast.LENGTH_SHORT).show()
     }
-    @Synchronized fun action(c:Context, uri:Uri) {
+    @Synchronized fun action(c:Context, uri:Uri, accepted:(String)->Unit) {
         val start=System.currentTimeMillis()
         val state=read(c)
         val widget=uri.getQueryParameter("w")?.toIntOrNull() ?: return
@@ -326,11 +326,26 @@ object Tiles {
         }
         timing("receive",start)
         enqueue(c,true)
+        if(!running) accepted(state.getJSONObject("pending").getString("key"))
+    }
+
+    // A queued job may be delayed by Android. Never revive superseded,
+    // offline, already running or resolved work from a launcher broadcast.
+    @Synchronized fun awaitingDispatch(c:Context,key:String):Boolean {
+        if(running) return false
+        val op=read(c).optJSONObject("pending") ?: return false
+        return op.optString("key")==key && op.optString("phase")=="executing"
     }
 }
 
 class Action: BroadcastReceiver() {
-    override fun onReceive(c:Context,intent:Intent) { intent.data?.let { Tiles.action(c,it) } }
+    override fun onReceive(c:Context,intent:Intent) {
+        val uri=intent.data ?: return
+        Tiles.action(c,uri) { key ->
+            val result=goAsync() ?: return@action
+            DispatchGuard(c.applicationContext,key,result).watch()
+        }
+    }
 }
 open class RemiProvider: AppWidgetProvider() {
     override fun onUpdate(c:Context,m:AppWidgetManager,ids:IntArray) { Tiles.render(c,ids=ids); Tiles.enqueue(c) }
